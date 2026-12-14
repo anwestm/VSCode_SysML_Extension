@@ -7,7 +7,7 @@
  * extension dependency tree (LSP client, visualization panels, etc.).
  */
 import * as vscode from 'vscode';
-import type { SysMLModelResult } from './providers/sysmlModelTypes';
+import type { SysMLModelResult } from 'sysml-v2-lsp';
 
 // ─── Types ──────────────────────────────────────────────────────
 
@@ -118,9 +118,8 @@ export function updateModelMetrics(stats: ModelStats, documentUri?: vscode.Uri):
     tooltipLines.push(`Total: ${stats.totalElements}`);
     tooltipLines.push(`Typed: ${stats.resolvedElements}  |  Un-typed: ${stats.unresolvedElements}`);
 
-    const cachedLabel = stats.parseCached ? ' (Cached)' : '';
     tooltipLines.push('');
-    tooltipLines.push(`── Parse Details${cachedLabel} ──`);
+    tooltipLines.push(`── Parse Details ──`);
     if (stats.lexTimeMs !== undefined) {
         tooltipLines.push(`Lex:   ${stats.lexTimeMs}ms`);
     }

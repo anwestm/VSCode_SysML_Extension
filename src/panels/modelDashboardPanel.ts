@@ -14,7 +14,7 @@
 import * as vscode from 'vscode';
 import { isModelDocument } from '../modelLanguage';
 import { LspModelProvider } from '../providers/lspModelProvider';
-import type { ResolvedTypeDTO } from '../providers/sysmlModelTypes';
+import type { ResolvedTypeDTO } from 'sysml-v2-lsp';
 import { checkCancelled, checkFileBudgets, withModelProgress } from '../resourceLimits';
 import { createNonce } from '../nonce';
 

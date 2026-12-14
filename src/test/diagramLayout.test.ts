@@ -14,6 +14,7 @@ import { ModelIndex } from '../diagram/model/modelIndex';
 import { semanticClasses } from '../diagram/views/common';
 import { LAYOUT_DIRECTIONS } from '../diagram/core/layoutOptions';
 import { fixtureNames, loadFixture, renderFixture } from './helpers/notationFixtures';
+import { declared } from './helpers/dtos';
 
 const RANGE = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };
 
@@ -126,7 +127,7 @@ suite('Diagram SVG: notation in SVG, appearance in CSS', () => {
         const index = new ModelIndex({
             version: 1,
             elements: [{
-                type: 'part', name: 'pump', range: RANGE, children: [], relationships: [],
+                ...declared('pump'), symbolId: 'sym-pump', type: 'part', name: 'pump', range: RANGE, children: [], relationships: [],
                 attributes: { metadataAnnotations: 'Safety, Security' },
             }],
         });

@@ -167,6 +167,9 @@ export function activate(context: vscode.ExtensionContext) {
     const markdownPreview = registerMarkdownPreview(context, getProvider, async () => {
         initialize();
         await getLanguageClient()?.start();
+    }, () => {
+        initialize();
+        return documentDiagrams?.modelSource;
     });
     const commands = context.extension.packageJSON.contributes?.commands as
         { command: string }[] | undefined;

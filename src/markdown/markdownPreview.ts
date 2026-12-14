@@ -1,7 +1,7 @@
 import type MarkdownIt from 'markdown-it';
 import * as vscode from 'vscode';
 import { LspModelProvider } from '../providers/lspModelProvider';
-import { SysMLModelResult } from '../providers/sysmlModelTypes';
+import type { ModelSource } from '../panels/modelSource';
 import { internalSafetyLimits, withModelProgress } from '../resourceLimits';
 import { telemetry } from '../telemetry';
 import { DiagramCache } from './diagramCache';
@@ -10,6 +10,7 @@ import { parseFence } from './fenceParser';
 import { resolveModelUri } from './modelUri';
 import { installMarkdownPlugin } from './markdownItPlugin';
 import { openPreviewModel } from './modelAccess';
+import { FENCE_SCOPES, fenceModel, type FenceModel } from './markdownView';
 
 export interface MarkdownPreviewApi {
     extendMarkdownIt(markdown: InstanceType<typeof MarkdownIt>): InstanceType<typeof MarkdownIt>;
@@ -20,11 +21,19 @@ export function registerMarkdownPreview(
     context: vscode.ExtensionContext,
     getProvider: () => LspModelProvider,
     ready: () => Promise<void>,
+    getModelSource: () => ModelSource | undefined,
 ): MarkdownPreviewApi {
-    registerMarkdownExport(context, getProvider, ready);
+    registerMarkdownExport(context, getProvider, ready, getModelSource);
+    // Fences draw from the workspace model; when it changes, every fence's model is reloaded.
+    let watching = false;
+    const watchWorkspace = (source: ModelSource | undefined): void => {
+        if (watching || !source) return;
+        watching = true;
+        context.subscriptions.push(source.onDidChange(() => cache.invalidateAll()));
+    };
     const versionOf = (uri: string): number => vscode.workspace.textDocuments.find(document =>
         document.uri.toString() === uri)?.version ?? -1;
-    const cache = new DiagramCache<SysMLModelResult>(async (value, signal) => {
+    const cache: DiagramCache<FenceModel> = new DiagramCache<FenceModel>(async (value, signal) => {
         const started = Date.now();
         const uri = vscode.Uri.parse(value);
         const cancellation = new vscode.CancellationTokenSource();
@@ -35,7 +44,13 @@ export function registerMarkdownPreview(
             await openPreviewModel(uri);
             await ready();
             if (signal.aborted) throw new Error('Model load cancelled.');
-            return await getProvider().getModel(value, undefined, token);
+            const source = getModelSource();
+            watchWorkspace(source);
+            const [own, workspace] = await Promise.all([
+                getProvider().getModel(value, FENCE_SCOPES, token),
+                source?.index().catch(() => undefined),
+            ]);
+            return fenceModel(workspace, own, value);
             }, cancellation.token, true);
             telemetry?.operation('markdown', 'preview', 'success', Date.now() - started);
             return model;

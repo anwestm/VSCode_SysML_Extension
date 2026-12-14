@@ -1,5 +1,5 @@
 import { sourceLinks } from '../modelEditing/modelEdits';
-import type { RangeDTO, RelationshipDTO, SysMLElementDTO } from '../providers/sysmlModelTypes';
+import type { RangeDTO, RelationshipDTO, SysMLElementDTO } from 'sysml-v2-lsp';
 
 export interface ArchitectureDocument {
     readonly uri: string;
@@ -105,7 +105,7 @@ export function buildArchitectureGraph(documents: readonly ArchitectureDocument[
     }] : []);
     const signatures = new Map<string, number>();
     let unresolved = 0;
-    const add = (relationship: RelationshipDTO, owner?: ArchitectureNode,
+    const add = (relationship: Omit<RelationshipDTO, 'language'>, owner?: ArchitectureNode,
         location?: { uri: string; range: RangeDTO }): void => {
         const evidence = relationship.symbolId
             ? unique(bySymbol.get(relationship.symbolId) ?? []) : owner;

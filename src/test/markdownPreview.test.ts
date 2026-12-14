@@ -13,13 +13,15 @@ import { resolveModelUri } from '../markdown/modelUri';
 import { installMarkdownPlugin } from '../markdown/markdownItPlugin';
 import { isModelDocument } from '../modelLanguage';
 import { assertSafeOutputPath, openPreviewModel } from '../markdown/modelAccess';
-import { SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
+import type { SysMLElementDTO, SysMLModelResult } from 'sysml-v2-lsp';
+import { declared, rel } from './helpers/dtos';
 import { ModelIndex } from '../diagram/model/modelIndex';
-import { markdownGraph, markdownView } from '../markdown/markdownView';
+import { fenceIndex, fenceModel, markdownGraph, markdownView, type FenceModel } from '../markdown/markdownView';
 import { pollForResult } from './helpers/integrationHelper';
 
+let nextSymbol = 0;
 const element = (name: string, type = 'part', attributes = {}): SysMLElementDTO => ({
-    name, type, attributes, children: [], relationships: [],
+    ...declared(name), symbolId: `sym-${++nextSymbol}`, name, type, attributes, children: [], relationships: [],
     range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
 });
 
@@ -235,10 +237,27 @@ suite('Markdown diagram fences', () => {
         assert.strictEqual(markdownView(index, 'First::overview').id, 'First::overview');
     });
 
+    test('a fence in one file draws types declared in another, as the diagram tabs do', () => {
+        const a = 'file:///work/a.sysml';
+        const b = 'file:///work/b.sysml';
+        const modelA: SysMLModelResult = { version: 1, elements: [{ ...element('A', 'package'), children: [
+            { ...element('car'), relationships: [rel({ type: 'typing', source: 'car', target: 'B::Car' })] }] }] };
+        const modelB: SysMLModelResult = { version: 1, elements: [{ ...element('B', 'package'), children: [
+            { ...element('Car', 'part def'), children: [element('engine')] }] }] };
+        const workspace = new ModelIndex([modelA, modelB], [a, b]);
+        assert.strictEqual(fenceIndex(workspace, modelA, a), workspace, 'the workspace model when it has the file');
+        const drawn = JSON.stringify(markdownGraph(fenceIndex(workspace, modelA, a), a, 'car').graph);
+        assert.ok(drawn.includes('B::Car::engine'), 'the part inside the type from the other file');
+        const alone = JSON.stringify(markdownGraph(fenceIndex(undefined, modelA, a), a, 'car').graph);
+        assert.ok(!alone.includes('B::Car::engine'), 'which the file alone cannot know');
+        const whole = markdownView(workspace, undefined, 'a.sysml', a);
+        assert.deepStrictEqual(whole.exposes.map(e => e.targetId), ['A'], 'the whole file is still only the file');
+    });
+
     test('the graph of a fence is the diagram graph of the document-style pipeline', () => {
         const fixture = path.join(__dirname, '../../src/test/fixtures/navigation/call-behaviors.sysml.lsp.json');
         const model = JSON.parse(fs.readFileSync(fixture, 'utf8')) as SysMLModelResult;
-        const { graph, title } = markdownGraph(model, 'file:///work/calls.sysml', 'Drive');
+        const { graph, title } = markdownGraph(new ModelIndex(model, ['file:///work/calls.sysml']), 'file:///work/calls.sysml', 'Drive');
         assert.strictEqual(title, 'Drive');
         assert.ok(JSON.stringify(graph).includes('CallTest::Drive::brake'), 'the action flow of Drive');
     });
@@ -341,7 +360,7 @@ suite('Markdown diagram cache', () => {
         const previousRoots = workspace.workspaceFolders;
         const previousDocuments = workspace.textDocuments;
         const originalJoin = vscode.Uri.joinPath;
-        const cache = new DiagramCache<SysMLModelResult>(async () => ({ version: 1, elements: [element('System')] }), () => undefined);
+        const cache = new DiagramCache<FenceModel>(async uri => fenceModel(undefined, { version: 1, elements: [element('System')] }, uri), () => undefined);
         try {
             if ((vscode as unknown as { _isMock?: boolean })._isMock) {
                 workspace.workspaceFolders = [{ uri: vscode.Uri.file('/work') }];

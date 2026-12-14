@@ -2,8 +2,27 @@
 
 ## [Unreleased]
 
+## [0.68.0]
+
+### Fixed
+
+- A `sysmlv2-view` Markdown fence draws from the workspace model, as the diagram tabs do: types, views and elements
+  declared in other files are resolved, so a part typed by a definition in another file shows what that definition
+  has. The fence's `model` file still decides what "the whole file" is and where a name is looked up first. A model
+  file outside the workspace model (in a skipped directory) is drawn on its own, as before. Fences are redrawn when
+  any model file changes, and the preview asks the language server only for what diagrams use.
+
 ### Changed
 
+- Language server 0.50.0-anwestm.7. The extension uses the `sysml/model` types the server package publishes; its own
+  copy (`src/providers/sysmlModelTypes.ts`) and `src/types/sysml-v2-lsp.d.ts` are gone. The status bar no longer
+  labels parse details "(Cached)": the server never reported it.
+- Where a package split over files is declared comes from the language server (`declarations`), so the diagrams know
+  every file that declares it, also those not loaded yet.
+- An error is marked on the element the language server reports it about (its `id`), not on the innermost element at
+  its position.
+- Internal: no fallbacks for older language servers (a usage's type read from the `portType` attribute, a missing
+  `displayName` or `declaredName`); the server ships with the extension.
 - Internal: logging goes through a small `src/log.ts` module, and the language client and Model Explorer no longer
   load `extension.ts` at run time. No change in behaviour.
 - Internal: no import cycles in `src/diagram`. `scene.ts` moved to `render/`, `shortNames.ts` to `views/`, `graph.ts` to

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { SysMLModelResult } from './providers/sysmlModelTypes';
+import type { SysMLModelResult } from 'sysml-v2-lsp';
 
 const activeOperations = new Set<vscode.CancellationTokenSource>();
 let notification: {

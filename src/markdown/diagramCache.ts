@@ -85,6 +85,11 @@ export class DiagramCache<T> {
         return true;
     }
 
+    /** Reload every model in use (the workspace model they draw from changed). */
+    invalidateAll(): void {
+        for (const uri of [...this.dependents.keys()]) this.invalidate(uri);
+    }
+
     forgetMarkdown(markdown: string): void {
         this.retainMarkdown(markdown, new Set());
     }

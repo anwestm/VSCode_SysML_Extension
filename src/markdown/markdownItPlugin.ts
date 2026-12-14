@@ -1,11 +1,10 @@
 import MarkdownIt from 'markdown-it';
 import * as vscode from 'vscode';
-import { SysMLModelResult } from '../providers/sysmlModelTypes';
 import { checkLimit, checkModelLimits, internalSafetyLimits, textBytes } from '../resourceLimits';
 import { DiagramCache } from './diagramCache';
 import { escapeHtml, parseFence, type DiagramFence } from './fenceParser';
 import { resolveModelUri } from './modelUri';
-import { markdownGraph, type MarkdownGraphOptions } from './markdownView';
+import { markdownGraph, type FenceModel, type MarkdownGraphOptions } from './markdownView';
 import { layoutDirectionOr, layoutSpacingOr } from '../diagram/core/layoutOptions';
 import { readDiagramSettings } from '../diagram/settings';
 
@@ -38,7 +37,7 @@ export function markdownGraphOptions(fence: Pick<DiagramFence, 'direction' | 'sp
  */
 export function installMarkdownPlugin(
     markdown: MarkdownRenderer,
-    cache: DiagramCache<SysMLModelResult>,
+    cache: DiagramCache<FenceModel>,
 ): MarkdownRenderer {
     const original = markdown.renderer.rules.fence;
     markdown.renderer.rules.fence = (tokens, index, options, environment, renderer) => {
@@ -59,8 +58,8 @@ export function installMarkdownPlugin(
             const entry = cache.lookup(uri.toString(), version, source.toString());
             if (entry.state === 'error') throw new Error(entry.error);
             if (!entry.value) return '<div class="sysml-md sysml-md-loading" role="status">Loading SysML diagram...</div>';
-            checkModelLimits(entry.value, { maxElements: MAX_DIAGRAM_ELEMENTS });
-            const { graph, title } = markdownGraph(entry.value, uri.toString(), fence.view, markdownGraphOptions(fence));
+            checkModelLimits(entry.value.model, { maxElements: MAX_DIAGRAM_ELEMENTS });
+            const { graph, title } = markdownGraph(entry.value.index, uri.toString(), fence.view, markdownGraphOptions(fence));
             const payload = JSON.stringify(graph);
             checkLimit(textBytes(payload), MAX_MODEL_BYTES, 'previewBytes');
             return `<div class="sysml-md" role="figure" aria-label="${escapeHtml(title)}" data-graph="${escapeHtml(payload)}"></div>`;

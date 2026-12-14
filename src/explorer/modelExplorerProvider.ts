@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { log } from '../log';
 import { LspModelProvider, toVscodeRange } from '../providers/lspModelProvider';
 import { displayNameOf, displayNamesById, elementKey, isAnonymousElement, relationshipSource } from '../providers/modelNames';
-import type { SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
+import type { SysMLElementDTO, SysMLModelResult } from 'sysml-v2-lsp';
 import {
     checkCancelled, checkFileBudgets,
     ResourceLimitError,

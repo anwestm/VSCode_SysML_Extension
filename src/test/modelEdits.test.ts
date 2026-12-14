@@ -17,7 +17,7 @@ import {
 import type { ModelSnapshot, PlannedDocument } from '../modelEditing/workbenchModel';
 import { buildSnapshot, planOperation, previewChanges, resolveRow } from '../modelEditing/workbenchModel';
 import { ModelWorkbenchPanel } from '../panels/modelWorkbenchPanel';
-import type { SysMLModelResult } from '../providers/sysmlModelTypes';
+import type { SysMLModelResult } from 'sysml-v2-lsp';
 
 function stubWorkspaceFileSystem(overrides: Partial<vscode.FileSystem>): () => void {
     const descriptor = Object.getOwnPropertyDescriptor(vscode.workspace, 'fs');

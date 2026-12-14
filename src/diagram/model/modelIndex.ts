@@ -9,7 +9,7 @@
  * Environment-neutral: no `vscode` import, so it runs in tests and webviews.
  */
 
-import type { RangeDTO, RelationshipDTO, SysMLElementDTO, SysMLModelResult } from '../../providers/sysmlModelTypes';
+import type { RangeDTO, RelationshipDTO, SysMLElementDTO, SysMLModelResult } from 'sysml-v2-lsp';
 import { metadataUsagesOf, type MetadataUsage } from './metadataValues';
 
 export type Direction = 'in' | 'out' | 'inout';
@@ -158,8 +158,6 @@ const NON_FEATURE_KINDS = new Set([
     'dependency', 'expose',
 ]);
 
-const FEATURE_RELATIONSHIPS = new Set(['typing', 'specializes', 'subsetting', 'redefinition', 'referenceSubsetting']);
-
 export class ModelIndex {
     private readonly elements = new Map<string, ModelElement>();
     private readonly bySymbol = new Map<string, string>();
@@ -181,9 +179,12 @@ export class ModelIndex {
      * Every declaration of every element, with its document. An element declared
      * in more than one document (a package split over files, or the same file open
      * from two places) is one element with several declarations; `element.uri` and
-     * `element.range` are only its first.
+     * `element.range` are only its first. A package split over files comes with
+     * all its declarations from the language server (`declarations`), also those
+     * in documents this index was not built from.
      */
     private readonly declarations: { readonly id: string; readonly uri: string; readonly range: RangeDTO }[] = [];
+    private readonly declarationKeys = new Set<string>();
 
     /**
      * @param model one snapshot, or one per document (merged; namespaces declared
@@ -218,7 +219,7 @@ export class ModelIndex {
         this.collectFlows();
         this.collectNaryConnections();
         this.collectAliases();
-        snapshots.forEach((snapshot, i) => this.collectErrors(snapshot, uris[i]));
+        for (const snapshot of snapshots) this.collectErrors(snapshot);
     }
 
     /**
@@ -234,13 +235,26 @@ export class ModelIndex {
         return best && this.elements.get(best.id);
     }
 
+    /** Something is declared in the document: it is part of this model. */
+    declaresIn(uri: string): boolean {
+        return this.declarations.some(declaration => declaration.uri === uri);
+    }
+
     /** The element is declared in the document, possibly besides others (a namespace split over files). */
     isDeclaredIn(id: string, uri: string): boolean {
         return this.declarations.some(declaration => declaration.id === id && declaration.uri === uri);
     }
 
-    private declare(id: string, range: RangeDTO | undefined): void {
-        if (this.currentUri !== undefined && range) this.declarations.push({ id, uri: this.currentUri, range });
+    /** Record where an element is declared: the server's list for a namespace split over files, else the node itself. */
+    private declare(id: string, dto: SysMLElementDTO): void {
+        const found = dto.declarations?.length ? dto.declarations
+            : this.currentUri !== undefined && dto.range ? [{ uri: this.currentUri, range: dto.range }] : [];
+        for (const { uri, range } of found) {
+            const key = `${id}|${uri}|${range.start.line}:${range.start.character}`;
+            if (this.declarationKeys.has(key)) continue;
+            this.declarationKeys.add(key);
+            this.declarations.push({ id, uri, range });
+        }
     }
 
     /** Metadata usages declared in an element's body, with their feature values (metadataValues.ts). */
@@ -427,10 +441,11 @@ export class ModelIndex {
         const name = dto.name ?? '';
         const segment = name ? quoteIfNeeded(name) : `#${dto.symbolId ?? `${kind}${owner?.childIds.length ?? this.rootIds.length}`}`;
         const id = owner ? `${owner.id}::${segment}` : segment;
+        // The same namespace again (a package split over files, or the same file open from two
+        // places): one element, its members merged. Its id is the same qualified name either way.
         const existing = this.elements.get(id) as Mutable<ModelElement> | undefined;
         if (existing) {
-            // Same namespace declared again (e.g. a package split over files): merge children.
-            this.declare(existing.id, dto.range);
+            this.declare(existing.id, dto);
             for (const child of dto.children ?? []) this.add(child, existing, existing.isVariation, pending);
             return;
         }
@@ -443,8 +458,8 @@ export class ModelIndex {
             symbolId: dto.symbolId,
             kind,
             name,
-            hasDeclaredName: dto.declaredName === undefined ? name !== '' : dto.declaredName !== null && dto.declaredName !== '',
-            displayName: dto.displayName || name,
+            hasDeclaredName: !!dto.declaredName,
+            displayName: dto.displayName,
             shortName: dto.declaredShortName ?? dto.shortName ?? undefined,
             ownerId: owner?.id,
             childIds: [],
@@ -493,7 +508,7 @@ export class ModelIndex {
             } : undefined,
         };
         this.elements.set(id, element);
-        this.declare(id, dto.range);
+        this.declare(id, dto);
         if (usages.length > 0) this.metadataUsages.set(id, usages);
         if (dto.symbolId) this.bySymbol.set(dto.symbolId, id);
         if (owner) (owner.childIds as string[]).push(id);
@@ -541,19 +556,11 @@ export class ModelIndex {
         element.subsets = refs('subsetting');
         element.redefines = refs('redefinition');
         element.references = refs('referenceSubsetting');
-        // Older servers report a usage's type only as an attribute.
-        if (!element.types.length && !element.isDefinition) {
-            const written = String(dto.attributes?.portType ?? '');
-            if (written && !(dto.relationships ?? []).some(r => FEATURE_RELATIONSHIPS.has(r.type))) {
-                element.types = [this.toRef({ type: 'typing', target: written }, element)];
-            }
-        }
     }
 
-    private toRef(relationship: Pick<RelationshipDTO, 'target' | 'targetId' | 'type'>, from: ModelElement): ModelRef {
+    private toRef(relationship: Pick<RelationshipDTO, 'target' | 'targetId' | 'type' | 'notation'>, from: ModelElement): ModelRef {
         const text = relationship.target;
-        const written = (relationship as { notation?: unknown }).notation;
-        const notation = typeof written === 'string' && written ? written : undefined;
+        const notation = relationship.notation || undefined;
         const byId = relationship.targetId ? this.bySymbol.get(relationship.targetId) : undefined;
         // Resolve relative to the owner, so a feature does not find itself when
         // it redefines an inherited feature of the same name.
@@ -564,11 +571,11 @@ export class ModelIndex {
     private addImport(relationship: RelationshipDTO): void {
         if (relationship.type !== 'import') return;
         const owner = this.bySymbolId(relationship.sourceId);
-        const written = relationship as RelationshipDTO & { importKind?: string; visibility?: string };
         if (!owner || !relationship.target) return;
-        const kind = written.importKind === 'membership-deep' || written.importKind === 'namespace-shallow'
-            || written.importKind === 'namespace-deep' ? written.importKind : 'membership';
-        const visibility = written.visibility === 'public' || written.visibility === 'protected' ? written.visibility : 'private';
+        const { importKind } = relationship;
+        const kind = importKind === 'membership-deep' || importKind === 'namespace-shallow'
+            || importKind === 'namespace-deep' ? importKind : 'membership';
+        const visibility = relationship.visibility === 'public' || relationship.visibility === 'protected' ? relationship.visibility : 'private';
         const id = this.resolveName(relationship.target, owner.ownerId)?.id;
         this.importList.push({ ownerId: owner.id, target: { text: relationship.target, ...(id ? { id } : {}) }, kind, visibility });
     }
@@ -611,12 +618,11 @@ export class ModelIndex {
         });
     }
 
-    /** Errors are attached to the innermost element declared at their position. */
-    private collectErrors(snapshot: SysMLModelResult, uri: string | undefined): void {
-        if (!uri) return;
+    /** Errors are attached to the element the server reports them about (the diagnostic's `id`, its symbolId). */
+    private collectErrors(snapshot: SysMLModelResult): void {
         for (const diagnostic of snapshot.diagnostics ?? []) {
             if (diagnostic.severity !== 'error') continue;
-            const element = this.elementAt(uri, diagnostic.range.start);
+            const element = this.bySymbolId(diagnostic.id);
             if (element) this.errorIds.add(element.id);
         }
     }

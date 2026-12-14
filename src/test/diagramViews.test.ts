@@ -12,7 +12,8 @@ import { DEFAULT_NODE_OPTIONS, exposedElements } from '../diagram/views/common';
 import { portDirection } from '../diagram/views/interconnectionView';
 import { viewCatalog } from '../diagram/views/viewCatalog';
 import { declaredViews, normalizeFilter, passesFilters } from '../diagram/views/viewSpec';
-import type { SysMLElementDTO } from '../providers/sysmlModelTypes';
+import type { SysMLElementDTO } from 'sysml-v2-lsp';
+import { declared, rel } from './helpers/dtos';
 import type { ElkLike } from '../diagram/layout/layout';
 
 const ELK = require('elkjs/lib/elk.bundled.js') as new () => ElkLike;
@@ -20,11 +21,11 @@ const ELK = require('elkjs/lib/elk.bundled.js') as new () => ElkLike;
 const RANGE = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };
 
 function element(type: string, name: string, extra: Partial<SysMLElementDTO> = {}): SysMLElementDTO {
-    return { type, name, symbolId: `sym-${name}`, range: RANGE, children: [], relationships: [], attributes: {}, ...extra };
+    return { ...declared(name), type, name, symbolId: `sym-${name}`, range: RANGE, children: [], relationships: [], attributes: {}, ...extra };
 }
 
 function typedBy(source: string, target: string): SysMLElementDTO['relationships'][number] {
-    return { type: 'typing', source, target };
+    return rel({ type: 'typing', source, target });
 }
 
 function view(name: string, exposes: string, filters?: string): SysMLElementDTO {

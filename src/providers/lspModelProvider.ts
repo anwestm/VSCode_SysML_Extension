@@ -17,7 +17,7 @@ import {
     SysMLModelParams,
     SysMLModelResult,
     SysMLModelScope,
-} from './sysmlModelTypes';
+} from 'sysml-v2-lsp';
 
 // Re-export for consumer convenience
 export type { SysMLModelResult, SysMLModelScope };
