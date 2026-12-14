@@ -235,6 +235,11 @@ export class ModelIndex {
         return best && this.elements.get(best.id);
     }
 
+    /** Something is declared in the document: it is part of this model. */
+    declaresIn(uri: string): boolean {
+        return this.declarations.some(declaration => declaration.uri === uri);
+    }
+
     /** The element is declared in the document, possibly besides others (a namespace split over files). */
     isDeclaredIn(id: string, uri: string): boolean {
         return this.declarations.some(declaration => declaration.id === id && declaration.uri === uri);

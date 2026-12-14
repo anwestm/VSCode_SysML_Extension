@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.68.0]
+
+### Fixed
+
+- A `sysmlv2-view` Markdown fence draws from the workspace model, as the diagram tabs do: types, views and elements
+  declared in other files are resolved, so a part typed by a definition in another file shows what that definition
+  has. The fence's `model` file still decides what "the whole file" is and where a name is looked up first. A model
+  file outside the workspace model (in a skipped directory) is drawn on its own, as before. Fences are redrawn when
+  any model file changes, and the preview asks the language server only for what diagrams use.
+
 ### Changed
 
 - Language server 0.50.0-anwestm.7. The extension uses the `sysml/model` types the server package publishes; its own

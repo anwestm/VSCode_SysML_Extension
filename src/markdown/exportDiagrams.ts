@@ -7,7 +7,8 @@ import type { DiagramGraph } from '../diagram/core/graph';
 import { parseFence } from './fenceParser';
 import { resolveModelUri } from './modelUri';
 import { markdownGraphOptions } from './markdownItPlugin';
-import { markdownGraph } from './markdownView';
+import { FENCE_SCOPES, fenceIndex, markdownGraph } from './markdownView';
+import type { ModelSource } from '../panels/modelSource';
 import { assertSafeOutputPath, openPreviewModel } from './modelAccess';
 import { SvgRenderer } from '../diagram/host/svgRenderer';
 
@@ -53,6 +54,7 @@ export function registerMarkdownExport(
     context: vscode.ExtensionContext,
     getProvider: () => LspModelProvider,
     ready: () => Promise<void>,
+    getModelSource: () => ModelSource | undefined,
 ): void {
     context.subscriptions.push(vscode.commands.registerCommand('sysml.exportMarkdownDiagrams', async () => {
         const started = Date.now();
@@ -83,6 +85,7 @@ export function registerMarkdownExport(
                 const models = new Map<string, Awaited<ReturnType<LspModelProvider['getModel']>>>();
                 const graphs: DiagramGraph[] = [];
                 await ready();
+                const workspace = await getModelSource()?.index().catch(() => undefined);
                 const modelUris = fences.map(block => resolveModelUri(parseFence(block.content).model, document.uri, roots));
                 await checkFileBudgets([...new Map(modelUris.map(uri => [uri.toString(), uri])).values()], cancellation);
                 for (const block of fences) {
@@ -93,10 +96,10 @@ export function registerMarkdownExport(
                     let model = models.get(uri.toString());
                     if (!model) {
                         progress.report({ message: vscode.workspace.asRelativePath(uri) });
-                        model = await getProvider().getModel(uri.toString(), undefined, cancellation);
+                        model = await getProvider().getModel(uri.toString(), FENCE_SCOPES, cancellation);
                         models.set(uri.toString(), model);
                     }
-                    graphs.push(markdownGraph(model, uri.toString(), fence.view, markdownGraphOptions(fence)).graph);
+                    graphs.push(markdownGraph(fenceIndex(workspace, model, uri.toString()), uri.toString(), fence.view, markdownGraphOptions(fence)).graph);
                 }
                 const imageFolderName = `${(target.path.split('/').pop() ?? 'model').replace(/\.md$/i, '')}.diagrams`;
                 const folder = vscode.Uri.joinPath(target, '..', imageFolderName);
