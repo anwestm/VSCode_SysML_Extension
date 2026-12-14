@@ -13,6 +13,7 @@
 
 import * as assert from 'assert';
 import * as vscode from 'vscode';
+import { declared } from './helpers/dtos';
 import {
     FileTreeItem,
     ModelExplorerProvider,
@@ -49,6 +50,7 @@ function makeSysMLElement(overrides: Partial<{
 /** Recursively convert raw element objects to DTO shape with proper range. */
 function toDTO(el: any): any {
     return {
+        ...declared(el.name ?? ''),
         type: el.type,
         name: el.name,
         range: el.range ?? { start: { line: 0, character: 0 }, end: { line: 0, character: 10 } },

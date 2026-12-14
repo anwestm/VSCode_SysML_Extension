@@ -9,9 +9,9 @@
 
 import type { RelationshipDTO, SysMLElementDTO } from 'sysml-v2-lsp';
 
-/** The text to show for an element; older servers report no `displayName`. */
-export function displayNameOf(element: { name: string; displayName?: string }): string {
-    return element.displayName || element.name;
+/** The text to show for an element. */
+export function displayNameOf(element: { displayName: string }): string {
+    return element.displayName;
 }
 
 /** Whether the server reported the element as anonymous (no declared name). */

@@ -38,9 +38,9 @@ const anonymousPart = (symbolId: string) => dto({
 
 suite('Anonymous element names (sysml-v2-lsp 0.33+)', () => {
 
-    test('displayNameOf prefers displayName and falls back to name for older servers', () => {
+    test('displayNameOf is the display name the server reports', () => {
         assert.strictEqual(displayNameOf(dto({ name: '', displayName: 'x\u2192y' })), 'x\u2192y');
-        assert.strictEqual(displayNameOf(dto({ name: 'engine' })), 'engine');
+        assert.strictEqual(displayNameOf(dto({ ...declared('engine'), name: 'engine' })), 'engine');
     });
 
     test('elementKey distinguishes anonymous siblings by symbolId', () => {

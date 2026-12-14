@@ -158,8 +158,6 @@ const NON_FEATURE_KINDS = new Set([
     'dependency', 'expose',
 ]);
 
-const FEATURE_RELATIONSHIPS = new Set(['typing', 'specializes', 'subsetting', 'redefinition', 'referenceSubsetting']);
-
 export class ModelIndex {
     private readonly elements = new Map<string, ModelElement>();
     private readonly bySymbol = new Map<string, string>();
@@ -455,8 +453,8 @@ export class ModelIndex {
             symbolId: dto.symbolId,
             kind,
             name,
-            hasDeclaredName: dto.declaredName === undefined ? name !== '' : dto.declaredName !== null && dto.declaredName !== '',
-            displayName: dto.displayName || name,
+            hasDeclaredName: !!dto.declaredName,
+            displayName: dto.displayName,
             shortName: dto.declaredShortName ?? dto.shortName ?? undefined,
             ownerId: owner?.id,
             childIds: [],
@@ -553,13 +551,6 @@ export class ModelIndex {
         element.subsets = refs('subsetting');
         element.redefines = refs('redefinition');
         element.references = refs('referenceSubsetting');
-        // Older servers report a usage's type only as an attribute.
-        if (!element.types.length && !element.isDefinition) {
-            const written = String(dto.attributes?.portType ?? '');
-            if (written && !(dto.relationships ?? []).some(r => FEATURE_RELATIONSHIPS.has(r.type))) {
-                element.types = [this.toRef({ type: 'typing', target: written }, element)];
-            }
-        }
     }
 
     private toRef(relationship: Pick<RelationshipDTO, 'target' | 'targetId' | 'type' | 'notation'>, from: ModelElement): ModelRef {
