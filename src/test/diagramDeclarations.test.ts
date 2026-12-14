@@ -4,14 +4,15 @@
  */
 import * as assert from 'assert';
 import { ModelIndex } from '../diagram/model/modelIndex';
-import type { SysMLElementDTO } from '../providers/sysmlModelTypes';
+import type { SysMLElementDTO } from 'sysml-v2-lsp';
+import { declared, rel } from './helpers/dtos';
 
 function range(startLine: number, endLine: number): SysMLElementDTO['range'] {
     return { start: { line: startLine, character: 0 }, end: { line: endLine, character: 1 } };
 }
 
 function element(type: string, name: string, lines: [number, number], children: SysMLElementDTO[] = []): SysMLElementDTO {
-    return { type, name, symbolId: `sym-${name}-${lines[0]}`, range: range(...lines), children, relationships: [], attributes: {} };
+    return { ...declared(name), type, name, symbolId: `sym-${name}-${lines[0]}`, range: range(...lines), children, relationships: [], attributes: {} };
 }
 
 suite('Model index: declarations in several documents', () => {

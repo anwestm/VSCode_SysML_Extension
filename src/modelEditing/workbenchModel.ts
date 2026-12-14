@@ -1,4 +1,4 @@
-import type { SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
+import type { SysMLElementDTO, SysMLModelResult } from 'sysml-v2-lsp';
 import { checkLimit, internalSafetyLimits } from '../resourceLimits';
 import {
     applySourceEdits, editableFields, editDeclaration, insertMembers, insertVerification,

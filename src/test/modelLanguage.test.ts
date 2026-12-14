@@ -11,7 +11,7 @@ import {
 import type { BaseLanguageClient } from 'vscode-languageclient';
 import { dtosToSysMLElements, ModelExplorerProvider, ModelTreeItem } from '../explorer/modelExplorerProvider';
 import { LspModelProvider } from '../providers/lspModelProvider';
-import type { SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
+import type { SysMLElementDTO, SysMLModelResult } from 'sysml-v2-lsp';
 
 const kermlText = 'package K { class T; feature x[0..*] : T; }';
 const sysmlText = 'package P { part def T; part def Owner { alias Local for P::T; '

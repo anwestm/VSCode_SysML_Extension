@@ -15,7 +15,7 @@ import {
     ProgressToken,
     WorkDoneProgressBegin,
 } from 'vscode-languageclient';
-import type { SysMLStatusParams } from '../providers/sysmlModelTypes';
+import type { SysMLStatusParams } from 'sysml-v2-lsp';
 import { hideParseProgress, showParseProgress } from '../statusBar';
 import { createLanguageClient } from './createClient';
 

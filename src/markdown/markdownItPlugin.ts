@@ -1,6 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import * as vscode from 'vscode';
-import { SysMLModelResult } from '../providers/sysmlModelTypes';
+import { SysMLModelResult } from 'sysml-v2-lsp';
 import { checkLimit, checkModelLimits, internalSafetyLimits, textBytes } from '../resourceLimits';
 import { DiagramCache } from './diagramCache';
 import { escapeHtml, parseFence, type DiagramFence } from './fenceParser';

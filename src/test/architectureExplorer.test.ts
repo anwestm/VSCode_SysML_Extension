@@ -16,7 +16,8 @@ import { isModelDocument } from '../modelLanguage';
 import { parsePaste } from '../modelEditing/modelEdits';
 import { ArchitectureExplorerPanel } from '../panels/architectureExplorerPanel';
 import { LspModelProvider } from '../providers/lspModelProvider';
-import type { SysMLElementDTO } from '../providers/sysmlModelTypes';
+import type { SysMLElementDTO } from 'sysml-v2-lsp';
+import { declared, rel } from './helpers/dtos';
 import { findWorkspaceModelFiles } from '../providers/workspaceFiles';
 import {
   cancelModelOperations, checkCancelled, checkFileBudgets, checkLimit,
@@ -440,7 +441,7 @@ suite('Shared resource controls', () => {
 
     test('enforces nesting and the optional preview element cap', () => {
         const model = { version: 1, elements: [element('parent', 'package', [element('child')])],
-            relationships: [{ type: 'dependency', source: 'parent', target: 'child' }] };
+            relationships: [rel({ type: 'dependency', source: 'parent', target: 'child' })] };
         const unlimited = { maxDepth: 0 };
         assert.doesNotThrow(() => checkModelLimits(model, unlimited));
         assert.throws(() => checkModelLimits(model, { ...unlimited, maxDepth: 1 }), /maxDepth/);
@@ -570,7 +571,7 @@ suite('Shared resource controls', () => {
             assert.throws(() => parsePaste(tooManyRows, ['name', 'documentation']), /internal safety guard/);
             const dependents = Array.from({ length: 102 }, (_, index) => element(`dependent${index}`));
             const graph = buildArchitectureGraph([{ ...fixture(),
-                elements: [element('sensor'), ...dependents], relationships: dependents.map(node => ({
+                elements: [element('sensor'), ...dependents], relationships: dependents.map(node => rel({
                     type: 'dependency', source: node.name, target: 'sensor',
                 })) }]);
             const sensor = graph.nodes.find(node => node.name === 'sensor');
@@ -594,7 +595,7 @@ suite('Shared resource controls', () => {
 });
 
 function element(name: string, type = 'part', children: SysMLElementDTO[] = []): SysMLElementDTO {
-    return { name, type, symbolId: name, displayName: name, children, attributes: {}, relationships: [],
+    return { ...declared(name), name, type, symbolId: name, children, attributes: {}, relationships: [],
         range: { start: { line: 0, character: 0 }, end: { line: 1, character: 0 } } };
 }
 
@@ -603,9 +604,9 @@ function fixture(): ArchitectureDocument {
         elements: [element('System', 'package', [element('sensor'), element('controller'),
             element('need', 'requirement'), element('sibling'), element('connector', 'connection')])],
         relationships: [
-            { type: 'dependency', source: 'System::controller', target: 'System::sensor' },
-            { type: 'satisfy', source: 'System::controller', target: 'System::need' },
-            { type: 'connection', source: 'System::sensor', target: 'System::controller', symbolId: 'connector' },
+            rel({ type: 'dependency', source: 'System::controller', target: 'System::sensor' }),
+            rel({ type: 'satisfy', source: 'System::controller', target: 'System::need' }),
+            rel({ type: 'connection', source: 'System::sensor', target: 'System::controller', symbolId: 'connector' }),
         ] };
 }
 
@@ -666,8 +667,8 @@ suite('Architecture Explorer evidence queries', () => {
             .some(finding => graph.nodes.find(node => node.id === finding.nodeId)?.name === 'controller'));
         const document = fixture();
         const inheritance = buildArchitectureGraph([{ ...document,
-            relationships: [{ type: 'specializes', source: 'System::controller', target: 'System::sensor' },
-                { type: 'satisfy', source: 'System::controller', target: 'System::need' }] }]);
+            relationships: [rel({ type: 'specializes', source: 'System::controller', target: 'System::sensor' }),
+                rel({ type: 'satisfy', source: 'System::controller', target: 'System::need' })] }]);
         const sensor = findNode(inheritance, 'sensor');
         assert.equal(answerArchitectureQuestion(inheritance, 'requirements', sensor.id).findings.length, 1);
     });
@@ -693,8 +694,8 @@ suite('Architecture Explorer evidence queries', () => {
         document.elements[0].children[0].children = [element('output', 'port')];
         document.elements[0].children[1].children = [element('input', 'port')];
         const graph = buildArchitectureGraph([{ ...document, relationships: [
-            { type: 'connection', source: 'sensor.output', target: 'controller.input', symbolId: 'connector' },
-            { type: 'satisfy', source: 'System::controller::input', target: 'System::need' },
+            rel({ type: 'connection', source: 'sensor.output', target: 'controller.input', symbolId: 'connector' }),
+            rel({ type: 'satisfy', source: 'System::controller::input', target: 'System::need' }),
         ] }]);
         assert.equal(graph.unresolved, 0);
         const sensor = findNode(graph, 'sensor');
@@ -710,7 +711,7 @@ suite('Architecture Explorer evidence queries', () => {
         anonymous.displayName = ': Constraint';
         const graph = buildArchitectureGraph([{ ...document,
             elements: [...document.elements, element('Other', 'package', [element('sensor')]), anonymous],
-            relationships: [...document.relationships, { type: 'dependency', source: 'sensor', target: 'sibling' }] }]);
+            relationships: [...document.relationships, rel({ type: 'dependency', source: 'sensor', target: 'sibling' })] }]);
         assert.ok(graph.unresolved > 0);
         assert.ok(graph.nodes.some(node => node.symbolId === 'anonymous-constraint'));
     });
@@ -719,10 +720,10 @@ suite('Architecture Explorer evidence queries', () => {
         const source = { ...element('consumer'), symbolId: 'consumer' };
         const first = { ...element('Shared', 'class'), symbolId: 'first' };
         const second = { ...element('Shared', 'class'), symbolId: 'second' };
-        const relationship = {
+        const relationship = rel({
             type: 'specializes', source: 'consumer', sourceId: 'consumer',
             target: 'Shared', targetId: 'second',
-        };
+        });
         const document = { ...fixture(), elements: [source, first, second] };
         const graph = buildArchitectureGraph([{ ...document, relationships: [relationship] }]);
         assert.equal(graph.unresolved, 0);
@@ -752,8 +753,8 @@ suite('Architecture Explorer evidence queries', () => {
     test('cross-file queries preserve identity and resolve qualified references', () => {
         const document = fixture();
         const graph = buildArchitectureGraph([{ ...document, relationships: [
-            { type: 'dependency', source: 'System::controller', target: 'Other::sensor' },
-            { type: 'satisfy', source: 'System::controller', target: 'System::need' },
+            rel({ type: 'dependency', source: 'System::controller', target: 'Other::sensor' }),
+            rel({ type: 'satisfy', source: 'System::controller', target: 'System::need' }),
         ] }, { ...document, uri: 'file:///other.sysml', text: undefined,
             elements: [element('Other', 'package', [element('sensor')])], relationships: [] }]);
         const sensors = graph.nodes.filter(node => node.name === 'sensor');

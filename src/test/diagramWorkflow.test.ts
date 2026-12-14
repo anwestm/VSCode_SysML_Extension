@@ -14,13 +14,14 @@ import { NavigationHistory, newViewEdit, viewKindsFor } from '../diagram/views/v
 import { viewCatalog, type CatalogNode } from '../diagram/views/viewCatalog';
 import { automaticView, availableViewKinds, parseViewId, setViewKindChoices, type ViewKind } from '../diagram/views/viewSpec';
 import type { GraphNode } from '../diagram/core/graph';
-import type { RangeDTO, SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
+import type { RangeDTO, SysMLElementDTO, SysMLModelResult } from 'sysml-v2-lsp';
+import { declared, rel } from './helpers/dtos';
 
 const range = (startLine: number, startCharacter: number, endLine: number, endCharacter: number): RangeDTO =>
     ({ start: { line: startLine, character: startCharacter }, end: { line: endLine, character: endCharacter } });
 
 function element(type: string, name: string, at: RangeDTO, extra: Partial<SysMLElementDTO> = {}): SysMLElementDTO {
-    return { type, name, symbolId: `sym-${name}`, range: at, children: [], relationships: [], attributes: {}, ...extra };
+    return { ...declared(name), type, name, symbolId: `sym-${name}`, range: at, children: [], relationships: [], attributes: {}, ...extra };
 }
 
 /*
@@ -57,7 +58,7 @@ function plant(diagnostics: SysMLModelResult['diagnostics'] = []): ModelIndex {
                 element('action def', 'Run', range(4, 4, 4, 19)),
                 element('view', 'overview', range(5, 4, 7, 5), {
                     attributes: { exposeTargets: 'Plant::*' },
-                    relationships: [{ type: 'typing', source: 'overview', target: 'GeneralView' }],
+                    relationships: [rel({ type: 'typing', source: 'overview', target: 'GeneralView' })],
                 }),
             ],
         })],
@@ -217,9 +218,9 @@ function plantKinds(): ModelIndex {
                 element('part def', 'Valve', range(2, 4, 2, 34), { children: [element('port', 'inlet', range(2, 21, 2, 32))] }),
                 element('part def', 'Seal', range(3, 4, 3, 18)),
                 element('action def', 'Run', range(4, 4, 4, 36), { children: [element('action', 'start', range(4, 21, 4, 34))] }),
-                element('part', 'pump1', range(5, 4, 5, 22), { relationships: [{ type: 'typing', source: 'pump1', target: 'Pump' }] }),
+                element('part', 'pump1', range(5, 4, 5, 22), { relationships: [rel({ type: 'typing', source: 'pump1', target: 'Pump' })] }),
                 element('part', 'rig', range(6, 4, 6, 33), {
-                    children: [element('part', 'pump2', range(6, 15, 6, 31), { relationships: [{ type: 'typing', source: 'pump2', target: 'Pump' }] })],
+                    children: [element('part', 'pump2', range(6, 15, 6, 31), { relationships: [rel({ type: 'typing', source: 'pump2', target: 'Pump' })] })],
                 }),
             ],
         })],

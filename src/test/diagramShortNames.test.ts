@@ -9,12 +9,13 @@ import { lineText, type TextLine } from '../diagram/notation/text';
 import { buildDiagramGraph } from '../diagram/pipeline';
 import type { DiagramGraph, GraphNode } from '../diagram/core/graph';
 import { declaredViews } from '../diagram/views/viewSpec';
-import type { SysMLElementDTO } from '../providers/sysmlModelTypes';
+import type { SysMLElementDTO } from 'sysml-v2-lsp';
+import { declared, rel } from './helpers/dtos';
 
 const RANGE = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };
 
 function element(type: string, name: string, extra: Partial<SysMLElementDTO> = {}): SysMLElementDTO {
-    return { type, name, symbolId: `sym-${name}`, range: RANGE, children: [], relationships: [], attributes: {}, ...extra };
+    return { ...declared(name), type, name, symbolId: `sym-${name}`, range: RANGE, children: [], relationships: [], attributes: {}, ...extra };
 }
 
 function allText(graph: DiagramGraph): string[] {
@@ -54,18 +55,18 @@ suite('Diagram short names (sysml.diagrams.qualifiedNames)', () => {
             element('package', 'Library', {
                 children: [element('package', 'Powertrain', {
                     children: [element('part def', 'Engine'), element('part def', 'Motor', {
-                        relationships: [{ type: 'specializes', source: 'Motor', target: 'Library::Powertrain::Engine' }],
+                        relationships: [rel({ type: 'specializes', source: 'Motor', target: 'Library::Powertrain::Engine' })],
                     })],
                 })],
             }),
             element('package', 'Vehicles', {
                 children: [
                     element('part def', 'Car', {
-                        children: [element('part', 'engine', { relationships: [{ type: 'typing', source: 'engine', target: 'Library::Powertrain::Engine' }] })],
+                        children: [element('part', 'engine', { relationships: [rel({ type: 'typing', source: 'engine', target: 'Library::Powertrain::Engine' })] })],
                     }),
                     element('view', 'overview', {
                         attributes: { exposeTargets: 'Vehicles::Car, Library::Powertrain::Motor' },
-                        relationships: [{ type: 'typing', source: 'overview', target: 'StandardViewDefinitions::GeneralView' }],
+                        relationships: [rel({ type: 'typing', source: 'overview', target: 'StandardViewDefinitions::GeneralView' })],
                     }),
                 ],
             }),

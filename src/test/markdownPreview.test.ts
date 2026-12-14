@@ -13,13 +13,15 @@ import { resolveModelUri } from '../markdown/modelUri';
 import { installMarkdownPlugin } from '../markdown/markdownItPlugin';
 import { isModelDocument } from '../modelLanguage';
 import { assertSafeOutputPath, openPreviewModel } from '../markdown/modelAccess';
-import { SysMLElementDTO, SysMLModelResult } from '../providers/sysmlModelTypes';
+import type { SysMLElementDTO, SysMLModelResult } from 'sysml-v2-lsp';
+import { declared } from './helpers/dtos';
 import { ModelIndex } from '../diagram/model/modelIndex';
 import { markdownGraph, markdownView } from '../markdown/markdownView';
 import { pollForResult } from './helpers/integrationHelper';
 
+let nextSymbol = 0;
 const element = (name: string, type = 'part', attributes = {}): SysMLElementDTO => ({
-    name, type, attributes, children: [], relationships: [],
+    ...declared(name), symbolId: `sym-${++nextSymbol}`, name, type, attributes, children: [], relationships: [],
     range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
 });
 

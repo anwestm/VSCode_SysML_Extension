@@ -4,6 +4,9 @@
 
 ### Changed
 
+- Language server 0.50.0-anwestm.7. The extension uses the `sysml/model` types the server package publishes; its own
+  copy (`src/providers/sysmlModelTypes.ts`) and `src/types/sysml-v2-lsp.d.ts` are gone. The status bar no longer
+  labels parse details "(Cached)": the server never reported it.
 - Internal: logging goes through a small `src/log.ts` module, and the language client and Model Explorer no longer
   load `extension.ts` at run time. No change in behaviour.
 - Internal: no import cycles in `src/diagram`. `scene.ts` moved to `render/`, `shortNames.ts` to `views/`, `graph.ts` to

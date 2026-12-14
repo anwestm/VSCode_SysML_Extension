@@ -1,7 +1,7 @@
 import type MarkdownIt from 'markdown-it';
 import * as vscode from 'vscode';
 import { LspModelProvider } from '../providers/lspModelProvider';
-import { SysMLModelResult } from '../providers/sysmlModelTypes';
+import { SysMLModelResult } from 'sysml-v2-lsp';
 import { internalSafetyLimits, withModelProgress } from '../resourceLimits';
 import { telemetry } from '../telemetry';
 import { DiagramCache } from './diagramCache';

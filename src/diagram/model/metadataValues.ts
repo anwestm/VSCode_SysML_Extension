@@ -9,7 +9,7 @@
  *     }
  */
 
-import type { SysMLElementDTO } from '../../providers/sysmlModelTypes';
+import type { SysMLElementDTO } from 'sysml-v2-lsp';
 
 export interface MetadataValue {
     readonly feature: string;

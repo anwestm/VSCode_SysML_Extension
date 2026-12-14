@@ -10,7 +10,7 @@ import * as vscode from 'vscode';
 import { isModelDocument } from '../../modelLanguage';
 import type { LspModelProvider } from '../../providers/lspModelProvider';
 import { findWorkspaceModelFiles } from '../../providers/workspaceFiles';
-import type { SysMLModelResult } from '../../providers/sysmlModelTypes';
+import type { SysMLModelResult } from 'sysml-v2-lsp';
 import { ModelIndex } from '../model/modelIndex';
 
 const MAX_FILES = 500;

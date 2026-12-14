@@ -7,12 +7,17 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import { ModelExplorerProvider, ModelTreeItem, dtosToSysMLElements } from '../explorer/modelExplorerProvider';
 import { displayNameOf, elementKey, relationshipSource } from '../providers/modelNames';
-import type { SysMLElementDTO } from '../providers/sysmlModelTypes';
+import type { SysMLElementDTO } from 'sysml-v2-lsp';
+import { declared, rel } from './helpers/dtos';
 
 const range = { start: { line: 0, character: 0 }, end: { line: 0, character: 10 } };
 
+let nextSymbol = 0;
+
 function dto(overrides: Partial<SysMLElementDTO>): SysMLElementDTO {
     return {
+        ...declared(''),
+        symbolId: `sym-${++nextSymbol}`,
         type: 'part',
         name: '',
         range,
@@ -28,7 +33,7 @@ const anonymousPart = (symbolId: string) => dto({
     displayName: ': Engine[2]',
     symbolId,
     attributes: { partType: 'Engine', multiplicity: '2', isAnonymous: true },
-    relationships: [{ type: 'typing', source: '', sourceId: symbolId, target: 'Engine' }],
+    relationships: [rel({ type: 'typing', source: '', sourceId: symbolId, target: 'Engine' })],
 });
 
 suite('Anonymous element names (sysml-v2-lsp 0.33+)', () => {
@@ -47,9 +52,9 @@ suite('Anonymous element names (sysml-v2-lsp 0.33+)', () => {
 
     test('relationshipSource resolves an anonymous source from sourceId', () => {
         const names = new Map([['id-a', ': Engine[2]']]);
-        assert.strictEqual(relationshipSource({ type: 'typing', source: '', sourceId: 'id-a', target: 'Engine' }, names), ': Engine[2]');
-        assert.strictEqual(relationshipSource({ type: 'typing', source: 'e', sourceId: 'id-e', target: 'Engine' }, names), 'e');
-        assert.strictEqual(relationshipSource({ type: 'satisfy', target: 'R1' }, names), '');
+        assert.strictEqual(relationshipSource(rel({ type: 'typing', source: '', sourceId: 'id-a', target: 'Engine' }), names), ': Engine[2]');
+        assert.strictEqual(relationshipSource(rel({ type: 'typing', source: 'e', sourceId: 'id-e', target: 'Engine' }), names), 'e');
+        assert.strictEqual(relationshipSource(rel({ type: 'satisfy', target: 'R1' }), names), '');
     });
 
     test('Model Explorer shows an anonymous element by its display name without repeating its type', () => {

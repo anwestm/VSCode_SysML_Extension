@@ -21,7 +21,7 @@ import { hasOwnDecomposition } from '../diagram/views/decomposition';
 import type { DiagramGraph } from '../diagram/core/graph';
 import type { LayoutDirection, LayoutSpacing } from '../diagram/core/layoutOptions';
 import { declaredViews, defaultViewKind, standardView, type ViewKind, type ViewSpec } from '../diagram/views/viewSpec';
-import type { SysMLModelResult } from '../providers/sysmlModelTypes';
+import type { SysMLModelResult } from 'sysml-v2-lsp';
 
 const KINDS: Readonly<Record<string, ViewKind>> = {
     GeneralView: 'general', InterconnectionView: 'interconnection',

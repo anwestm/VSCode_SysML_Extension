@@ -9,7 +9,7 @@
  * Environment-neutral: no `vscode` import, so it runs in tests and webviews.
  */
 
-import type { RangeDTO, RelationshipDTO, SysMLElementDTO, SysMLModelResult } from '../../providers/sysmlModelTypes';
+import type { RangeDTO, RelationshipDTO, SysMLElementDTO, SysMLModelResult } from 'sysml-v2-lsp';
 import { metadataUsagesOf, type MetadataUsage } from './metadataValues';
 
 export type Direction = 'in' | 'out' | 'inout';
@@ -550,10 +550,9 @@ export class ModelIndex {
         }
     }
 
-    private toRef(relationship: Pick<RelationshipDTO, 'target' | 'targetId' | 'type'>, from: ModelElement): ModelRef {
+    private toRef(relationship: Pick<RelationshipDTO, 'target' | 'targetId' | 'type' | 'notation'>, from: ModelElement): ModelRef {
         const text = relationship.target;
-        const written = (relationship as { notation?: unknown }).notation;
-        const notation = typeof written === 'string' && written ? written : undefined;
+        const notation = relationship.notation || undefined;
         const byId = relationship.targetId ? this.bySymbol.get(relationship.targetId) : undefined;
         // Resolve relative to the owner, so a feature does not find itself when
         // it redefines an inherited feature of the same name.
@@ -564,11 +563,11 @@ export class ModelIndex {
     private addImport(relationship: RelationshipDTO): void {
         if (relationship.type !== 'import') return;
         const owner = this.bySymbolId(relationship.sourceId);
-        const written = relationship as RelationshipDTO & { importKind?: string; visibility?: string };
         if (!owner || !relationship.target) return;
-        const kind = written.importKind === 'membership-deep' || written.importKind === 'namespace-shallow'
-            || written.importKind === 'namespace-deep' ? written.importKind : 'membership';
-        const visibility = written.visibility === 'public' || written.visibility === 'protected' ? written.visibility : 'private';
+        const { importKind } = relationship;
+        const kind = importKind === 'membership-deep' || importKind === 'namespace-shallow'
+            || importKind === 'namespace-deep' ? importKind : 'membership';
+        const visibility = relationship.visibility === 'public' || relationship.visibility === 'protected' ? relationship.visibility : 'private';
         const id = this.resolveName(relationship.target, owner.ownerId)?.id;
         this.importList.push({ ownerId: owner.id, target: { text: relationship.target, ...(id ? { id } : {}) }, kind, visibility });
     }
