@@ -39,6 +39,20 @@ suite('Model index: declarations in several documents', () => {
         assert.ok(!index.isDeclaredIn('P::Other', first));
     });
 
+    test('a package split over files is declared in every file the server lists, also in an index of one file', () => {
+        const other = 'file:///work/c.sysml';
+        const package_ = { ...element('package', 'Q', [0, 4], [element('part def', 'Here', [1, 2])]),
+            declarations: [{ uri: split, range: range(0, 4) }, { uri: other, range: range(10, 20) }] };
+        const single = new ModelIndex({ version: 1, elements: [package_] }, [split]);
+        assert.ok(single.isDeclaredIn('Q', split));
+        assert.ok(single.isDeclaredIn('Q', other));
+        assert.strictEqual(single.elementAt(other, { line: 12, character: 0 })?.id, 'Q');
+        assert.strictEqual(single.elementAt(split, { line: 1, character: 0 })?.id, 'Q::Here');
+        // Listed once although each file's snapshot carries the same list.
+        const both = new ModelIndex([{ version: 1, elements: [package_] }, { version: 1, elements: [package_] }], [split, other]);
+        assert.strictEqual(both.elementAt(other, { line: 12, character: 0 })?.id, 'Q');
+    });
+
     test('the element keeps its first declaration for navigation', () => {
         assert.strictEqual(index.get('P::Assembly')?.uri, first);
         assert.strictEqual(index.elementAt('file:///elsewhere.sysml', { line: 2, character: 5 }), undefined);

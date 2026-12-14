@@ -181,9 +181,12 @@ export class ModelIndex {
      * Every declaration of every element, with its document. An element declared
      * in more than one document (a package split over files, or the same file open
      * from two places) is one element with several declarations; `element.uri` and
-     * `element.range` are only its first.
+     * `element.range` are only its first. A package split over files comes with
+     * all its declarations from the language server (`declarations`), also those
+     * in documents this index was not built from.
      */
     private readonly declarations: { readonly id: string; readonly uri: string; readonly range: RangeDTO }[] = [];
+    private readonly declarationKeys = new Set<string>();
 
     /**
      * @param model one snapshot, or one per document (merged; namespaces declared
@@ -239,8 +242,16 @@ export class ModelIndex {
         return this.declarations.some(declaration => declaration.id === id && declaration.uri === uri);
     }
 
-    private declare(id: string, range: RangeDTO | undefined): void {
-        if (this.currentUri !== undefined && range) this.declarations.push({ id, uri: this.currentUri, range });
+    /** Record where an element is declared: the server's list for a namespace split over files, else the node itself. */
+    private declare(id: string, dto: SysMLElementDTO): void {
+        const found = dto.declarations?.length ? dto.declarations
+            : this.currentUri !== undefined && dto.range ? [{ uri: this.currentUri, range: dto.range }] : [];
+        for (const { uri, range } of found) {
+            const key = `${id}|${uri}|${range.start.line}:${range.start.character}`;
+            if (this.declarationKeys.has(key)) continue;
+            this.declarationKeys.add(key);
+            this.declarations.push({ id, uri, range });
+        }
     }
 
     /** Metadata usages declared in an element's body, with their feature values (metadataValues.ts). */
@@ -427,10 +438,11 @@ export class ModelIndex {
         const name = dto.name ?? '';
         const segment = name ? quoteIfNeeded(name) : `#${dto.symbolId ?? `${kind}${owner?.childIds.length ?? this.rootIds.length}`}`;
         const id = owner ? `${owner.id}::${segment}` : segment;
+        // The same namespace again (a package split over files, or the same file open from two
+        // places): one element, its members merged. Its id is the same qualified name either way.
         const existing = this.elements.get(id) as Mutable<ModelElement> | undefined;
         if (existing) {
-            // Same namespace declared again (e.g. a package split over files): merge children.
-            this.declare(existing.id, dto.range);
+            this.declare(existing.id, dto);
             for (const child of dto.children ?? []) this.add(child, existing, existing.isVariation, pending);
             return;
         }
@@ -493,7 +505,7 @@ export class ModelIndex {
             } : undefined,
         };
         this.elements.set(id, element);
-        this.declare(id, dto.range);
+        this.declare(id, dto);
         if (usages.length > 0) this.metadataUsages.set(id, usages);
         if (dto.symbolId) this.bySymbol.set(dto.symbolId, id);
         if (owner) (owner.childIds as string[]).push(id);
