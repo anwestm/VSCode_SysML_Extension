@@ -20,7 +20,8 @@ import { DEFAULT_NODE_OPTIONS, type NodeOptions } from './views/common';
 import { buildActionFlowView, type ActionFlowOptions } from './views/actionFlowView';
 import { buildGeneralView } from './views/generalView';
 import { buildInterconnectionView, type InterconnectionOptions } from './views/interconnectionView';
-import type { DiagramGraph, GraphNode, GraphPort, LayoutDirection, LayoutHints, LayoutSpacing } from './core/graph';
+import type { DiagramGraph, GraphNode, GraphPort } from './core/graph';
+import { layoutDirectionOf, spacedMetrics, type LayoutDirection, type LayoutHints, type LayoutSpacing } from './core/layoutOptions';
 import { buildSequenceView } from './views/sequenceView';
 import { buildStateTransitionView, type StateTransitionOptions } from './views/stateTransitionView';
 import { automaticView, availableViewKinds, type ViewSpec } from './views/viewSpec';
@@ -56,22 +57,6 @@ export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: Gr
         ...((options.wrap || options.pack) && options.aspectRatio !== undefined ? { aspectRatio: options.aspectRatio } : {}),
     };
     return Object.keys(hints).length ? { ...graph, layoutHints: hints } : graph;
-}
-
-/** Spacing metrics scaled for `compact` and `spacious`; sizes of nodes and text are kept. */
-export function spacedMetrics(metrics: LayoutMetrics, spacing: LayoutSpacing | undefined): LayoutMetrics {
-    const factor = spacing === 'compact' ? 0.6 : spacing === 'spacious' ? 1.5 : 1;
-    if (factor === 1) return metrics;
-    const scaled = (value: number): number => Math.round(value * factor);
-    return {
-        ...metrics,
-        nodeSpacing: scaled(metrics.nodeSpacing),
-        layerSpacing: scaled(metrics.layerSpacing),
-        edgeSpacing: Math.max(6, scaled(metrics.edgeSpacing)),
-        edgeNodeSpacing: Math.max(8, scaled(metrics.edgeNodeSpacing)),
-        nestedPadding: Math.max(12, scaled(metrics.nestedPadding)),
-        framePadding: Math.max(12, scaled(metrics.framePadding)),
-    };
 }
 
 /** Layouts whose nodes are drawn without their insides, so a mark shows there is more to see. */
@@ -137,11 +122,6 @@ export interface RenderOptions {
     readonly svg?: SvgOptions;
     /** Positions placed by hand (layout/positions.ts), applied over the automatic layout. */
     readonly positions?: ViewPositions;
-}
-
-/** The direction a graph is laid out in: the view's own choice, else the graph's hint, else `auto`. */
-export function layoutDirectionOf(graph: DiagramGraph, positions?: ViewPositions): LayoutDirection {
-    return positions?.direction ?? graph.layoutHints?.direction ?? 'auto';
 }
 
 export interface RenderResult {

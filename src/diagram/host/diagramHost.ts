@@ -9,50 +9,7 @@ import { defaultViewKind, setViewKindChoices, type ViewKind } from '../views/vie
 import type { ModelElement } from '../model/modelIndex';
 import { LayoutStore } from './layoutStore';
 import { WorkspaceModel } from './workspaceModel';
-import type { GraphOptions } from '../pipeline';
-import { LAYOUT_DIRECTIONS, LAYOUT_SPACINGS, type LayoutDirection, type LayoutSpacing } from '../core/graph';
-
-function oneOf<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
-    return (allowed as readonly string[]).includes(value) ? value as T : fallback;
-}
-
-export type DiagramTheme = 'document' | 'omg-spec' | 'dark' | 'auto';
-
-export interface HostSettings {
-    readonly theme: DiagramTheme;
-    readonly stylesheet: string;
-    readonly lineJumps: boolean;
-    readonly showInherited: boolean;
-    /** How a loop's body is drawn in the Action Flow View. */
-    readonly actionBodies: 'graphical' | 'textual';
-    /** Grid that dragged nodes snap to, in px; 0 for none. */
-    readonly snapGrid: number;
-    /** `short`: names in diagrams without their namespaces. */
-    readonly qualifiedNames: 'full' | 'short';
-    /** Default direction of the layout; a view's own choice (toolbar) wins. */
-    readonly layoutDirection: LayoutDirection;
-    readonly spacing: LayoutSpacing;
-    /** Rows per compartment before an ellipsis row; 0: all. */
-    readonly maxCompartmentRows: number;
-    readonly wrapLongFlows: boolean;
-    readonly packUnconnected: boolean;
-    /** Width over height that wrapping and packing aim for. */
-    readonly aspectRatio: number;
-}
-
-/** `sysml.diagrams.aspectRatio`, kept within what makes sense for a page or a screen. */
-export function clampAspectRatio(value: number | undefined): number {
-    return typeof value === 'number' && Number.isFinite(value) ? Math.min(4, Math.max(0.25, value)) : 0.7;
-}
-
-/** The graph options the settings give (diagram panels, live diagram, exports). */
-export function graphOptionsOf(settings: HostSettings): GraphOptions {
-    return {
-        showInherited: settings.showInherited, maxRows: settings.maxCompartmentRows, actionBodies: settings.actionBodies,
-        qualifiedNames: settings.qualifiedNames, direction: settings.layoutDirection, spacing: settings.spacing,
-        wrap: settings.wrapLongFlows, pack: settings.packUnconnected, aspectRatio: settings.aspectRatio,
-    };
-}
+import { readDiagramSettings, type DiagramSettings, type DiagramTheme } from '../settings';
 
 export interface DiagramStyles {
     readonly css: readonly string[];
@@ -95,23 +52,8 @@ export class DiagramHost implements vscode.Disposable {
         this.viewKindChanged.fire(element.id);
     }
 
-    settings(): HostSettings {
-        const config = vscode.workspace.getConfiguration('sysml.diagrams');
-        return {
-            theme: config.get<DiagramTheme>('theme', 'document'),
-            stylesheet: config.get<string>('stylesheet', '').trim(),
-            lineJumps: config.get<boolean>('lineJumps', true),
-            showInherited: config.get<boolean>('showInheritedFeatures', true),
-            actionBodies: config.get<string>('actionBodies', 'graphical') === 'textual' ? 'textual' : 'graphical',
-            snapGrid: Math.max(0, config.get<number>('snapGrid', 10)),
-            qualifiedNames: config.get<string>('qualifiedNames', 'short') === 'full' ? 'full' : 'short',
-            layoutDirection: oneOf(config.get<string>('layoutDirection', 'down'), LAYOUT_DIRECTIONS, 'down'),
-            spacing: oneOf(config.get<string>('spacing', 'normal'), LAYOUT_SPACINGS, 'normal'),
-            maxCompartmentRows: Math.max(0, Math.floor(config.get<number>('maxCompartmentRows', 0) || 0)),
-            wrapLongFlows: config.get<boolean>('wrapLongFlows', false) === true,
-            packUnconnected: config.get<boolean>('packUnconnected', true) !== false,
-            aspectRatio: clampAspectRatio(config.get<number>('aspectRatio', 0.7)),
-        };
+    settings(): DiagramSettings {
+        return readDiagramSettings();
     }
 
     /** The resolved built-in theme name. */
