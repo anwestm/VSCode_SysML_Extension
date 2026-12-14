@@ -84,8 +84,16 @@ suite('Document diagrams: workflow (integration)', () => {
         };
 
         moveTo(lineOf('part def CameraSystemAssembly'));
+        const dump = (label: string): void => {
+            // eslint-disable-next-line no-console
+            console.log(`[DEBUG-FOCUS] ${label} active=${vscode.window.activeTextEditor?.document.uri.toString()} groups=${JSON.stringify(vscode.window.tabGroups.all.map(g => ({ col: g.viewColumn, active: g.isActive, tabs: g.tabs.map(t => `${t.label}${t.isActive ? '*' : ''}`) })))}`);
+        };
+        dump('before');
         await vscode.commands.executeCommand('sysml.diagrams.openLive');
+        dump('after-command');
+        setTimeout(() => dump('after-1s'), 1000);
         const live = await pollForResult(async () => DiagramPanel.livePanel?.model ? DiagramPanel.livePanel : undefined, p => !!p, 45000);
+        dump('after-poll');
         assert.ok(live?.live);
         assert.strictEqual(live.viewId, 'auto:interconnection:CameraTestIBD::CameraSystemAssembly');
         assert.strictEqual(vscode.window.activeTextEditor?.document, document, 'the editor keeps the focus');
