@@ -221,7 +221,7 @@ export class ModelIndex {
         this.collectFlows();
         this.collectNaryConnections();
         this.collectAliases();
-        snapshots.forEach((snapshot, i) => this.collectErrors(snapshot, uris[i]));
+        for (const snapshot of snapshots) this.collectErrors(snapshot);
     }
 
     /**
@@ -622,12 +622,11 @@ export class ModelIndex {
         });
     }
 
-    /** Errors are attached to the innermost element declared at their position. */
-    private collectErrors(snapshot: SysMLModelResult, uri: string | undefined): void {
-        if (!uri) return;
+    /** Errors are attached to the element the server reports them about (the diagnostic's `id`, its symbolId). */
+    private collectErrors(snapshot: SysMLModelResult): void {
         for (const diagnostic of snapshot.diagnostics ?? []) {
             if (diagnostic.severity !== 'error') continue;
-            const element = this.elementAt(uri, diagnostic.range.start);
+            const element = this.bySymbolId(diagnostic.id);
             if (element) this.errorIds.add(element.id);
         }
     }

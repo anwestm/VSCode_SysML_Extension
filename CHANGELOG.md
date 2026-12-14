@@ -9,6 +9,8 @@
   labels parse details "(Cached)": the server never reported it.
 - Where a package split over files is declared comes from the language server (`declarations`), so the diagrams know
   every file that declares it, also those not loaded yet.
+- An error is marked on the element the language server reports it about (its `id`), not on the innermost element at
+  its position.
 - Internal: logging goes through a small `src/log.ts` module, and the language client and Model Explorer no longer
   load `extension.ts` at run time. No change in behaviour.
 - Internal: no import cycles in `src/diagram`. `scene.ts` moved to `render/`, `shortNames.ts` to `views/`, `graph.ts` to

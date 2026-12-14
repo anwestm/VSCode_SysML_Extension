@@ -113,7 +113,7 @@ suite('Diagram workflow: following the editor', () => {
 
 suite('Diagram workflow: errors are marked in diagrams', () => {
     test('an element with an error gets sysml-has-error', () => {
-        const index = plant([{ code: 'unresolved', message: 'Unknown type', severity: 'error', range: range(2, 13, 2, 18), elementName: 'motor' }]);
+        const index = plant([{ code: 'unresolved', message: 'Unknown type', severity: 'error', range: range(2, 13, 2, 18), elementName: 'motor', id: 'sym-motor' }]);
         assert.ok(index.hasError('Plant::Pump::motor'));
         assert.ok(!index.hasError('Plant::Pump'));
         const view = parseViewId(index, 'auto:interconnection:Plant::Pump');
@@ -126,7 +126,7 @@ suite('Diagram workflow: errors are marked in diagrams', () => {
     });
 
     test('warnings are not marked', () => {
-        const index = plant([{ code: 'style', message: 'Naming', severity: 'warning', range: range(2, 13, 2, 18), elementName: 'motor' }]);
+        const index = plant([{ code: 'style', message: 'Naming', severity: 'warning', range: range(2, 13, 2, 18), elementName: 'motor', id: 'sym-motor' }]);
         assert.ok(!index.hasError('Plant::Pump::motor'));
     });
 });
