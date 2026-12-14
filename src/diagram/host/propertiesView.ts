@@ -13,7 +13,7 @@ import { propertySheet } from '../views/properties';
 import type { DiagramHost } from './diagramHost';
 import { DiagramPanel } from './diagramPanel';
 import { propertiesBody, propertiesHtml, type PropertiesContent } from './propertiesHtml';
-import { createNonce } from './webviewHtml';
+import { createNonce } from '../../nonce';
 
 const EMPTY = 'Place the cursor in a SysML element to see its properties.';
 

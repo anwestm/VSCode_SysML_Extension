@@ -43,6 +43,22 @@ export function exposedElements(index: ModelIndex, view: ViewSpec): ModelElement
     });
 }
 
+/**
+ * The exposed elements `accept` takes (`ids`), and those of them not inside another of them (`roots`):
+ * an element exposed inside another exposed element is drawn within it.
+ */
+export function exposedRoots(
+    index: ModelIndex, view: ViewSpec, accept: (element: ModelElement) => boolean,
+): { readonly ids: Set<string>; readonly roots: ModelElement[] } {
+    const exposed = exposedElements(index, view).filter(accept);
+    const ids = new Set(exposed.map(element => element.id));
+    const roots = exposed.filter(element => {
+        for (let owner = index.owner(element); owner; owner = index.owner(owner)) if (ids.has(owner.id)) return false;
+        return true;
+    });
+    return { ids, roots };
+}
+
 /** Connection usages a view exposes (and its filters pass), drawn as edges when both ends are shown. */
 export function exposedConnections(index: ModelIndex, view: ViewSpec): Set<string> {
     return new Set(collectExposed(index, view, element => CONNECTION_KINDS.has(element.kind)).map(element => element.id));

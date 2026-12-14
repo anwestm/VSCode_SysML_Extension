@@ -23,7 +23,7 @@ import type { FeatureEntry, ModelConnection, ModelElement, ModelIndex } from '..
 import type { Production } from '../notation/catalogue';
 import { connectionLabel, featureRow, type LabelContext } from '../notation/labels';
 import { line, type TextLine } from '../notation/text';
-import { connectionLabels, connectionProduction, elementNode, exposedElements, semanticClasses, viewFrame, type NodeOptions } from './common';
+import { connectionLabels, connectionProduction, elementNode, exposedRoots, semanticClasses, viewFrame, type NodeOptions } from './common';
 import type { DiagramGraph, GraphEdge, GraphNode, GraphPort, PortSide } from '../core/graph';
 import { passesFilters, type ViewSpec } from './viewSpec';
 
@@ -60,13 +60,7 @@ interface NodeDraft {
 
 export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, options: InterconnectionOptions): DiagramGraph {
     const depth = options.interconnectionDepth ?? DEFAULT_DEPTH;
-    const exposed = exposedElements(index, view).filter(element => element.kind !== 'port');
-    const exposedIds = new Set(exposed.map(element => element.id));
-    // An element exposed inside another exposed element is drawn within it.
-    const roots = exposed.filter(element => {
-        for (let owner = index.owner(element); owner; owner = index.owner(owner)) if (exposedIds.has(owner.id)) return false;
-        return true;
-    });
+    const { ids: exposedIds, roots } = exposedRoots(index, view, element => element.kind !== 'port');
     const exposedNamespaces = new Set(view.exposes.filter(e => e.mode !== 'element' && e.targetId).map(e => e.targetId as string));
     const context: LabelContext = { index, viewNamespaceId: view.namespaceId, shown: exposedIds, exposedNamespaces };
 

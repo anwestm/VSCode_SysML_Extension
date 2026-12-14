@@ -10,7 +10,8 @@ import type { ViewPositions } from '../layout/positions';
 import type { HostMessage, WebviewMessage } from '../protocol';
 import type { DiagramGraph } from '../core/graph';
 import type { DiagramStyles } from './diagramHost';
-import { createNonce, webviewHtml } from './webviewHtml';
+import { createNonce } from '../../nonce';
+import { webviewHtml } from './webviewHtml';
 
 export interface SvgRenderOptions {
     /** Positions placed by hand (the view's layout file). */

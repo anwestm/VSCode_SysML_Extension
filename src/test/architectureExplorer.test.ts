@@ -271,7 +271,7 @@ suite('Shared resource controls', () => {
         let loaded = false;
         let unavailableLoads = 0;
         let unavailable = false;
-        const scope = { isModelDocument, load: undefined as ((force?: boolean) => Promise<void>) | undefined,
+        const scope = { isModelDocument, activeModelEditor: () => undefined, load: undefined as ((force?: boolean) => Promise<void>) | undefined,
             invalidate: undefined as (() => void) | undefined,
             vscode: { workspace: { getConfiguration: () => ({ get: () => 'always' }) },
                 CancellationError: vscode.CancellationError,

@@ -22,7 +22,7 @@ import type { ModelConnection, ModelElement, ModelIndex } from '../model/modelIn
 import type { Production } from '../notation/catalogue';
 import { actionExpressionSegments, type LabelContext } from '../notation/labels';
 import { line, seg, type TextLine, type TextSegment } from '../notation/text';
-import { elementNode, exposedElements, semanticClasses, viewFrame, type NodeOptions } from './common';
+import { elementNode, exposedRoots, semanticClasses, viewFrame, type NodeOptions } from './common';
 import type { DiagramGraph, EdgeLabel, GraphCompartment, GraphEdge, GraphNode } from '../core/graph';
 import { passesFilters, type ViewSpec } from './viewSpec';
 
@@ -39,12 +39,7 @@ function isState(element: ModelElement): boolean {
 
 export function buildStateTransitionView(index: ModelIndex, view: ViewSpec, options: StateTransitionOptions): DiagramGraph {
     const depth = options.stateDepth ?? DEFAULT_DEPTH;
-    const exposed = exposedElements(index, view).filter(element => /^(exhibit )?state( def)?$/.test(element.kind));
-    const exposedIds = new Set(exposed.map(element => element.id));
-    const roots = exposed.filter(element => {
-        for (let owner = index.owner(element); owner; owner = index.owner(owner)) if (exposedIds.has(owner.id)) return false;
-        return true;
-    });
+    const { ids: exposedIds, roots } = exposedRoots(index, view, element => /^(exhibit )?state( def)?$/.test(element.kind));
     const context: LabelContext = { index, viewNamespaceId: view.namespaceId, shown: exposedIds };
     const edges: GraphEdge[] = [];
     const drawn = new Set<string>();

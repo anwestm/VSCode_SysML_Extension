@@ -27,7 +27,8 @@ import { automaticView, automaticViewElementId, availableViewKinds, defaultViewK
 import { shortLabel } from '../notation/labels';
 import { graphOptionsOf } from '../settings';
 import type { DiagramHost } from './diagramHost';
-import { createNonce, webviewHtml } from './webviewHtml';
+import { createNonce } from '../../nonce';
+import { webviewHtml } from './webviewHtml';
 
 export class DiagramPanel implements vscode.Disposable {
     static readonly viewType = 'sysml.documentDiagram';
