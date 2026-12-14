@@ -8,6 +8,10 @@
   load `extension.ts` at run time. No change in behaviour.
 - Internal: no import cycles in `src/diagram`. `scene.ts` moved to `render/`, `shortNames.ts` to `views/`, `graph.ts` to
   a new `core/`, and `Box`/`Point` to `layout/geometry.ts`. No change in behaviour.
+- Internal: the `sysml.diagrams.*` settings are read in `diagram/settings.ts` and the layout options (direction,
+  spacing, wrapping, packing, aspect ratio) are defined and checked in `diagram/core/layoutOptions.ts`, for diagram
+  panels and Markdown alike. `resolveModelUri` moved from `markdown/fenceParser.ts` to `markdown/modelUri.ts`.
+  No change in behaviour.
 
 ## [0.67.0]
 

@@ -5,7 +5,7 @@
  */
 import * as assert from 'assert';
 import { parseLayoutFile, serializeLayoutFile, withDirection, withoutPlacements, withViewPositions, EMPTY_LAYOUT_FILE, hasPlacements } from '../diagram/layout/positions';
-import { layoutDirectionOf, spacedMetrics } from '../diagram/pipeline';
+import { layoutDirectionOf, spacedMetrics } from '../diagram/core/layoutOptions';
 import { DEFAULT_METRICS } from '../diagram/layout/metrics';
 import { renderFixture } from './helpers/notationFixtures';
 

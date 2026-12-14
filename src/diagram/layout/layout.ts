@@ -10,7 +10,8 @@
 
 import type { ElkExtendedEdge, ElkLabel, ElkNode, ElkPort } from 'elkjs/lib/elk-api';
 import { type TextLine, type TextMeasurer } from '../notation/text';
-import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode, GraphPort, LayoutDirection, PortSide } from '../core/graph';
+import type { DiagramGraph, EdgeLabel, GraphEdge, GraphNode, GraphPort, PortSide } from '../core/graph';
+import { elkDirection, PAGE_ASPECT_RATIO, type LayoutDirection } from '../core/layoutOptions';
 import { layoutLanes, type LaneLayout } from './laneLayout';
 import { findLineJumps, type LineJump } from './lineJumps';
 import { endLabel, routeOverlayEdge } from './overlayRouter';
@@ -90,16 +91,6 @@ export interface LayoutOptions {
     readonly pack?: boolean;
     /** Width over height the diagram should come close to; A4 portrait is about 0.7. */
     readonly aspectRatio?: number;
-}
-
-/** Width over height of an A4 page, portrait. */
-export const PAGE_ASPECT_RATIO = 0.7;
-
-/** The direction ELK lays the graph out in. */
-export function elkDirection(graph: DiagramGraph, direction: LayoutDirection = 'auto'): 'DOWN' | 'RIGHT' {
-    if (direction === 'down') return 'DOWN';
-    if (direction === 'right') return 'RIGHT';
-    return graph.layout === 'tree' || graph.layout === 'nested' ? 'DOWN' : 'RIGHT';
 }
 
 const SIDES: Readonly<Record<PortSide, string>> = { left: 'WEST', right: 'EAST', top: 'NORTH', bottom: 'SOUTH' };

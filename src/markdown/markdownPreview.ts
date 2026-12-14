@@ -6,7 +6,8 @@ import { internalSafetyLimits, withModelProgress } from '../resourceLimits';
 import { telemetry } from '../telemetry';
 import { DiagramCache } from './diagramCache';
 import { findExportFences, registerMarkdownExport } from './exportDiagrams';
-import { parseFence, resolveModelUri } from './fenceParser';
+import { parseFence } from './fenceParser';
+import { resolveModelUri } from './modelUri';
 import { installMarkdownPlugin } from './markdownItPlugin';
 import { openPreviewModel } from './modelAccess';
 

@@ -3,10 +3,11 @@ import * as vscode from 'vscode';
 import { SysMLModelResult } from '../providers/sysmlModelTypes';
 import { checkLimit, checkModelLimits, internalSafetyLimits, textBytes } from '../resourceLimits';
 import { DiagramCache } from './diagramCache';
-import { escapeHtml, parseFence, resolveModelUri, type DiagramFence } from './fenceParser';
+import { escapeHtml, parseFence, type DiagramFence } from './fenceParser';
+import { resolveModelUri } from './modelUri';
 import { markdownGraph, type MarkdownGraphOptions } from './markdownView';
-import { LAYOUT_DIRECTIONS, LAYOUT_SPACINGS } from '../diagram/core/graph';
-import { clampAspectRatio } from '../diagram/host/diagramHost';
+import { layoutDirectionOr, layoutSpacingOr } from '../diagram/core/layoutOptions';
+import { readDiagramSettings } from '../diagram/settings';
 
 type MarkdownRenderer = InstanceType<typeof MarkdownIt>;
 
@@ -18,17 +19,15 @@ export const MAX_DIAGRAM_ELEMENTS = internalSafetyLimits.previewElements;
  * fence's own `direction` and `spacing` over them.
  */
 export function markdownGraphOptions(fence: Pick<DiagramFence, 'direction' | 'spacing' | 'wrap' | 'pack'> = {}): MarkdownGraphOptions {
-    const config = vscode.workspace.getConfiguration('sysml.diagrams');
-    const pick = <T extends string>(value: string | undefined, allowed: readonly T[], fallback: T): T =>
-        value !== undefined && (allowed as readonly string[]).includes(value) ? value as T : fallback;
+    const settings = readDiagramSettings();
     return {
-        qualifiedNames: config.get<string>('qualifiedNames', 'short') === 'full' ? 'full' : 'short',
-        direction: pick(fence.direction ?? config.get<string>('layoutDirection', 'down'), LAYOUT_DIRECTIONS, 'down'),
-        spacing: pick(fence.spacing ?? config.get<string>('spacing', 'normal'), LAYOUT_SPACINGS, 'normal'),
-        maxRows: Math.max(0, Math.floor(config.get<number>('maxCompartmentRows', 0) || 0)),
-        wrap: fence.wrap !== undefined ? fence.wrap === 'true' : config.get<boolean>('wrapLongFlows', false) === true,
-        pack: fence.pack !== undefined ? fence.pack === 'true' : config.get<boolean>('packUnconnected', true) !== false,
-        aspectRatio: clampAspectRatio(config.get<number>('aspectRatio', 0.7)),
+        qualifiedNames: settings.qualifiedNames,
+        direction: fence.direction !== undefined ? layoutDirectionOr(fence.direction) : settings.layoutDirection,
+        spacing: fence.spacing !== undefined ? layoutSpacingOr(fence.spacing) : settings.spacing,
+        maxRows: settings.maxCompartmentRows,
+        wrap: fence.wrap !== undefined ? fence.wrap === 'true' : settings.wrapLongFlows,
+        pack: fence.pack !== undefined ? fence.pack === 'true' : settings.packUnconnected,
+        aspectRatio: settings.aspectRatio,
     };
 }
 

@@ -20,12 +20,13 @@ import type { ModelElement, ModelIndex } from '../model/modelIndex';
 import { buildDiagramGraph } from '../pipeline';
 import type { ArrangeAction, HostMessage, WebviewMessage } from '../protocol';
 import { withDirection, withHidden, withoutNode, withoutPlacements, type ViewPositions } from '../layout/positions';
-import type { LayoutDirection } from '../core/graph';
+import type { LayoutDirection } from '../core/layoutOptions';
 import { NavigationHistory } from '../views/viewAuthoring';
 import { breadcrumb, definitionOf, drillTargets, usagesOf } from '../views/decomposition';
 import { automaticView, automaticViewElementId, availableViewKinds, defaultViewKind, parseViewId, VIEW_KIND_TITLES, type ViewKind, type ViewSpec } from '../views/viewSpec';
 import { shortLabel } from '../notation/labels';
-import { graphOptionsOf, type DiagramHost } from './diagramHost';
+import { graphOptionsOf } from '../settings';
+import type { DiagramHost } from './diagramHost';
 import { createNonce, webviewHtml } from './webviewHtml';
 
 export class DiagramPanel implements vscode.Disposable {

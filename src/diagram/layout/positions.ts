@@ -18,7 +18,8 @@
  *   `right`), over the `sysml.diagrams.layoutDirection` setting.
  */
 
-import type { LayoutDirection, PortSide } from '../core/graph';
+import type { PortSide } from '../core/graph';
+import { isLayoutDirection, type LayoutDirection } from '../core/layoutOptions';
 import type { LaidOutDiagram, LaidOutNode, Point } from './layout';
 
 export interface NodePosition {
@@ -145,7 +146,7 @@ function parseView(raw: Record<string, unknown> | undefined): ViewPositions {
         if (points.every((p): p is Point => !!p)) edges[id] = points;
     }
     const hidden = Array.isArray(raw?.hidden) ? [...new Set(raw.hidden.filter((id): id is string => typeof id === 'string'))].sort() : [];
-    const direction = raw?.direction === 'down' || raw?.direction === 'right' || raw?.direction === 'auto' ? raw.direction : undefined;
+    const direction = isLayoutDirection(raw?.direction) ? raw.direction : undefined;
     return compact({ nodes, ports, labels, edges, hidden, ...(direction ? { direction } : {}) });
 }
 
