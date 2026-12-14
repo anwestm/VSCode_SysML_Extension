@@ -8,7 +8,7 @@
  * View for an action, State Transition View for a state.
  */
 
-import type { ModelElement, ModelIndex } from '../model/modelIndex';
+import type { ModelElement, ModelIndex, ModelRef } from '../model/modelIndex';
 import { lastSegment } from '../model/modelIndex';
 
 export type ViewKind = 'general' | 'interconnection' | 'actionFlow' | 'stateTransition' | 'sequence' | 'other';
@@ -82,7 +82,7 @@ export function viewSpecOf(index: ModelIndex, element: ModelElement): ViewSpec {
     const chain = viewDefinitionChain(index, element);
     const unsupported = chain.unsupported;
     const kind = unsupported ? 'general' : chain.kind;
-    const exposes = [...element.view?.exposes ?? [], ...chain.exposes];
+    const exposes = [...index.exposeTargetsOf(element), ...chain.exposes];
     const filters = [...element.view?.filters ?? [], ...chain.filters];
     const renderingText = element.view?.rendering ?? chain.rendering;
     // A view that exposes nothing shows what it is declared in (`part def P { view v : iv; }`), as that
@@ -100,7 +100,7 @@ export function viewSpecOf(index: ModelIndex, element: ModelElement): ViewSpec {
         ...(unsupported ? { unsupportedView: unsupported } : {}),
         namespaceId: owner && ownerKind ? automaticView(index, owner, ownerKind)?.namespaceId : namespaceOf(index, element),
         exposes: owner && ownerKind ? automaticExposes(index, owner, ownerKind)
-            : exposes.map(text => exposeSpec(index, text, element.id)),
+            : exposes.map(exposeSpec),
         ...(owner && ownerKind ? { implicitExposes: true } : {}),
         filters: filters.map(normalizeFilter),
         elementId: element.id,
@@ -253,13 +253,11 @@ export function parseViewId(index: ModelIndex, id: string): ViewSpec | undefined
     return element?.kind === 'view' ? viewSpecOf(index, element) : undefined;
 }
 
-function exposeSpec(index: ModelIndex, text: string, viewId: string): ExposeSpec {
-    const [mode, base]: [ExposeSpec['mode'], string] = text.endsWith('::*::**') ? ['recursive', text.slice(0, -7)]
-        : text.endsWith('::**') ? ['subtree', text.slice(0, -4)]
-            : text.endsWith('::*') ? ['members', text.slice(0, -3)]
-                : ['element', text];
-    const target = index.resolveName(base, viewId);
-    return { text, mode, ...(target ? { targetId: target.id } : {}) };
+/** An expose target as written, and the element the language server resolves it to (`ModelIndex.exposeTargetsOf`). */
+function exposeSpec({ text, id }: ModelRef): ExposeSpec {
+    const mode: ExposeSpec['mode'] = text.endsWith('::*::**') ? 'recursive'
+        : text.endsWith('::**') ? 'subtree' : text.endsWith('::*') ? 'members' : 'element';
+    return { text, mode, ...(id ? { targetId: id } : {}) };
 }
 
 /** The namespace a view's names are relative to: its nearest owner that is not itself a view. */
@@ -291,9 +289,9 @@ function renderingOf(text: string | undefined): ViewSpec['rendering'] {
 
 /** Follow the view definition and its specializations to a standard view kind. */
 function viewDefinitionChain(index: ModelIndex, view: ModelElement): {
-    kind: ViewKind; exposes: string[]; filters: string[]; rendering?: string; unsupported?: string;
+    kind: ViewKind; exposes: ModelRef[]; filters: string[]; rendering?: string; unsupported?: string;
 } {
-    const exposes: string[] = [];
+    const exposes: ModelRef[] = [];
     const filters: string[] = [];
     let rendering: string | undefined;
     const seen = new Set<string>();
@@ -301,10 +299,10 @@ function viewDefinitionChain(index: ModelIndex, view: ModelElement): {
     while (refs.length) {
         const ref = refs[0];
         const standard = STANDARD_VIEWS[lastSegment(ref.text)];
-        const definition = index.get(ref.id) ?? index.resolveName(ref.text, view.ownerId);
+        const definition = index.get(ref.id);
         if (definition && definition.kind === 'view def' && !seen.has(definition.id)) {
             seen.add(definition.id);
-            exposes.push(...definition.view?.exposes ?? []);
+            exposes.push(...index.exposeTargetsOf(definition));
             filters.push(...definition.view?.filters ?? []);
             rendering ??= definition.view?.rendering;
             refs = definition.specializes.length ? definition.specializes : definition.types;

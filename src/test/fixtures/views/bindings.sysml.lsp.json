@@ -8,6 +8,7 @@
    "declaredName": "Craft",
    "declaredShortName": null,
    "displayName": "Craft",
+   "qualifiedName": "Craft",
    "symbolId": "c585b2e4-1c0d-5fa4-a9ef-53a676e97551",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "DataPort",
      "declaredShortName": null,
      "displayName": "DataPort",
+     "qualifiedName": "Craft::DataPort",
      "symbolId": "12742d3c-2d5b-5e6f-8094-2228b6012a17",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Payload",
      "declaredShortName": null,
      "displayName": "Payload",
+     "qualifiedName": "Craft::Payload",
      "symbolId": "a8c39541-40b7-51ac-8bbd-1cd73c412838",
      "range": {
       "start": {
@@ -68,6 +71,7 @@
        "declaredName": "dataOut",
        "declaredShortName": null,
        "displayName": "dataOut",
+       "qualifiedName": "Craft::Payload::dataOut",
        "symbolId": "67dcb6d3-95bf-5e83-b345-4a44d0926483",
        "range": {
         "start": {
@@ -101,6 +105,7 @@
        "declaredName": "mass",
        "declaredShortName": null,
        "displayName": "mass",
+       "qualifiedName": "Craft::Payload::mass",
        "symbolId": "c3cd4b5d-bb04-5aa4-b953-679cbea26e47",
        "range": {
         "start": {
@@ -127,6 +132,7 @@
      "declaredName": "Bus",
      "declaredShortName": null,
      "displayName": "Bus",
+     "qualifiedName": "Craft::Bus",
      "symbolId": "75378649-9f36-5243-b7c3-de07ba922443",
      "range": {
       "start": {
@@ -146,6 +152,7 @@
        "declaredName": "dataIn",
        "declaredShortName": null,
        "displayName": "dataIn",
+       "qualifiedName": "Craft::Bus::dataIn",
        "symbolId": "22866808-9327-5b22-88c8-1a05a56abb72",
        "range": {
         "start": {
@@ -179,6 +186,7 @@
        "declaredName": "computer",
        "declaredShortName": null,
        "displayName": "computer",
+       "qualifiedName": "Craft::Bus::computer",
        "symbolId": "85b1f186-ced1-5f76-8ce1-03778aed7231",
        "range": {
         "start": {
@@ -198,6 +206,7 @@
          "declaredName": "core",
          "declaredShortName": null,
          "displayName": "core",
+         "qualifiedName": "Craft::Bus::computer::core",
          "symbolId": "70ff498c-5772-591b-ae57-68f169ff618e",
          "range": {
           "start": {
@@ -220,6 +229,7 @@
          "declaredName": "cache",
          "declaredShortName": null,
          "displayName": "cache",
+         "qualifiedName": "Craft::Bus::computer::cache",
          "symbolId": "2f6240ec-6666-5471-b1c4-85ddea5ee77e",
          "range": {
           "start": {
@@ -260,10 +270,16 @@
          "relationships": [],
          "ends": [
           {
-           "path": "core"
+           "path": "core",
+           "chain": [
+            "70ff498c-5772-591b-ae57-68f169ff618e"
+           ]
           },
           {
-           "path": "cache"
+           "path": "cache",
+           "chain": [
+            "2f6240ec-6666-5471-b1c4-85ddea5ee77e"
+           ]
           }
          ]
         }
@@ -282,6 +298,7 @@
      "declaredName": "Spacecraft",
      "declaredShortName": null,
      "displayName": "Spacecraft",
+     "qualifiedName": "Craft::Spacecraft",
      "symbolId": "e4bd58a5-db9a-5b12-b7bb-68f56517760e",
      "range": {
       "start": {
@@ -301,6 +318,7 @@
        "declaredName": "payloadMassBudget",
        "declaredShortName": null,
        "displayName": "payloadMassBudget",
+       "qualifiedName": "Craft::Spacecraft::payloadMassBudget",
        "symbolId": "7828f66d-9636-5207-a7fd-8d69c58d5369",
        "range": {
         "start": {
@@ -323,6 +341,7 @@
        "declaredName": "payload",
        "declaredShortName": null,
        "displayName": "payload",
+       "qualifiedName": "Craft::Spacecraft::payload",
        "symbolId": "98fab331-1130-5b18-bdeb-b8e2efc3c903",
        "range": {
         "start": {
@@ -347,6 +366,16 @@
          "target": "Payload",
          "targetId": "a8c39541-40b7-51ac-8bbd-1cd73c412838"
         }
+       ],
+       "inheritedMembers": [
+        {
+         "id": "67dcb6d3-95bf-5e83-b345-4a44d0926483",
+         "visibility": "public"
+        },
+        {
+         "id": "c3cd4b5d-bb04-5aa4-b953-679cbea26e47",
+         "visibility": "public"
+        }
        ]
       },
       {
@@ -356,6 +385,7 @@
        "declaredName": "bus",
        "declaredShortName": null,
        "displayName": "bus",
+       "qualifiedName": "Craft::Spacecraft::bus",
        "symbolId": "4ac20fad-5085-541d-9e31-2b4b7721fcd3",
        "range": {
         "start": {
@@ -380,6 +410,16 @@
          "target": "Bus",
          "targetId": "75378649-9f36-5243-b7c3-de07ba922443"
         }
+       ],
+       "inheritedMembers": [
+        {
+         "id": "22866808-9327-5b22-88c8-1a05a56abb72",
+         "visibility": "public"
+        },
+        {
+         "id": "85b1f186-ced1-5f76-8ce1-03778aed7231",
+         "visibility": "public"
+        }
        ]
       },
       {
@@ -389,6 +429,7 @@
        "declaredName": "dataFlow",
        "declaredShortName": null,
        "displayName": "dataFlow",
+       "qualifiedName": "Craft::Spacecraft::dataFlow",
        "symbolId": "fe5f3723-cf50-5a86-a489-131678294a6f",
        "range": {
         "start": {
@@ -405,10 +446,18 @@
        "relationships": [],
        "ends": [
         {
-         "path": "payload.dataOut"
+         "path": "payload.dataOut",
+         "chain": [
+          "98fab331-1130-5b18-bdeb-b8e2efc3c903",
+          "67dcb6d3-95bf-5e83-b345-4a44d0926483"
+         ]
         },
         {
-         "path": "bus.dataIn"
+         "path": "bus.dataIn",
+         "chain": [
+          "4ac20fad-5085-541d-9e31-2b4b7721fcd3",
+          "22866808-9327-5b22-88c8-1a05a56abb72"
+         ]
         }
        ]
       },
@@ -419,6 +468,7 @@
        "declaredName": "craftIv",
        "declaredShortName": null,
        "displayName": "craftIv",
+       "qualifiedName": "Craft::Spacecraft::craftIv",
        "symbolId": "c772e73e-70f9-5ff4-924b-898bbcabc40f",
        "range": {
         "start": {
@@ -451,6 +501,7 @@
        "declaredName": "busIv",
        "declaredShortName": null,
        "displayName": "busIv",
+       "qualifiedName": "Craft::Spacecraft::busIv",
        "symbolId": "4da891b3-e003-57db-81d8-0723a0e522b4",
        "range": {
         "start": {
@@ -475,6 +526,9 @@
          "sourceId": "4da891b3-e003-57db-81d8-0723a0e522b4",
          "target": "StandardViewDefinitions::InterconnectionView"
         }
+       ],
+       "exposeTargetIds": [
+        "75378649-9f36-5243-b7c3-de07ba922443"
        ]
       }
      ],
@@ -485,6 +539,13 @@
        "language": "sysml",
        "source": "payload.mass",
        "target": "payloadMassBudget",
+       "sourceChain": [
+        "98fab331-1130-5b18-bdeb-b8e2efc3c903",
+        "c3cd4b5d-bb04-5aa4-b953-679cbea26e47"
+       ],
+       "targetChain": [
+        "7828f66d-9636-5207-a7fd-8d69c58d5369"
+       ],
        "ownerId": "e4bd58a5-db9a-5b12-b7bb-68f56517760e"
       }
      ]
@@ -516,6 +577,12 @@
    "language": "sysml",
    "source": "core",
    "target": "cache",
+   "sourceChain": [
+    "70ff498c-5772-591b-ae57-68f169ff618e"
+   ],
+   "targetChain": [
+    "2f6240ec-6666-5471-b1c4-85ddea5ee77e"
+   ],
    "name": "",
    "symbolId": "77a21cbf-d5ca-55c0-9cc4-4cb276bb6e61"
   },
@@ -524,6 +591,13 @@
    "language": "sysml",
    "source": "payload.mass",
    "target": "payloadMassBudget",
+   "sourceChain": [
+    "98fab331-1130-5b18-bdeb-b8e2efc3c903",
+    "c3cd4b5d-bb04-5aa4-b953-679cbea26e47"
+   ],
+   "targetChain": [
+    "7828f66d-9636-5207-a7fd-8d69c58d5369"
+   ],
    "ownerId": "e4bd58a5-db9a-5b12-b7bb-68f56517760e"
   },
   {
@@ -547,6 +621,14 @@
    "language": "sysml",
    "source": "payload.dataOut",
    "target": "bus.dataIn",
+   "sourceChain": [
+    "98fab331-1130-5b18-bdeb-b8e2efc3c903",
+    "67dcb6d3-95bf-5e83-b345-4a44d0926483"
+   ],
+   "targetChain": [
+    "4ac20fad-5085-541d-9e31-2b4b7721fcd3",
+    "22866808-9327-5b22-88c8-1a05a56abb72"
+   ],
    "name": "dataFlow",
    "symbolId": "fe5f3723-cf50-5a86-a489-131678294a6f"
   },

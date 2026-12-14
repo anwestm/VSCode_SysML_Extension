@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "viewPort",
      "declaredShortName": null,
      "displayName": "viewPort",
+     "qualifiedName": "Fixture::viewPort",
      "symbolId": "11d4351c-74b8-5b16-b283-87cf6a57af6c",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Scene",
      "declaredShortName": null,
      "displayName": "Scene",
+     "qualifiedName": "Fixture::Scene",
      "symbolId": "7c866b09-96b6-5464-871d-38a449784024",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "context",
      "declaredShortName": null,
      "displayName": "context",
+     "qualifiedName": "Fixture::context",
      "symbolId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
      "range": {
       "start": {
@@ -90,6 +94,7 @@
        "declaredName": "trigger1",
        "declaredShortName": null,
        "displayName": "trigger1",
+       "qualifiedName": "Fixture::context::trigger1",
        "symbolId": "f20109f5-8532-588f-ad34-b53a3b9019c7",
        "range": {
         "start": {
@@ -118,6 +123,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -142,6 +148,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::ActionFlowView"
       }
+     ],
+     "exposeTargetIds": [
+      "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
      ]
     }
    ],

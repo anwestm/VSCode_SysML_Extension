@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Item1",
      "declaredShortName": null,
      "displayName": "Item1",
+     "qualifiedName": "Fixture::Item1",
      "symbolId": "862d67e3-31b6-5cd7-9a84-477f025adc6a",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Action1",
      "declaredShortName": null,
      "displayName": "Action1",
+     "qualifiedName": "Fixture::Action1",
      "symbolId": "2001deb4-304a-55e1-b13a-5d6e03a34a44",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "Action2",
      "declaredShortName": null,
      "displayName": "Action2",
+     "qualifiedName": "Fixture::Action2",
      "symbolId": "389a8df0-ecf5-572b-b934-82ed7a11262a",
      "range": {
       "start": {
@@ -93,6 +97,7 @@
      "declaredName": "context",
      "declaredShortName": null,
      "displayName": "context",
+     "qualifiedName": "Fixture::context",
      "symbolId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
      "range": {
       "start": {
@@ -112,6 +117,7 @@
        "declaredName": "action1",
        "declaredShortName": null,
        "displayName": "action1",
+       "qualifiedName": "Fixture::context::action1",
        "symbolId": "0aa7e3a5-2d37-5462-ad73-ee6195f9a507",
        "range": {
         "start": {
@@ -131,6 +137,7 @@
          "declaredName": "item1",
          "declaredShortName": null,
          "displayName": "item1",
+         "qualifiedName": "Fixture::context::action1::item1",
          "symbolId": "fcef7b05-7d49-5a1f-b0ed-b96501fa5abc",
          "range": {
           "start": {
@@ -180,6 +187,7 @@
        "declaredName": "action2",
        "declaredShortName": null,
        "displayName": "action2",
+       "qualifiedName": "Fixture::context::action2",
        "symbolId": "87c35029-1578-5a23-b42a-1b81528457e7",
        "range": {
         "start": {
@@ -199,6 +207,7 @@
          "declaredName": "item1",
          "declaredShortName": null,
          "displayName": "item1",
+         "qualifiedName": "Fixture::context::action2::item1",
          "symbolId": "1fa2e3ff-3732-56cf-959b-0b6e5f644a86",
          "range": {
           "start": {
@@ -271,6 +280,14 @@
          "language": "sysml",
          "source": "action1.item1",
          "target": "action2.item1",
+         "sourceChain": [
+          "0aa7e3a5-2d37-5462-ad73-ee6195f9a507",
+          "fcef7b05-7d49-5a1f-b0ed-b96501fa5abc"
+         ],
+         "targetChain": [
+          "87c35029-1578-5a23-b42a-1b81528457e7",
+          "1fa2e3ff-3732-56cf-959b-0b6e5f644a86"
+         ],
          "name": "",
          "symbolId": "9085d278-37fe-55c3-bd5d-477f7016fa19"
         }
@@ -287,6 +304,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -311,6 +329,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::ActionFlowView"
       }
+     ],
+     "exposeTargetIds": [
+      "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
      ]
     }
    ],
@@ -356,6 +377,14 @@
    "language": "sysml",
    "source": "action1.item1",
    "target": "action2.item1",
+   "sourceChain": [
+    "0aa7e3a5-2d37-5462-ad73-ee6195f9a507",
+    "fcef7b05-7d49-5a1f-b0ed-b96501fa5abc"
+   ],
+   "targetChain": [
+    "87c35029-1578-5a23-b42a-1b81528457e7",
+    "1fa2e3ff-3732-56cf-959b-0b6e5f644a86"
+   ],
    "name": "",
    "symbolId": "9085d278-37fe-55c3-bd5d-477f7016fa19"
   },

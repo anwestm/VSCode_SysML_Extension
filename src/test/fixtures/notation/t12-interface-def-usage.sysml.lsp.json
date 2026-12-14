@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Port1",
      "declaredShortName": null,
      "displayName": "Port1",
+     "qualifiedName": "Fixture::Port1",
      "symbolId": "03b4c16b-66fd-5257-862e-26606cafd052",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Port2",
      "declaredShortName": null,
      "displayName": "Port2",
+     "qualifiedName": "Fixture::Port2",
      "symbolId": "b1c480de-db0b-5979-b505-0c8f8f29f218",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "InterfaceDef1",
      "declaredShortName": null,
      "displayName": "InterfaceDef1",
+     "qualifiedName": "Fixture::InterfaceDef1",
      "symbolId": "2c63395b-14a5-5d70-bf27-6c3c37dfb7fe",
      "range": {
       "start": {
@@ -90,6 +94,7 @@
        "declaredName": "port1",
        "declaredShortName": null,
        "displayName": "port1",
+       "qualifiedName": "Fixture::InterfaceDef1::port1",
        "symbolId": "47c0bd24-61c1-5795-a929-f278fef118ab",
        "range": {
         "start": {
@@ -124,6 +129,7 @@
        "declaredName": "port2",
        "declaredShortName": null,
        "displayName": "port2",
+       "qualifiedName": "Fixture::InterfaceDef1::port2",
        "symbolId": "a403bcf2-f838-5348-b42c-4ac95a6eb6c0",
        "range": {
         "start": {
@@ -162,6 +168,7 @@
      "declaredName": "pa",
      "declaredShortName": null,
      "displayName": "pa",
+     "qualifiedName": "Fixture::pa",
      "symbolId": "18ca5c4e-48b8-54c7-9d57-6821e285102e",
      "range": {
       "start": {
@@ -195,6 +202,7 @@
      "declaredName": "pb",
      "declaredShortName": null,
      "displayName": "pb",
+     "qualifiedName": "Fixture::pb",
      "symbolId": "4a998ad1-4802-50af-be60-24f264b23e2c",
      "range": {
       "start": {
@@ -228,6 +236,7 @@
      "declaredName": "interface1",
      "declaredShortName": null,
      "displayName": "interface1",
+     "qualifiedName": "Fixture::interface1",
      "symbolId": "c1828153-5d80-55d3-9667-6722b541980f",
      "range": {
       "start": {
@@ -247,6 +256,7 @@
        "declaredName": "port1",
        "declaredShortName": null,
        "displayName": "port1",
+       "qualifiedName": "Fixture::interface1::port1",
        "symbolId": "fd9fdd5b-d09b-5bdd-bf53-f7f960c12a11",
        "range": {
         "start": {
@@ -282,6 +292,7 @@
        "declaredName": "port2",
        "declaredShortName": null,
        "displayName": "port2",
+       "qualifiedName": "Fixture::interface1::port2",
        "symbolId": "1e4b3680-cf4a-507f-8834-1f47e68bfb39",
        "range": {
         "start": {
@@ -332,6 +343,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -356,6 +368,10 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "2c63395b-14a5-5d70-bf27-6c3c37dfb7fe",
+      "c1828153-5d80-55d3-9667-6722b541980f"
      ]
     }
    ],

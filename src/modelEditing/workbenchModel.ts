@@ -4,7 +4,7 @@ import {
     applySourceEdits, editableFields, editDeclaration, insertMembers, insertVerification,
     maskComments,
     parsePaste,
-    relationshipDeclaration, requirementDeclaration, sourceLinks,
+    relationshipDeclaration, requirementDeclaration,
     type EditableFields, type LinkKind,
     type RequirementInput,
     type SourceEdit,
@@ -80,14 +80,20 @@ export function resolveRow(rows: readonly ModelRow[], reference: string, owner?:
     return matches.length === 1 ? matches[0] : undefined;
 }
 
+/** The offset each line of `text` starts at. */
+function lineOffsets(text: string): number[] {
+    const offsets: number[] = [];
+    let offset = 0;
+    for (const line of text.split('\n')) { offsets.push(offset); offset += line.length + 1; }
+    return offsets;
+}
+
 /** Build source-addressed rows and links from the language server's model snapshot. */
 export function buildSnapshot(documents: ModelDocument[]): ModelSnapshot {
     const rows: ModelRow[] = [];
+    const rowBySymbol = new Map<string, ModelRow>();
     for (const document of documents) {
-        const lines = document.text.split('\n');
-        const offsets: number[] = [];
-        let offset = 0;
-        for (const line of lines) { offsets.push(offset); offset += line.length + 1; }
+        const offsets = lineOffsets(document.text);
         const visit = (elements: SysMLElementDTO[], parent?: ModelRow) => {
             for (const element of elements) {
                 const start = offsets[element.range.start.line] + element.range.start.character;
@@ -100,55 +106,45 @@ export function buildSnapshot(documents: ModelDocument[]): ModelSnapshot {
                 const fields = editableFields(document.text.slice(start, end));
                 const row: ModelRow = {
                     id: `${document.uri}#${start}:${end}`, uri: document.uri, name,
-                    qualifiedName: parent ? `${parent.qualifiedName}::${reference}` : reference,
+                    // The language server's, else (one owned by an element without a name) the owner's and this name.
+                    qualifiedName: element.qualifiedName ?? (parent ? `${parent.qualifiedName}::${reference}` : reference),
                     type: element.type, parentId: parent?.id || '', start, end, fields,
                     documentation: String(element.attributes.documentation || fields?.documentation || ''),
                 };
                 rows.push(row);
+                if (element.symbolId) rowBySymbol.set(element.symbolId, row);
                 visit(element.children || [], row);
             }
         };
         visit(document.model.elements || []);
     }
     const links: ModelLink[] = [];
+    const last = <T>(chain: readonly T[] | undefined): T | undefined => chain?.[chain.length - 1];
     for (const document of documents) {
-        for (const link of sourceLinks(document.text)) {
-            const containers = rows.filter(row => row.uri === document.uri
-                && row.start < link.start && row.end >= link.end)
-                .sort((left, right) => right.start - left.start);
-            const owner = containers[0];
-            const source = link.kind === 'verify'
-                ? containers.find(row => row.type.includes('verification'))
-                : resolveRow(rows, link.source, owner);
-            const target = resolveRow(rows, link.target, owner);
+        const offsets = lineOffsets(document.text);
+        const relationships = (document.model.relationships || []).filter(relationship =>
+            relationship.type === 'satisfy' || relationship.type === 'verify' || relationship.type === 'dependency');
+        for (const relationship of relationships) {
+            // The ends as the language server resolves them.
+            const source = rowBySymbol.get(relationship.sourceId ?? last(relationship.sourceChain) ?? '');
+            const target = rowBySymbol.get(relationship.targetId ?? last(relationship.targetChain) ?? '');
+            const range = relationship.range;
+            const start = range && offsets[range.start.line] + range.start.character;
+            const end = range && offsets[range.end.line] + range.end.character;
+            // Only a statement of one source and one target, without a body, can be removed as a whole.
+            const single = relationship.type !== 'dependency' || !relationship.symbolId
+                || relationships.filter(other => other.symbolId === relationship.symbolId).length === 1;
+            const statement = start !== undefined && end !== undefined && Number.isInteger(start) && Number.isInteger(end)
+                ? document.text.slice(start, end) : undefined;
+            const removable = single && statement !== undefined && statement.trimEnd().endsWith(';')
+                && !maskComments(statement).includes('{');
             links.push({
-                ...link, id: `${document.uri}@${link.start}`, uri: document.uri,
-                source: source?.qualifiedName || link.source,
-                target: target?.qualifiedName || link.target,
+                id: `${document.uri}@${start ?? `semantic-${links.length}`}`, uri: document.uri,
+                kind: relationship.type as LinkKind,
+                source: source?.qualifiedName || relationship.source || '',
+                target: target?.qualifiedName || relationship.target,
                 sourceId: source?.id, targetId: target?.id,
-            });
-        }
-        for (const relationship of document.model.relationships || []) {
-            if (!['satisfy', 'verify', 'dependency'].includes(relationship.type)) continue;
-            const resolveSummary = (reference: string) => {
-                if (!reference) return undefined;
-                const exact = resolveRow(rows, reference);
-                if (exact) return exact;
-                const local = rows.filter(row => row.uri === document.uri && row.name === reference);
-                return local.length === 1 ? local[0] : undefined;
-            };
-            const source = resolveSummary(relationship.source ?? '');
-            const target = resolveSummary(relationship.target);
-            if (!relationship.source && links.some(link => link.uri === document.uri
-                && link.kind === relationship.type && (target ? link.targetId === target.id
-                    : link.target === relationship.target))) continue;
-            if (links.some(link => link.uri === document.uri && link.kind === relationship.type
-                && (link.source === relationship.source || (source && link.sourceId === source.id))
-                && (link.target === relationship.target || (target && link.targetId === target.id)))) continue;
-            links.push({
-                id: `${document.uri}@semantic-${links.length}`, uri: document.uri,
-                kind: relationship.type as LinkKind, source: relationship.source || '',
-                target: relationship.target, sourceId: source?.id, targetId: target?.id,
+                ...(removable ? { start, end } : {}),
             });
         }
     }

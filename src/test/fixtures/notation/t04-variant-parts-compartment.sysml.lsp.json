@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "PartDef",
      "declaredShortName": null,
      "displayName": "PartDef",
+     "qualifiedName": "Fixture::PartDef",
      "symbolId": "5913edf0-3249-5fab-b9e0-ed31145ee79f",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "PartDef1",
      "declaredShortName": null,
      "displayName": "PartDef1",
+     "qualifiedName": "Fixture::PartDef1",
      "symbolId": "0307f488-f59f-50c7-9aed-f1cb568e7a30",
      "range": {
       "start": {
@@ -83,6 +86,7 @@
      "declaredName": "PartDef2",
      "declaredShortName": null,
      "displayName": "PartDef2",
+     "qualifiedName": "Fixture::PartDef2",
      "symbolId": "ac377328-c1f6-5d1f-8e74-28c9b75f2d61",
      "range": {
       "start": {
@@ -117,6 +121,7 @@
      "declaredName": "partChoice",
      "declaredShortName": null,
      "displayName": "partChoice",
+     "qualifiedName": "Fixture::partChoice",
      "symbolId": "e187a5bc-1af9-5f15-9ba9-e07260dfdfe6",
      "range": {
       "start": {
@@ -136,6 +141,7 @@
        "declaredName": "part1",
        "declaredShortName": null,
        "displayName": "part1",
+       "qualifiedName": "Fixture::partChoice::part1",
        "symbolId": "81cbdc7f-6631-5b41-87af-d2d1a3ab5fe6",
        "range": {
         "start": {
@@ -169,6 +175,7 @@
        "declaredName": "part2",
        "declaredShortName": null,
        "displayName": "part2",
+       "qualifiedName": "Fixture::partChoice::part2",
        "symbolId": "579ad35b-4a54-5359-aaa4-86319d26fafc",
        "range": {
         "start": {
@@ -218,6 +225,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -242,6 +250,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "e187a5bc-1af9-5f15-9ba9-e07260dfdfe6"
      ]
     }
    ],

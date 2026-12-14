@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "PartDef1R",
      "declaredShortName": null,
      "displayName": "PartDef1R",
+     "qualifiedName": "Fixture::PartDef1R",
      "symbolId": "5cbe03cd-6a8b-537b-88eb-f45930377746",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Context",
      "declaredShortName": null,
      "displayName": "Context",
+     "qualifiedName": "Fixture::Context",
      "symbolId": "ad81c318-b1e5-5a21-b477-7edc33a65821",
      "range": {
       "start": {
@@ -68,6 +71,7 @@
        "declaredName": "part1",
        "declaredShortName": null,
        "displayName": "part1",
+       "qualifiedName": "Fixture::Context::part1",
        "symbolId": "31b3ee8a-98ee-5930-ad12-67da27ac56d0",
        "range": {
         "start": {
@@ -90,6 +94,7 @@
        "declaredName": "part2",
        "declaredShortName": null,
        "displayName": "part2",
+       "qualifiedName": "Fixture::Context::part2",
        "symbolId": "ea5b418f-aa42-597d-9379-a5ada7e45ff0",
        "range": {
         "start": {
@@ -116,6 +121,7 @@
      "declaredName": "SpecializedContext",
      "declaredShortName": null,
      "displayName": "SpecializedContext",
+     "qualifiedName": "Fixture::SpecializedContext",
      "symbolId": "dc3cb61a-f193-5c2e-917f-fca640f0160f",
      "range": {
       "start": {
@@ -135,6 +141,7 @@
        "declaredName": "part1R",
        "declaredShortName": null,
        "displayName": "part1R",
+       "qualifiedName": "Fixture::SpecializedContext::part1R",
        "symbolId": "4c13f463-86ed-5bd3-b99a-f6d1dc42275f",
        "range": {
         "start": {
@@ -170,6 +177,9 @@
          "targetId": "31b3ee8a-98ee-5930-ad12-67da27ac56d0",
          "notation": "redefines"
         }
+       ],
+       "valueChain": [
+        "ea5b418f-aa42-597d-9379-a5ada7e45ff0"
        ]
       },
       {
@@ -179,6 +189,7 @@
        "declaredName": "fig",
        "declaredShortName": null,
        "displayName": "fig",
+       "qualifiedName": "Fixture::SpecializedContext::fig",
        "symbolId": "85c4306e-6b85-5f5f-8523-b16621e1b51a",
        "range": {
         "start": {
@@ -203,6 +214,9 @@
          "sourceId": "85c4306e-6b85-5f5f-8523-b16621e1b51a",
          "target": "StandardViewDefinitions::GeneralView"
         }
+       ],
+       "exposeTargetIds": [
+        "4c13f463-86ed-5bd3-b99a-f6d1dc42275f"
        ]
       }
      ],
@@ -218,6 +232,12 @@
        "target": "Context",
        "targetId": "ad81c318-b1e5-5a21-b477-7edc33a65821",
        "notation": ":>"
+      }
+     ],
+     "inheritedMembers": [
+      {
+       "id": "ea5b418f-aa42-597d-9379-a5ada7e45ff0",
+       "visibility": "public"
       }
      ]
     }

@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "AttributeDef1",
      "declaredShortName": null,
      "displayName": "AttributeDef1",
+     "qualifiedName": "Fixture::AttributeDef1",
      "symbolId": "b538710c-b75a-59dc-afa4-35432978030f",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "attribute1",
      "declaredShortName": null,
      "displayName": "attribute1",
+     "qualifiedName": "Fixture::attribute1",
      "symbolId": "7bb7f6ee-eeb4-5c56-8424-467b1592977b",
      "range": {
       "start": {
@@ -82,6 +85,7 @@
      "declaredName": "Container",
      "declaredShortName": null,
      "displayName": "Container",
+     "qualifiedName": "Fixture::Container",
      "symbolId": "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef",
      "range": {
       "start": {
@@ -101,6 +105,7 @@
        "declaredName": "attribute2",
        "declaredShortName": null,
        "displayName": "attribute2",
+       "qualifiedName": "Fixture::Container::attribute2",
        "symbolId": "7e71aaa1-70af-5ca5-9d49-7d55dc2bf405",
        "range": {
         "start": {
@@ -134,6 +139,7 @@
        "declaredName": "attribute3",
        "declaredShortName": null,
        "displayName": "attribute3",
+       "qualifiedName": "Fixture::Container::attribute3",
        "symbolId": "6bf43e81-c221-560b-8bfe-ccaa2e21fed4",
        "range": {
         "start": {
@@ -172,6 +178,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -196,6 +203,11 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "b538710c-b75a-59dc-afa4-35432978030f",
+      "7bb7f6ee-eeb4-5c56-8424-467b1592977b",
+      "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef"
      ]
     }
    ],

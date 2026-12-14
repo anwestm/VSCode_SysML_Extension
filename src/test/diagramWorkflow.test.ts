@@ -218,9 +218,16 @@ function plantKinds(): ModelIndex {
                 element('part def', 'Valve', range(2, 4, 2, 34), { children: [element('port', 'inlet', range(2, 21, 2, 32))] }),
                 element('part def', 'Seal', range(3, 4, 3, 18)),
                 element('action def', 'Run', range(4, 4, 4, 36), { children: [element('action', 'start', range(4, 21, 4, 34))] }),
-                element('part', 'pump1', range(5, 4, 5, 22), { relationships: [rel({ type: 'typing', source: 'pump1', target: 'Pump' })] }),
+                // What each pump inherits from Pump, as the language server reports it.
+                element('part', 'pump1', range(5, 4, 5, 22), {
+                    relationships: [rel({ type: 'typing', source: 'pump1', target: 'Pump', targetId: 'sym-Pump' })],
+                    inheritedMembers: [{ id: 'sym-motor', visibility: 'public' }],
+                }),
                 element('part', 'rig', range(6, 4, 6, 33), {
-                    children: [element('part', 'pump2', range(6, 15, 6, 31), { relationships: [rel({ type: 'typing', source: 'pump2', target: 'Pump' })] })],
+                    children: [element('part', 'pump2', range(6, 15, 6, 31), {
+                        relationships: [rel({ type: 'typing', source: 'pump2', target: 'Pump', targetId: 'sym-Pump' })],
+                        inheritedMembers: [{ id: 'sym-motor', visibility: 'public' }],
+                    })],
                 }),
             ],
         })],

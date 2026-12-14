@@ -35,16 +35,6 @@ const CONTROL_NODES: Readonly<Record<string, Production>> = {
 /** If and loop actions: drawn with their conditions and bodies even without a name. */
 const STRUCTURED = new Set(['if action', 'while loop action', 'for loop action']);
 
-/**
- * The keyword the language server numbers an unnamed node by: `decide#1`,
- * `send#1`, `assign#1`; any other action, an if or a loop among them, is `action#N`.
- */
-function numberingKeyword(element: ModelElement): string {
-    if (element.kind in CONTROL_NODES) return element.kind;
-    const keyword = /^(send|accept|assign) action$/.exec(element.kind);
-    return keyword ? keyword[1] : 'action';
-}
-
 /** Feature kinds drawn as nodes in an action flow compartment. */
 function isFlowNode(element: ModelElement): boolean {
     if (element.isDefinition || element.stateAction) return false;
@@ -152,12 +142,8 @@ class ActionFlow {
             && (element.name || element.kind in CONTROL_NODES || element.actionExpression !== undefined || STRUCTURED.has(element.kind)));
         const nodeContext: LabelContext = { ...this.context, shown: new Set([...this.context.shown ?? [], root.id]) };
         const childNodes = new Map<string, GraphNode>();
-        const unnamed = new Map<string, ModelElement[]>();
         for (const child of children) {
             const childId = `${id}.${child.name || `#${child.symbolId ?? childNodes.size}`}`;
-            // Numbered by keyword as the language server names them: `decide#1`, `send#1`, `accept#1`.
-            const keyword = numberingKeyword(child);
-            if (!child.name) unnamed.set(keyword, [...unnamed.get(keyword) ?? [], child]);
             // A subaction is named within the action, also one inherited from its definition (`brake : Brake`).
             const childContext: LabelContext = child.ownerId ? { ...nodeContext, shown: new Set([...nodeContext.shown ?? [], child.ownerId]) } : nodeContext;
             childNodes.set(child.id, this.childNode(child, childId, childContext));
@@ -165,12 +151,12 @@ class ActionFlow {
         const base = elementNode(this.index, root, this.context, this.options, new Set(), id);
         const ownPorts = this.parameters(root, id, true);
 
-        const resolve = (path: string): string | undefined => this.end(id, root, path, unnamed, childNodes);
+        const resolve = (path: string, chain?: readonly string[]): string | undefined => this.end(id, path, chain, childNodes);
         const first = this.edges.length;
         for (const contextId of this.contextsOf(root)) {
             for (const connection of this.index.connections.filter(c => c.contextId === contextId)) {
                 this.connect(connection, resolve);
-                const target = connection.kind === 'flow' ? resolve(connection.target) : undefined;
+                const target = connection.kind === 'flow' ? resolve(connection.target, connection.targetChain) : undefined;
                 if (target?.endsWith('.payload')) this.showPayloadSource(target, connection.source, childNodes);
             }
         }
@@ -303,19 +289,22 @@ class ActionFlow {
     /**
      * The node or pin a succession, flow or binding end names, relative to the
      * action: `start`, `done`, `terminate#1` and `decide#1` (unnamed nodes, as
-     * the language server numbers them), a subaction, or a parameter path.
+     * the language server numbers them), a subaction, or a parameter path:
+     * the shown node or pin its path names, else the node of the element the
+     * language server resolves its first part to (`chain`).
      */
     private end(
-        id: string, root: ModelElement, path: string,
-        unnamed: ReadonlyMap<string, readonly ModelElement[]>, childNodes: Map<string, GraphNode>,
+        id: string, path: string, chain: readonly string[] | undefined,
+        childNodes: Map<string, GraphNode>,
     ): string | undefined {
         if (path === 'start') return this.symbol(`${id}.#start`, 'start-node');
         if (path === 'done') return this.symbol(`${id}.#done`, 'done-node');
         const numbered = /^([a-z]+)#(\d+)$/.exec(path);
         if (numbered) {
+            // An unnamed node: the element the language server resolves it to.
             const [, keyword, n] = numbered;
-            const element = unnamed.get(keyword)?.[Number(n) - 1];
-            if (element) return childNodes.get(element.id)?.id;
+            const node = chain?.[0] === undefined ? undefined : childNodes.get(chain[0]);
+            if (node) return node.id;
             return keyword === 'terminate' ? this.symbol(`${id}.#terminate${n}`, 'terminate-node') : undefined;
         }
         // A feature path; a quoted name may itself contain dots ('state1.1'). The longest shown prefix wins.
@@ -326,8 +315,7 @@ class ActionFlow {
             const candidate = `${id}.${segments.slice(0, n).join('.')}`;
             if (this.ports.has(candidate) || this.ids.has(candidate)) return candidate;
         }
-        const resolved = this.index.resolvePath(path.replace(/::/g, '.'), root.id)?.[0];
-        return resolved ? childNodes.get(resolved.id)?.id : undefined;
+        return chain?.[0] === undefined ? undefined : childNodes.get(chain[0])?.id;
     }
 
     /**
@@ -336,7 +324,7 @@ class ActionFlow {
      * relabelled without the value, which the binding now shows.
      */
     private bindValues(
-        element: ModelElement, nodeId: string, root: ModelElement, resolve: (path: string) => string | undefined,
+        element: ModelElement, nodeId: string, root: ModelElement, resolve: (path: string, chain?: readonly string[]) => string | undefined,
     ): Map<string, GraphPort> {
         const relabelled = new Map<string, GraphPort>();
         for (const { element: parameter, inherited } of this.index.features(element.id)) {
@@ -345,10 +333,10 @@ class ActionFlow {
             if (!this.ports.has(pinId)) continue;
             const path = parameter.value.trim();
             if (!/^[A-Za-z_'][\w.' ]*$/.test(path)) continue;
-            let target = this.ports.has(`${root.id}.${path}`) || path.includes('.') ? resolve(path) : undefined;
+            let target = this.ports.has(`${root.id}.${path}`) || path.includes('.') ? resolve(path, parameter.valueChain) : undefined;
             if (target && !this.ports.has(target)) target = undefined;
             if (!target) {
-                const named = this.index.resolvePath(path.replace(/::/g, '.'), element.id);
+                const named = this.index.chain(parameter.valueChain);
                 const last = named?.[named.length - 1];
                 target = last && last.id !== parameter.id ? this.parts?.portFor(last) : undefined;
             }
@@ -431,13 +419,13 @@ class ActionFlow {
         return id;
     }
 
-    private connect(connection: ModelConnection, resolve: (path: string) => string | undefined): void {
+    private connect(connection: ModelConnection, resolve: (path: string, chain?: readonly string[]) => string | undefined): void {
         const production = PRODUCTIONS[connection.kind];
         if (!production) return;
         const element = this.index.get(connection.elementId);
         if (element && !passesFilters(element, this.view.filters)) return;
-        const source = resolve(connection.source);
-        const target = resolve(connection.target);
+        const source = resolve(connection.source, connection.sourceChain);
+        const target = resolve(connection.target, connection.targetChain);
         if (!source || !target || source === target) return;
         const flowProduction: Production = production === 'flow' && element?.kind === 'succession flow' ? 'succession-flow' : production;
         const labels: EdgeLabel[] = production === 'aflow-succession'

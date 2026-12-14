@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "ActionDef1",
      "declaredShortName": null,
      "displayName": "ActionDef1",
+     "qualifiedName": "Fixture::ActionDef1",
      "symbolId": "73c268fd-5b03-5b7d-af4b-5991babdb9a6",
      "range": {
       "start": {
@@ -46,6 +48,7 @@
        "declaredName": "x",
        "declaredShortName": null,
        "displayName": "x",
+       "qualifiedName": "Fixture::ActionDef1::x",
        "symbolId": "87451dcb-be77-598d-a1dc-591226c91050",
        "range": {
         "start": {
@@ -74,6 +77,7 @@
      "declaredName": "action1",
      "declaredShortName": null,
      "displayName": "action1",
+     "qualifiedName": "Fixture::action1",
      "symbolId": "7ca5c7ac-5f50-5b0a-a9f7-120593ad37ad",
      "range": {
       "start": {
@@ -98,6 +102,12 @@
        "target": "ActionDef1",
        "targetId": "73c268fd-5b03-5b7d-af4b-5991babdb9a6"
       }
+     ],
+     "inheritedMembers": [
+      {
+       "id": "87451dcb-be77-598d-a1dc-591226c91050",
+       "visibility": "public"
+      }
      ]
     },
     {
@@ -107,6 +117,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -131,6 +142,10 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "73c268fd-5b03-5b7d-af4b-5991babdb9a6",
+      "7ca5c7ac-5f50-5b0a-a9f7-120593ad37ad"
      ]
     }
    ],

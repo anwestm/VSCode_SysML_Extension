@@ -1,4 +1,3 @@
-import { sourceLinks } from '../modelEditing/modelEdits';
 import type { RangeDTO, RelationshipDTO, SysMLElementDTO } from 'sysml-v2-lsp';
 
 export interface ArchitectureDocument {
@@ -7,7 +6,6 @@ export interface ArchitectureDocument {
     readonly version: number;
     readonly elements: readonly SysMLElementDTO[];
     readonly relationships: readonly RelationshipDTO[];
-    readonly text?: string;
 }
 
 export interface ArchitectureNode {
@@ -61,7 +59,6 @@ export function buildArchitectureGraph(documents: readonly ArchitectureDocument[
     const nodes: ArchitectureNode[] = [];
     const declarations = new Map<string, SysMLElementDTO>();
     const bySymbol = new Map<string, ArchitectureNode[]>();
-    const byName = new Map<string, ArchitectureNode[]>();
     for (const document of documents) {
         const visit = (elements: readonly SysMLElementDTO[], parent?: ArchitectureNode): void => {
             for (const element of elements) {
@@ -69,7 +66,8 @@ export function buildArchitectureGraph(documents: readonly ArchitectureDocument[
                     id: `${document.uri}#${element.symbolId ?? `${element.range.start.line}:${element.range.start.character}`}`,
                     symbolId: element.symbolId, uri: document.uri,
                     name: element.name || element.displayName || '(anonymous)',
-                    qualifiedName: [parent?.qualifiedName, element.name || element.displayName || '(anonymous)']
+                    // The language server's, else (an element without one) the owner's with this one's display name.
+                    qualifiedName: element.qualifiedName ?? [parent?.qualifiedName, element.name || element.displayName || '(anonymous)']
                         .filter(Boolean).join('::'),
                     type: element.type.toLowerCase(), parentId: parent?.id, range: element.range,
                     documentation: String(element.attributes.documentation ?? ''),
@@ -79,7 +77,6 @@ export function buildArchitectureGraph(documents: readonly ArchitectureDocument[
                 if (node.symbolId) {
                     bySymbol.set(node.symbolId, [...bySymbol.get(node.symbolId) ?? [], node]);
                 }
-                byName.set(node.qualifiedName, [...byName.get(node.qualifiedName) ?? [], node]);
                 visit(element.children ?? [], node);
             }
         };
@@ -87,37 +84,30 @@ export function buildArchitectureGraph(documents: readonly ArchitectureDocument[
     }
     const unique = (candidates: readonly ArchitectureNode[]): ArchitectureNode | undefined =>
         candidates.length === 1 ? candidates[0] : undefined;
-    const resolve = (reference: string, owner?: ArchitectureNode): ArchitectureNode | undefined => {
-        if (!reference) return undefined;
-        const normalized = (reference.match(/'[^']*'|[^:.]+/g) ?? [])
-            .map(segment => segment.replace(/^'|'$/g, '')).join('::');
-        const segments = owner?.qualifiedName.split('::') ?? [];
-        while (segments.length) {
-            const candidates = byName.get(`${segments.join('::')}::${normalized}`);
-            if (candidates?.length) return unique(candidates);
-            segments.pop();
-        }
-        return unique(byName.get(normalized) ?? []);
-    };
     const edges: ArchitectureEdge[] = nodes.flatMap(node => node.parentId ? [{
         id: `contains-${node.id}`, source: node.parentId, target: node.id,
         kind: 'containment', evidenceId: node.id,
     }] : []);
     const signatures = new Map<string, number>();
     let unresolved = 0;
-    const add = (relationship: Omit<RelationshipDTO, 'language'>, owner?: ArchitectureNode,
-        location?: { uri: string; range: RangeDTO }): void => {
-        const evidence = relationship.symbolId
-            ? unique(bySymbol.get(relationship.symbolId) ?? []) : owner;
-        const source = relationship.sourceId
-            ? unique(bySymbol.get(relationship.sourceId) ?? [])
-            : resolve(relationship.source ?? '', owner ?? evidence);
-        const target = relationship.targetId
-            ? unique(bySymbol.get(relationship.targetId) ?? [])
-            : resolve(relationship.target, owner ?? evidence ?? source);
+    /** A node by `symbolId`, when exactly one has it. */
+    const byId = (symbolId: string | null | undefined): ArchitectureNode | undefined =>
+        symbolId ? unique(bySymbol.get(symbolId) ?? []) : undefined;
+    const last = <T>(chain: readonly T[] | undefined): T | undefined => chain?.[chain.length - 1];
+    /**
+     * A relationship between the nodes the language server resolves its ends
+     * to (`sourceId`, `targetId`, else the last of `sourceChain`, `targetChain`),
+     * evidenced by its own element, else by the element declaring it, and
+     * located where the server says it is declared, else at that element.
+     */
+    const add = (relationship: Omit<RelationshipDTO, 'language'>, uri: string, owner?: ArchitectureNode): void => {
+        const evidence = byId(relationship.symbolId) ?? byId(relationship.ownerId) ?? owner;
+        const source = byId(relationship.sourceId ?? last(relationship.sourceChain));
+        const target = byId(relationship.targetId ?? last(relationship.targetChain));
         if (!source || !target) { unresolved++; return; }
         const kind = relationship.type.toLowerCase();
         const signature = `${kind}|${source.id}|${target.id}|${evidence?.id ?? source.id}`;
+        const location = relationship.range ? { uri, range: relationship.range } : undefined;
         const existing = signatures.get(signature);
         if (existing !== undefined) {
             if (location) edges[existing] = { ...edges[existing], ...location };
@@ -130,40 +120,10 @@ export function buildArchitectureGraph(documents: readonly ArchitectureDocument[
             range: location?.range ?? evidence?.range ?? source.range });
     };
     for (const node of nodes) {
-        for (const relationship of declarations.get(node.id)?.relationships ?? []) add(relationship, node);
+        for (const relationship of declarations.get(node.id)?.relationships ?? []) add(relationship, node.uri, node);
     }
     for (const document of documents) {
-        for (const relationship of document.relationships) {
-            const candidates = nodes.filter(node => node.uri === document.uri
-                && (node.symbolId === relationship.sourceId || node.name === relationship.source
-                    || node.qualifiedName === relationship.source));
-            add(relationship, unique(candidates));
-        }
-        if (document.text) {
-            const text = document.text;
-            const offsets = [0];
-            for (let index = 0; index < text.length; index++) if (text[index] === '\n') offsets.push(index + 1);
-            const position = (offset: number) => {
-                let line = offsets.length - 1;
-                while (line > 0 && offsets[line] > offset) line--;
-                return { line, character: offset - offsets[line] };
-            };
-            for (const link of sourceLinks(text)) {
-                const start = position(link.start);
-                const end = position(link.end);
-                const containers = nodes.filter(node => node.uri === document.uri
-                    && (offsets[node.range.start.line] + node.range.start.character) <= link.start
-                    && (offsets[node.range.end.line] + node.range.end.character) >= link.end)
-                    .sort((left, right) => right.range.start.line - left.range.start.line
-                        || right.range.start.character - left.range.start.character);
-                const owner = containers[0];
-                const source = link.kind === 'verify' ? containers.find(node => node.type.includes('verification'))
-                    : resolve(link.source, owner);
-                add({ type: link.kind, source: source?.qualifiedName ?? link.source,
-                    sourceId: source?.symbolId, target: link.target }, source ?? owner,
-                { uri: document.uri, range: { start, end } });
-            }
-        }
+        for (const relationship of document.relationships) add(relationship, document.uri);
     }
     return { nodes, edges, unresolved,
         documents: documents.map(({ uri, label, version }) => ({ uri, label, version })) };

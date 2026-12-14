@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "OccurrenceDef1",
      "declaredShortName": null,
      "displayName": "OccurrenceDef1",
+     "qualifiedName": "Fixture::OccurrenceDef1",
      "symbolId": "62d3fbe9-a146-5012-8b3f-85e15fe2b5b6",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "occurrence1",
      "declaredShortName": null,
      "displayName": "occurrence1",
+     "qualifiedName": "Fixture::occurrence1",
      "symbolId": "8a9c6d33-32ee-5313-ad74-4dce16487986",
      "range": {
       "start": {
@@ -82,6 +85,7 @@
      "declaredName": "occurrence2",
      "declaredShortName": null,
      "displayName": "occurrence2",
+     "qualifiedName": "Fixture::occurrence2",
      "symbolId": "a5a3ade2-6cf6-5c83-ac06-cf8b52d1a677",
      "range": {
       "start": {
@@ -116,6 +120,7 @@
      "declaredName": "Container",
      "declaredShortName": null,
      "displayName": "Container",
+     "qualifiedName": "Fixture::Container",
      "symbolId": "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef",
      "range": {
       "start": {
@@ -135,6 +140,7 @@
        "declaredName": "occurrence3",
        "declaredShortName": null,
        "displayName": "occurrence3",
+       "qualifiedName": "Fixture::Container::occurrence3",
        "symbolId": "7ddcc357-cd96-5a2e-9df1-c703759f8b09",
        "range": {
         "start": {
@@ -168,6 +174,7 @@
        "declaredName": "occurrence4",
        "declaredShortName": null,
        "displayName": "occurrence4",
+       "qualifiedName": "Fixture::Container::occurrence4",
        "symbolId": "85727b38-191e-50b6-9d7a-e4a471e5fd7b",
        "range": {
         "start": {
@@ -206,6 +213,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -230,6 +238,12 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "62d3fbe9-a146-5012-8b3f-85e15fe2b5b6",
+      "8a9c6d33-32ee-5313-ad74-4dce16487986",
+      "a5a3ade2-6cf6-5c83-ac06-cf8b52d1a677",
+      "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef"
      ]
     }
    ],

@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "takePicture",
      "declaredShortName": null,
      "displayName": "takePicture",
+     "qualifiedName": "Fixture::takePicture",
      "symbolId": "4a8161d1-c5bf-50f0-98d8-ed629858130b",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "camera",
      "declaredShortName": null,
      "displayName": "camera",
+     "qualifiedName": "Fixture::camera",
      "symbolId": "f9a15577-cd65-5ba5-aed0-479ded6e9675",
      "range": {
       "start": {
@@ -68,6 +71,7 @@
        "declaredName": null,
        "declaredShortName": null,
        "displayName": "takePicture",
+       "qualifiedName": "Fixture::camera::takePicture",
        "symbolId": "85dbe5b8-c07a-5399-9ca9-3503f8d6ae3f",
        "range": {
         "start": {
@@ -103,6 +107,7 @@
      "declaredName": "phone",
      "declaredShortName": null,
      "displayName": "phone",
+     "qualifiedName": "Fixture::phone",
      "symbolId": "b2e68ac4-a762-5090-ab0f-59117a61262a",
      "range": {
       "start": {
@@ -122,6 +127,7 @@
        "declaredName": null,
        "declaredShortName": null,
        "displayName": "takePicture",
+       "qualifiedName": "Fixture::phone::takePicture",
        "symbolId": "4b151c7b-e2f5-5a97-a9d2-a4248da6e7b4",
        "range": {
         "start": {
@@ -157,6 +163,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -181,6 +188,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "4a8161d1-c5bf-50f0-98d8-ed629858130b"
      ]
     }
    ],

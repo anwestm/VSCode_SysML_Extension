@@ -118,31 +118,6 @@ export function maskComments(source: string): string {
         match => match.replace(/[^\r\n]/g, ' '));
 }
 
-export interface SourceLink {
-    kind: LinkKind;
-    source: string;
-    target: string;
-    start: number;
-    end: number;
-}
-
-/** Locate editable, single-target statements; complex relationships remain source-only. */
-export function sourceLinks(source: string): SourceLink[] {
-    const masked = maskComments(source).replace(/\bdoc\b/g, '   ');
-    const pattern = new RegExp(`(?:^|(?<=[;{}]))\\s*`
-        + `(?:(satisfy)\\s+(${qualifiedName})\\s+by\\s+(${qualifiedName})`
-        + `|(verify)\\s+(${qualifiedName})`
-        + `|(dependency)\\s+(?:from\\s+)?(${qualifiedName})\\s+to\\s+(${qualifiedName}))\\s*;`, 'g');
-    return Array.from(masked.matchAll(pattern), match => {
-        const kind = (match[1] || match[4] || match[6]) as LinkKind;
-        const start = match.index + match[0].search(/\S/);
-        return {
-            kind, source: match[3] || match[7] || '', target: match[2] || match[5] || match[8],
-            start, end: match.index + match[0].length,
-        };
-    }).filter(link => !/\/\*|\/\//.test(source.slice(link.start, link.end)));
-}
-
 /** Generate a relationship statement; verification is inserted inside its source element. */
 export function relationshipDeclaration(kind: LinkKind, source: string, target: string): string {
     validateReference(source);

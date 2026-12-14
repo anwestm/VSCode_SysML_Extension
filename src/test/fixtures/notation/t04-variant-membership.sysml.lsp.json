@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Part1",
      "declaredShortName": null,
      "displayName": "Part1",
+     "qualifiedName": "Fixture::Part1",
      "symbolId": "fe18f22d-0418-54b9-a1b3-81f17468ab1b",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Part1a",
      "declaredShortName": null,
      "displayName": "Part1a",
+     "qualifiedName": "Fixture::Part1a",
      "symbolId": "86aa1de0-11f8-5387-a0d3-0e0178946af9",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "Part1b",
      "declaredShortName": null,
      "displayName": "Part1b",
+     "qualifiedName": "Fixture::Part1b",
      "symbolId": "b7be6496-5539-551e-bcc5-26ed4cf4a12b",
      "range": {
       "start": {
@@ -93,6 +97,7 @@
      "declaredName": "part1",
      "declaredShortName": null,
      "displayName": "part1",
+     "qualifiedName": "Fixture::part1",
      "symbolId": "1d09f243-d6a8-579d-9ef1-82e7203b9377",
      "range": {
       "start": {
@@ -112,6 +117,7 @@
        "declaredName": "part1a",
        "declaredShortName": null,
        "displayName": "part1a",
+       "qualifiedName": "Fixture::part1::part1a",
        "symbolId": "78878f15-5d4f-5537-928c-76cc703c7a44",
        "range": {
         "start": {
@@ -145,6 +151,7 @@
        "declaredName": "part1b",
        "declaredShortName": null,
        "displayName": "part1b",
+       "qualifiedName": "Fixture::part1::part1b",
        "symbolId": "df65d267-b4e2-59e2-b293-3b35178ea31a",
        "range": {
         "start": {
@@ -194,6 +201,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -218,6 +226,11 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "1d09f243-d6a8-579d-9ef1-82e7203b9377",
+      "78878f15-5d4f-5537-928c-76cc703c7a44",
+      "df65d267-b4e2-59e2-b293-3b35178ea31a"
      ]
     }
    ],

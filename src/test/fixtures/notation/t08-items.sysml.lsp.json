@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "ItemDef1",
      "declaredShortName": null,
      "displayName": "ItemDef1",
+     "qualifiedName": "Fixture::ItemDef1",
      "symbolId": "984b367c-8d28-5b70-b469-c5218d9873cb",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "item1",
      "declaredShortName": null,
      "displayName": "item1",
+     "qualifiedName": "Fixture::item1",
      "symbolId": "9300428d-e6fa-5ac2-8c7b-893b64338cc2",
      "range": {
       "start": {
@@ -82,6 +85,7 @@
      "declaredName": "item2",
      "declaredShortName": null,
      "displayName": "item2",
+     "qualifiedName": "Fixture::item2",
      "symbolId": "88f4b613-d78d-5419-80c3-9028534ac1ab",
      "range": {
       "start": {
@@ -116,6 +120,7 @@
      "declaredName": "Container",
      "declaredShortName": null,
      "displayName": "Container",
+     "qualifiedName": "Fixture::Container",
      "symbolId": "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef",
      "range": {
       "start": {
@@ -135,6 +140,7 @@
        "declaredName": "item3",
        "declaredShortName": null,
        "displayName": "item3",
+       "qualifiedName": "Fixture::Container::item3",
        "symbolId": "cc575c72-c1e5-5f1a-801d-969e3594d2c7",
        "range": {
         "start": {
@@ -168,6 +174,7 @@
        "declaredName": "item4",
        "declaredShortName": null,
        "displayName": "item4",
+       "qualifiedName": "Fixture::Container::item4",
        "symbolId": "ec61f9c8-e79b-55ab-bad3-a9363bf16fac",
        "range": {
         "start": {
@@ -207,6 +214,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -231,6 +239,12 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "984b367c-8d28-5b70-b469-c5218d9873cb",
+      "9300428d-e6fa-5ac2-8c7b-893b64338cc2",
+      "88f4b613-d78d-5419-80c3-9028534ac1ab",
+      "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef"
      ]
     }
    ],

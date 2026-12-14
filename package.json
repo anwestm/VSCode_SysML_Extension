@@ -2,7 +2,7 @@
   "name": "sysml-v2-support",
   "displayName": "SysML v2.0 Language Support (anwestm)",
   "description": "SysML v2 modelling in code with standard-conformant, CSS-styled diagrams (general, interconnection, action flow, state transition), a live diagram that follows the cursor, model tree, properties, validation, formatting and navigation.",
-  "version": "0.68.0",
+  "version": "0.69.0",
   "publisher": "anwestm",
   "license": "MIT",
   "icon": "icon.png",
@@ -1314,7 +1314,7 @@
   "dependencies": {
     "markdown-it": "^15.0.3",
     "papaparse": "^5.7.1",
-    "sysml-v2-lsp": "file:vendor/sysml-v2-lsp-0.50.0-anwestm.7.tgz",
+    "sysml-v2-lsp": "file:vendor/sysml-v2-lsp-0.50.0-anwestm.8.tgz",
     "vscode-languageclient": "^11.0.0",
     "yaml": "^2.9.1"
   },

@@ -572,7 +572,7 @@ suite('Shared resource controls', () => {
             const dependents = Array.from({ length: 102 }, (_, index) => element(`dependent${index}`));
             const graph = buildArchitectureGraph([{ ...fixture(),
                 elements: [element('sensor'), ...dependents], relationships: dependents.map(node => rel({
-                    type: 'dependency', source: node.name, target: 'sensor',
+                    type: 'dependency', source: node.name, target: 'sensor', sourceId: node.symbolId, targetId: 'sensor',
                 })) }]);
             const sensor = graph.nodes.find(node => node.name === 'sensor');
             assert.ok(sensor);
@@ -604,9 +604,11 @@ function fixture(): ArchitectureDocument {
         elements: [element('System', 'package', [element('sensor'), element('controller'),
             element('need', 'requirement'), element('sibling'), element('connector', 'connection')])],
         relationships: [
-            rel({ type: 'dependency', source: 'System::controller', target: 'System::sensor' }),
-            rel({ type: 'satisfy', source: 'System::controller', target: 'System::need' }),
-            rel({ type: 'connection', source: 'System::sensor', target: 'System::controller', symbolId: 'connector' }),
+            // Ends as the language server resolves them: element ids here are the names.
+            rel({ type: 'dependency', source: 'System::controller', target: 'System::sensor', sourceId: 'controller', targetId: 'sensor' }),
+            rel({ type: 'satisfy', source: 'System::controller', target: 'System::need', sourceId: 'controller', targetId: 'need' }),
+            rel({ type: 'connection', source: 'System::sensor', target: 'System::controller', symbolId: 'connector',
+                sourceChain: ['sensor'], targetChain: ['controller'] }),
         ] };
 }
 
@@ -667,8 +669,8 @@ suite('Architecture Explorer evidence queries', () => {
             .some(finding => graph.nodes.find(node => node.id === finding.nodeId)?.name === 'controller'));
         const document = fixture();
         const inheritance = buildArchitectureGraph([{ ...document,
-            relationships: [rel({ type: 'specializes', source: 'System::controller', target: 'System::sensor' }),
-                rel({ type: 'satisfy', source: 'System::controller', target: 'System::need' })] }]);
+            relationships: [rel({ type: 'specializes', source: 'System::controller', target: 'System::sensor', sourceId: 'controller', targetId: 'sensor' }),
+                rel({ type: 'satisfy', source: 'System::controller', target: 'System::need', sourceId: 'controller', targetId: 'need' })] }]);
         const sensor = findNode(inheritance, 'sensor');
         assert.equal(answerArchitectureQuestion(inheritance, 'requirements', sensor.id).findings.length, 1);
     });
@@ -689,13 +691,14 @@ suite('Architecture Explorer evidence queries', () => {
         assert.ok(answer.findings.some(finding => /sensor --connection--> System::controller/.test(finding.text)));
     });
 
-    test('relative port endpoints resolve in connector scope and sensor impact includes its features', () => {
+    test('port endpoints are the ends of the server\'s chains, and sensor impact includes its features', () => {
         const document = fixture();
         document.elements[0].children[0].children = [element('output', 'port')];
         document.elements[0].children[1].children = [element('input', 'port')];
         const graph = buildArchitectureGraph([{ ...document, relationships: [
-            rel({ type: 'connection', source: 'sensor.output', target: 'controller.input', symbolId: 'connector' }),
-            rel({ type: 'satisfy', source: 'System::controller::input', target: 'System::need' }),
+            rel({ type: 'connection', source: 'sensor.output', target: 'controller.input', symbolId: 'connector',
+                sourceChain: ['sensor', 'output'], targetChain: ['controller', 'input'] }),
+            rel({ type: 'satisfy', source: 'System::controller::input', target: 'System::need', sourceId: 'input', targetId: 'need' }),
         ] }]);
         assert.equal(graph.unresolved, 0);
         const sensor = findNode(graph, 'sensor');
@@ -704,7 +707,7 @@ suite('Architecture Explorer evidence queries', () => {
         assert.equal(answer.findings[0].edgeIds.length, 3);
     });
 
-    test('ambiguous references are not guessed, and anonymous identity is retained', () => {
+    test('ends the server leaves unresolved are not guessed, and anonymous identity is retained', () => {
         const document = fixture();
         const anonymous = element('', 'constraint');
         anonymous.symbolId = 'anonymous-constraint';
@@ -735,28 +738,25 @@ suite('Architecture Explorer evidence queries', () => {
         assert.equal(stale.unresolved, 1);
     });
 
-    test('standalone source-backed dependencies fill LSP omissions without inventing edges', () => {
+    test('a relationship the server locates is drawn from where it is declared', () => {
         const document = fixture();
-        const graph = buildArchitectureGraph([{ ...document, relationships: [],
-            text: 'dependency from System::controller to System::sensor;\n'
-                + 'satisfy System::need by System::controller;\n'
-                + '// dependency from System::sibling to System::sensor;' }]);
-        const sensor = findNode(graph, 'sensor');
-        const answer = answerArchitectureQuestion(graph, 'requirements', sensor.id);
-        assert.equal(answer.findings.length, 1);
+        const at = { start: { line: 4, character: 4 }, end: { line: 4, character: 52 } };
+        const graph = buildArchitectureGraph([{ ...document, relationships: document.relationships.map(relationship =>
+            relationship.type === 'dependency' ? { ...relationship, range: at } : relationship) }]);
         const link = graph.edges.find(edge => edge.kind === 'dependency');
         assert.ok(link);
-        assert.equal(link.range?.start.line, 0);
+        assert.deepStrictEqual(link.range, at);
+        assert.equal(link.uri, document.uri);
         assert.equal(graph.edges.filter(edge => edge.kind === 'dependency').length, 1);
     });
 
     test('cross-file queries preserve identity and resolve qualified references', () => {
         const document = fixture();
         const graph = buildArchitectureGraph([{ ...document, relationships: [
-            rel({ type: 'dependency', source: 'System::controller', target: 'Other::sensor' }),
-            rel({ type: 'satisfy', source: 'System::controller', target: 'System::need' }),
-        ] }, { ...document, uri: 'file:///other.sysml', text: undefined,
-            elements: [element('Other', 'package', [element('sensor')])], relationships: [] }]);
+            rel({ type: 'dependency', source: 'System::controller', target: 'Other::sensor', sourceId: 'controller', targetId: 'other-sensor' }),
+            rel({ type: 'satisfy', source: 'System::controller', target: 'System::need', sourceId: 'controller', targetId: 'need' }),
+        ] }, { ...document, uri: 'file:///other.sysml',
+            elements: [element('Other', 'package', [{ ...element('sensor'), symbolId: 'other-sensor' }])], relationships: [] }]);
         const sensors = graph.nodes.filter(node => node.name === 'sensor');
         assert.notEqual(sensors[0].id, sensors[1].id);
         const selected = sensors.find(node => node.uri === 'file:///other.sysml');
@@ -812,8 +812,7 @@ suite('Architecture Explorer host boundaries', () => {
     function host() {
         const messages: Record<string, unknown>[] = [];
         const panel = Object.assign(Object.create(ArchitectureExplorerPanel.prototype), {
-            graph: buildArchitectureGraph([{ ...fixture(), text:
-                'dependency from System::controller to System::sensor;' }]),
+            graph: buildArchitectureGraph([fixture()]),
             revision: 3, generation: 0, disposed: false, source: {},
             post: async (message: Record<string, unknown>) => { messages.push(message); },
         }) as { graph: ArchitectureGraph; revision: number; generation: number;

@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "ItemDef",
      "declaredShortName": null,
      "displayName": "ItemDef",
+     "qualifiedName": "Fixture::ItemDef",
      "symbolId": "001a821d-38bd-59b3-9084-da083a793d5d",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Part1",
      "declaredShortName": null,
      "displayName": "Part1",
+     "qualifiedName": "Fixture::Part1",
      "symbolId": "fe18f22d-0418-54b9-a1b3-81f17468ab1b",
      "range": {
       "start": {
@@ -83,6 +86,7 @@
      "declaredName": "Item1",
      "declaredShortName": null,
      "displayName": "Item1",
+     "qualifiedName": "Fixture::Item1",
      "symbolId": "862d67e3-31b6-5cd7-9a84-477f025adc6a",
      "range": {
       "start": {
@@ -117,6 +121,7 @@
      "declaredName": "part1",
      "declaredShortName": null,
      "displayName": "part1",
+     "qualifiedName": "Fixture::part1",
      "symbolId": "1d09f243-d6a8-579d-9ef1-82e7203b9377",
      "range": {
       "start": {
@@ -150,6 +155,7 @@
      "declaredName": "item1",
      "declaredShortName": null,
      "displayName": "item1",
+     "qualifiedName": "Fixture::item1",
      "symbolId": "9300428d-e6fa-5ac2-8c7b-893b64338cc2",
      "range": {
       "start": {
@@ -183,6 +189,7 @@
      "declaredName": "itemChoice",
      "declaredShortName": null,
      "displayName": "itemChoice",
+     "qualifiedName": "Fixture::itemChoice",
      "symbolId": "d8af8d7e-0acc-5b14-8e50-2bf29a4e505c",
      "range": {
       "start": {
@@ -202,6 +209,7 @@
        "declaredName": null,
        "declaredShortName": null,
        "displayName": "part1",
+       "qualifiedName": "Fixture::itemChoice::part1",
        "symbolId": "722dff51-861e-54a7-8ec5-9b3ecff91b4a",
        "range": {
         "start": {
@@ -233,6 +241,7 @@
        "declaredName": null,
        "declaredShortName": null,
        "displayName": "item1",
+       "qualifiedName": "Fixture::itemChoice::item1",
        "symbolId": "f2ea5bdb-5c41-5057-98b3-d2d7f4cad5fa",
        "range": {
         "start": {
@@ -280,6 +289,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -304,6 +314,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "d8af8d7e-0acc-5b14-8e50-2bf29a4e505c"
      ]
     }
    ],

@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "ifs",
      "declaredShortName": null,
      "displayName": "ifs",
+     "qualifiedName": "Fixture::ifs",
      "symbolId": "026fba32-b069-5611-b705-ad22abb1362e",
      "range": {
       "start": {
@@ -46,6 +48,7 @@
        "declaredName": "a",
        "declaredShortName": null,
        "displayName": "a",
+       "qualifiedName": "Fixture::ifs::a",
        "symbolId": "7752beef-0372-5392-94a9-f183973f2e6a",
        "range": {
         "start": {
@@ -79,6 +82,7 @@
        "declaredName": "b",
        "declaredShortName": null,
        "displayName": "b",
+       "qualifiedName": "Fixture::ifs::b",
        "symbolId": "34db77de-3b24-5778-b31e-396446ec3d1c",
        "range": {
         "start": {
@@ -112,6 +116,7 @@
        "declaredName": "ifThenAction",
        "declaredShortName": null,
        "displayName": "ifThenAction",
+       "qualifiedName": "Fixture::ifs::ifThenAction",
        "symbolId": "4f18e13f-75e4-50be-bb5d-3b7900c67767",
        "range": {
         "start": {
@@ -163,6 +168,7 @@
        "declaredName": "ifThenElseAction",
        "declaredShortName": null,
        "displayName": "ifThenElseAction",
+       "qualifiedName": "Fixture::ifs::ifThenElseAction",
        "symbolId": "833c3e84-b857-573d-821a-618212e550e1",
        "range": {
         "start": {
@@ -244,6 +250,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -268,6 +275,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::ActionFlowView"
       }
+     ],
+     "exposeTargetIds": [
+      "026fba32-b069-5611-b705-ad22abb1362e"
      ]
     }
    ],

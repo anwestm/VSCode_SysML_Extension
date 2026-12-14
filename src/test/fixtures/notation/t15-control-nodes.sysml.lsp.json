@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "context",
      "declaredShortName": null,
      "displayName": "context",
+     "qualifiedName": "Fixture::context",
      "symbolId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
      "range": {
       "start": {
@@ -46,6 +48,7 @@
        "declaredName": "guard1",
        "declaredShortName": null,
        "displayName": "guard1",
+       "qualifiedName": "Fixture::context::guard1",
        "symbolId": "22b12eba-9afb-52ac-b288-4c1e86036f76",
        "range": {
         "start": {
@@ -78,6 +81,7 @@
        "declaredName": "guard2",
        "declaredShortName": null,
        "displayName": "guard2",
+       "qualifiedName": "Fixture::context::guard2",
        "symbolId": "fe898680-e800-5001-8c4f-90f7f89aaebd",
        "range": {
         "start": {
@@ -110,6 +114,7 @@
        "declaredName": "fork1",
        "declaredShortName": null,
        "displayName": "fork1",
+       "qualifiedName": "Fixture::context::fork1",
        "symbolId": "6caa5074-7da0-57ad-95bb-8ec24815d526",
        "range": {
         "start": {
@@ -132,6 +137,7 @@
        "declaredName": "action1",
        "declaredShortName": null,
        "displayName": "action1",
+       "qualifiedName": "Fixture::context::action1",
        "symbolId": "0aa7e3a5-2d37-5462-ad73-ee6195f9a507",
        "range": {
         "start": {
@@ -154,6 +160,7 @@
        "declaredName": "action2",
        "declaredShortName": null,
        "displayName": "action2",
+       "qualifiedName": "Fixture::context::action2",
        "symbolId": "87c35029-1578-5a23-b42a-1b81528457e7",
        "range": {
         "start": {
@@ -176,6 +183,7 @@
        "declaredName": "join1",
        "declaredShortName": null,
        "displayName": "join1",
+       "qualifiedName": "Fixture::context::join1",
        "symbolId": "c0a4c799-c80c-5514-9129-84b7d604192f",
        "range": {
         "start": {
@@ -198,6 +206,7 @@
        "declaredName": "decision1",
        "declaredShortName": null,
        "displayName": "decision1",
+       "qualifiedName": "Fixture::context::decision1",
        "symbolId": "0644a7e2-020b-5fa6-a89f-70ae0227ba35",
        "range": {
         "start": {
@@ -220,6 +229,7 @@
        "declaredName": "action3",
        "declaredShortName": null,
        "displayName": "action3",
+       "qualifiedName": "Fixture::context::action3",
        "symbolId": "019514aa-b15a-547d-a2ad-c577f5e8b82e",
        "range": {
         "start": {
@@ -242,6 +252,7 @@
        "declaredName": "action4",
        "declaredShortName": null,
        "displayName": "action4",
+       "qualifiedName": "Fixture::context::action4",
        "symbolId": "369ec54a-9fd8-58f3-aad6-d532c135be8d",
        "range": {
         "start": {
@@ -264,6 +275,7 @@
        "declaredName": "merge1",
        "declaredShortName": null,
        "displayName": "merge1",
+       "qualifiedName": "Fixture::context::merge1",
        "symbolId": "6c10086d-bf61-56c2-ac8c-d63af2ea3a3d",
        "range": {
         "start": {
@@ -287,6 +299,9 @@
        "language": "sysml",
        "source": "start",
        "target": "fork1",
+       "targetChain": [
+        "6caa5074-7da0-57ad-95bb-8ec24815d526"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
       {
@@ -294,6 +309,12 @@
        "language": "sysml",
        "source": "fork1",
        "target": "action1",
+       "sourceChain": [
+        "6caa5074-7da0-57ad-95bb-8ec24815d526"
+       ],
+       "targetChain": [
+        "0aa7e3a5-2d37-5462-ad73-ee6195f9a507"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
       {
@@ -301,6 +322,12 @@
        "language": "sysml",
        "source": "fork1",
        "target": "action2",
+       "sourceChain": [
+        "6caa5074-7da0-57ad-95bb-8ec24815d526"
+       ],
+       "targetChain": [
+        "87c35029-1578-5a23-b42a-1b81528457e7"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
       {
@@ -308,6 +335,12 @@
        "language": "sysml",
        "source": "action1",
        "target": "join1",
+       "sourceChain": [
+        "0aa7e3a5-2d37-5462-ad73-ee6195f9a507"
+       ],
+       "targetChain": [
+        "c0a4c799-c80c-5514-9129-84b7d604192f"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
       {
@@ -315,6 +348,12 @@
        "language": "sysml",
        "source": "action2",
        "target": "join1",
+       "sourceChain": [
+        "87c35029-1578-5a23-b42a-1b81528457e7"
+       ],
+       "targetChain": [
+        "c0a4c799-c80c-5514-9129-84b7d604192f"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
       {
@@ -322,6 +361,12 @@
        "language": "sysml",
        "source": "join1",
        "target": "decision1",
+       "sourceChain": [
+        "c0a4c799-c80c-5514-9129-84b7d604192f"
+       ],
+       "targetChain": [
+        "0644a7e2-020b-5fa6-a89f-70ae0227ba35"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
       {
@@ -329,6 +374,12 @@
        "language": "sysml",
        "source": "decision1",
        "target": "action3",
+       "sourceChain": [
+        "0644a7e2-020b-5fa6-a89f-70ae0227ba35"
+       ],
+       "targetChain": [
+        "019514aa-b15a-547d-a2ad-c577f5e8b82e"
+       ],
        "guard": "guard2",
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
@@ -337,6 +388,12 @@
        "language": "sysml",
        "source": "decision1",
        "target": "action4",
+       "sourceChain": [
+        "0644a7e2-020b-5fa6-a89f-70ae0227ba35"
+       ],
+       "targetChain": [
+        "369ec54a-9fd8-58f3-aad6-d532c135be8d"
+       ],
        "guard": "guard1",
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
@@ -345,6 +402,12 @@
        "language": "sysml",
        "source": "action3",
        "target": "merge1",
+       "sourceChain": [
+        "019514aa-b15a-547d-a2ad-c577f5e8b82e"
+       ],
+       "targetChain": [
+        "6c10086d-bf61-56c2-ac8c-d63af2ea3a3d"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
       {
@@ -352,6 +415,12 @@
        "language": "sysml",
        "source": "action4",
        "target": "merge1",
+       "sourceChain": [
+        "369ec54a-9fd8-58f3-aad6-d532c135be8d"
+       ],
+       "targetChain": [
+        "6c10086d-bf61-56c2-ac8c-d63af2ea3a3d"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
       {
@@ -359,6 +428,9 @@
        "language": "sysml",
        "source": "merge1",
        "target": "terminate#1",
+       "sourceChain": [
+        "6c10086d-bf61-56c2-ac8c-d63af2ea3a3d"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       }
      ]
@@ -370,6 +442,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -394,6 +467,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::ActionFlowView"
       }
+     ],
+     "exposeTargetIds": [
+      "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
      ]
     }
    ],
@@ -407,6 +483,9 @@
    "language": "sysml",
    "source": "start",
    "target": "fork1",
+   "targetChain": [
+    "6caa5074-7da0-57ad-95bb-8ec24815d526"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
@@ -414,6 +493,12 @@
    "language": "sysml",
    "source": "fork1",
    "target": "action1",
+   "sourceChain": [
+    "6caa5074-7da0-57ad-95bb-8ec24815d526"
+   ],
+   "targetChain": [
+    "0aa7e3a5-2d37-5462-ad73-ee6195f9a507"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
@@ -421,6 +506,12 @@
    "language": "sysml",
    "source": "fork1",
    "target": "action2",
+   "sourceChain": [
+    "6caa5074-7da0-57ad-95bb-8ec24815d526"
+   ],
+   "targetChain": [
+    "87c35029-1578-5a23-b42a-1b81528457e7"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
@@ -428,6 +519,12 @@
    "language": "sysml",
    "source": "action1",
    "target": "join1",
+   "sourceChain": [
+    "0aa7e3a5-2d37-5462-ad73-ee6195f9a507"
+   ],
+   "targetChain": [
+    "c0a4c799-c80c-5514-9129-84b7d604192f"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
@@ -435,6 +532,12 @@
    "language": "sysml",
    "source": "action2",
    "target": "join1",
+   "sourceChain": [
+    "87c35029-1578-5a23-b42a-1b81528457e7"
+   ],
+   "targetChain": [
+    "c0a4c799-c80c-5514-9129-84b7d604192f"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
@@ -442,6 +545,12 @@
    "language": "sysml",
    "source": "join1",
    "target": "decision1",
+   "sourceChain": [
+    "c0a4c799-c80c-5514-9129-84b7d604192f"
+   ],
+   "targetChain": [
+    "0644a7e2-020b-5fa6-a89f-70ae0227ba35"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
@@ -449,6 +558,12 @@
    "language": "sysml",
    "source": "decision1",
    "target": "action3",
+   "sourceChain": [
+    "0644a7e2-020b-5fa6-a89f-70ae0227ba35"
+   ],
+   "targetChain": [
+    "019514aa-b15a-547d-a2ad-c577f5e8b82e"
+   ],
    "guard": "guard2",
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
@@ -457,6 +572,12 @@
    "language": "sysml",
    "source": "decision1",
    "target": "action4",
+   "sourceChain": [
+    "0644a7e2-020b-5fa6-a89f-70ae0227ba35"
+   ],
+   "targetChain": [
+    "369ec54a-9fd8-58f3-aad6-d532c135be8d"
+   ],
    "guard": "guard1",
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
@@ -465,6 +586,12 @@
    "language": "sysml",
    "source": "action3",
    "target": "merge1",
+   "sourceChain": [
+    "019514aa-b15a-547d-a2ad-c577f5e8b82e"
+   ],
+   "targetChain": [
+    "6c10086d-bf61-56c2-ac8c-d63af2ea3a3d"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
@@ -472,6 +599,12 @@
    "language": "sysml",
    "source": "action4",
    "target": "merge1",
+   "sourceChain": [
+    "369ec54a-9fd8-58f3-aad6-d532c135be8d"
+   ],
+   "targetChain": [
+    "6c10086d-bf61-56c2-ac8c-d63af2ea3a3d"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
@@ -479,6 +612,9 @@
    "language": "sysml",
    "source": "merge1",
    "target": "terminate#1",
+   "sourceChain": [
+    "6c10086d-bf61-56c2-ac8c-d63af2ea3a3d"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {

@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Part1",
      "declaredShortName": null,
      "displayName": "Part1",
+     "qualifiedName": "Fixture::Part1",
      "symbolId": "fe18f22d-0418-54b9-a1b3-81f17468ab1b",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Part2",
      "declaredShortName": null,
      "displayName": "Part2",
+     "qualifiedName": "Fixture::Part2",
      "symbolId": "b41e7fad-258a-57db-825f-5e45ad2281a2",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "ConnectionDef2",
      "declaredShortName": null,
      "displayName": "ConnectionDef2",
+     "qualifiedName": "Fixture::ConnectionDef2",
      "symbolId": "3201b204-2bed-53b3-b8fc-42e3fe0b145c",
      "range": {
       "start": {
@@ -90,6 +94,7 @@
        "declaredName": "sourceEnd",
        "declaredShortName": null,
        "displayName": "sourceEnd",
+       "qualifiedName": "Fixture::ConnectionDef2::sourceEnd",
        "symbolId": "4f64d15a-92f3-5bc0-b0d5-94bfe0886f03",
        "range": {
         "start": {
@@ -125,6 +130,7 @@
        "declaredName": "targetEnd",
        "declaredShortName": null,
        "displayName": "targetEnd",
+       "qualifiedName": "Fixture::ConnectionDef2::targetEnd",
        "symbolId": "e29ef6d8-138b-5390-a46d-a6028532efc4",
        "range": {
         "start": {
@@ -164,6 +170,7 @@
      "declaredName": "context",
      "declaredShortName": null,
      "displayName": "context",
+     "qualifiedName": "Fixture::context",
      "symbolId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
      "range": {
       "start": {
@@ -183,6 +190,7 @@
        "declaredName": "part1",
        "declaredShortName": null,
        "displayName": "part1",
+       "qualifiedName": "Fixture::context::part1",
        "symbolId": "da38ecf9-abc0-558f-beb3-5f9af9a21bdd",
        "range": {
         "start": {
@@ -216,6 +224,7 @@
        "declaredName": "part2",
        "declaredShortName": null,
        "displayName": "part2",
+       "qualifiedName": "Fixture::context::part2",
        "symbolId": "c210663f-75a7-5197-9498-2749efef3181",
        "range": {
         "start": {
@@ -249,6 +258,7 @@
        "declaredName": "connection2",
        "declaredShortName": null,
        "displayName": "connection2",
+       "qualifiedName": "Fixture::context::connection2",
        "symbolId": "a16c49d3-9f68-5f90-b731-ff34561b2c42",
        "range": {
         "start": {
@@ -274,12 +284,28 @@
          "targetId": "3201b204-2bed-53b3-b8fc-42e3fe0b145c"
         }
        ],
-       "ends": [
+       "inheritedMembers": [
         {
-         "path": "part1"
+         "id": "4f64d15a-92f3-5bc0-b0d5-94bfe0886f03",
+         "visibility": "public"
         },
         {
-         "path": "part2"
+         "id": "e29ef6d8-138b-5390-a46d-a6028532efc4",
+         "visibility": "public"
+        }
+       ],
+       "ends": [
+        {
+         "path": "part1",
+         "chain": [
+          "da38ecf9-abc0-558f-beb3-5f9af9a21bdd"
+         ]
+        },
+        {
+         "path": "part2",
+         "chain": [
+          "c210663f-75a7-5197-9498-2749efef3181"
+         ]
         }
        ]
       }
@@ -294,6 +320,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -318,6 +345,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::InterconnectionView"
       }
+     ],
+     "exposeTargetIds": [
+      "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
      ]
     }
    ],
@@ -371,6 +401,12 @@
    "language": "sysml",
    "source": "part1",
    "target": "part2",
+   "sourceChain": [
+    "da38ecf9-abc0-558f-beb3-5f9af9a21bdd"
+   ],
+   "targetChain": [
+    "c210663f-75a7-5197-9498-2749efef3181"
+   ],
    "name": "connection2",
    "symbolId": "a16c49d3-9f68-5f90-b731-ff34561b2c42"
   },

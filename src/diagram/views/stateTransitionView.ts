@@ -58,7 +58,7 @@ export function buildStateTransitionView(index: ModelIndex, view: ViewSpec, opti
             : [];
         const children = new Map<string, GraphNode>();
         const symbols: GraphNode[] = [];
-        for (const child of substates) children.set(child.name, stateNode(child, `${id}.${child.name}`, level + 1, true));
+        for (const child of substates) children.set(child.id, stateNode(child, `${id}.${child.name}`, level + 1, true));
 
         const symbol = (suffix: string, production: Production): string => {
             const symbolId = `${id}.#${suffix}`;
@@ -67,12 +67,11 @@ export function buildStateTransitionView(index: ModelIndex, view: ViewSpec, opti
             }
             return symbolId;
         };
-        const end = (path: string): string | undefined => {
+        // A substate by the element the language server resolves the end's first part to (`sourceChain`).
+        const end = (path: string, chain: readonly string[] | undefined): string | undefined => {
             if (path === 'done') return symbol('done', 'done-node');
             if (!path) return symbol('start', 'start-node');
-            // A quoted name may contain dots ('state1.1'): the whole name first, then its first segment.
-            const node = children.get(path) ?? children.get(path.replace(/::/g, '.').split('.')[0]);
-            return node?.id;
+            return chain?.[0] === undefined ? undefined : children.get(chain[0])?.id;
         };
         if (children.size && !element.isParallel) {
             for (const contextId of contextsOf(index, element)) {
@@ -82,8 +81,8 @@ export function buildStateTransitionView(index: ModelIndex, view: ViewSpec, opti
                     if (connection.kind !== 'transition' && connection.kind !== 'entryTransition' && connection.kind !== 'succession') continue;
                     const transition = index.get(connection.elementId);
                     if (transition && !passesFilters(transition, view.filters)) continue;
-                    const source = end(connection.kind === 'entryTransition' ? '' : connection.source);
-                    const target = end(connection.target);
+                    const source = connection.kind === 'entryTransition' ? end('', undefined) : end(connection.source, connection.sourceChain);
+                    const target = end(connection.target, connection.targetChain);
                     if (!source || !target) continue;
                     const labels = transitionLabels(connection);
                     const edgeId = `transition:${source}->${target}:${labels.map(l => l.lines.map(lineKey).join('|')).join('')}`;

@@ -197,8 +197,8 @@ function buildScope(
         // An allocation is a relationship between what it allocates: drawn whenever both are (Table 13).
         if (connection.kind !== 'allocation' && connection.elementId && !exposedConnectionIds.has(connection.elementId)) continue;
         if (connection.elementId && shown.has(connection.elementId)) continue;
-        const source = shownEnd(index, connection.source, connection.contextId, shown);
-        const target = shownEnd(index, connection.target, connection.contextId, shown);
+        const source = shownEnd(index, connection.sourceChain, shown);
+        const target = shownEnd(index, connection.targetChain, shown);
         if (!source || !target) continue;
         const element = index.get(connection.elementId);
         const labels = connectionLabels(element, connection, production);
@@ -236,9 +236,9 @@ function buildScope(
     return nodes;
 }
 
-/** The deepest element on a connection end's feature path that is drawn. */
-function shownEnd(index: ModelIndex, path: string, contextId: string, shown: ReadonlySet<string>): string | undefined {
-    const chain = index.resolvePath(path, contextId) ?? [];
+/** The deepest element on a connection end's feature path (as the language server resolves it) that is drawn. */
+function shownEnd(index: ModelIndex, ids: readonly string[] | undefined, shown: ReadonlySet<string>): string | undefined {
+    const chain = index.chain(ids) ?? [];
     for (let i = chain.length - 1; i >= 0; i--) {
         if (shown.has(chain[i].id)) return chain[i].id;
         // `allocate part1.action1 to …` where action1 is `perform action1;`: the action it performs (Table 13).

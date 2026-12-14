@@ -57,9 +57,9 @@ export function buildSequenceView(index: ModelIndex, view: ViewSpec, _options: N
     }
 
     /** A message or succession end: the lifeline it is on and the event proxy, if it names one. */
-    const endOf = (connection: ModelConnection, path: string): { lifeline: Lifeline; port?: GraphPort } | undefined => {
+    const endOf = (connection: ModelConnection, ids: readonly string[] | undefined): { lifeline: Lifeline; port?: GraphPort } | undefined => {
         const context = index.get(connection.contextId);
-        const chain = context ? index.resolvePath(path, context.id) : undefined;
+        const chain = index.chain(ids);
         if (!context || !chain?.length) return undefined;
         const lifeline = lifelineOf(context, chain[0]);
         if (chain.length === 1) return { lifeline };
@@ -78,8 +78,8 @@ export function buildSequenceView(index: ModelIndex, view: ViewSpec, _options: N
 
     const edges: GraphEdge[] = [];
     for (const message of sequenceOrder(index, messages)) {
-        const source = endOf(message, message.source);
-        const target = endOf(message, message.target);
+        const source = endOf(message, message.sourceChain);
+        const target = endOf(message, message.targetChain);
         if (!source || !target) continue;
         const element = index.get(message.elementId);
         edges.push({
@@ -99,12 +99,12 @@ export function buildSequenceView(index: ModelIndex, view: ViewSpec, _options: N
         if (succession.kind !== 'succession' || !contextIds.has(succession.contextId)) continue;
         const context = index.get(succession.contextId);
         if (!context) continue;
-        const portId = (path: string): string | undefined => {
-            const chain = index.resolvePath(path, context.id);
+        const portId = (ids: readonly string[] | undefined): string | undefined => {
+            const chain = index.chain(ids);
             return chain && chain.length > 1 ? `${context.id}.${chain.map(element => element.name).join('.')}` : undefined;
         };
-        const source = portId(succession.source);
-        const target = portId(succession.target);
+        const source = portId(succession.sourceChain);
+        const target = portId(succession.targetChain);
         if (!source || !target || !ports.has(source) || !ports.has(target)) continue;
         edges.push({
             id: `sq-succession:${source}->${target}`,
