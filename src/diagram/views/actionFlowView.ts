@@ -23,7 +23,7 @@ import type { ModelConnection, ModelElement, ModelIndex } from '../model/modelIn
 import type { Production } from '../notation/catalogue';
 import { actionBodyRows, actionExpressionSegments, codeSegments, featureRow, type LabelContext } from '../notation/labels';
 import { line, type TextLine } from '../notation/text';
-import { connectionLabels, elementNode, exposedElements, semanticClasses, viewFrame, type NodeOptions } from './common';
+import { connectionLabels, elementNode, exposedElements, exposedRoots, semanticClasses, viewFrame, type NodeOptions } from './common';
 import type { DiagramGraph, EdgeLabel, GraphCompartment, GraphEdge, GraphNode, GraphPort, PortSide } from '../core/graph';
 import { passesFilters, type ViewSpec } from './viewSpec';
 
@@ -61,12 +61,7 @@ export interface ActionFlowOptions extends NodeOptions {
 }
 
 export function buildActionFlowView(index: ModelIndex, view: ViewSpec, options: ActionFlowOptions): DiagramGraph {
-    const exposed = exposedElements(index, view).filter(element => /\baction( def)?$/.test(element.kind));
-    const exposedIds = new Set(exposed.map(element => element.id));
-    const roots = exposed.filter(element => {
-        for (let owner = index.owner(element); owner; owner = index.owner(owner)) if (exposedIds.has(owner.id)) return false;
-        return true;
-    });
+    const { ids: exposedIds, roots } = exposedRoots(index, view, element => /\baction( def)?$/.test(element.kind));
     const context: LabelContext = { index, viewNamespaceId: view.namespaceId, shown: exposedIds };
     const edges: GraphEdge[] = [];
     const parts = new BoundParts(index, view, options, context, roots[0]);

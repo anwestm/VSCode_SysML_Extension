@@ -7,32 +7,12 @@
  * extension dependency tree (LSP client, visualization panels, etc.).
  */
 import * as vscode from 'vscode';
+import type { SysMLModelResult } from './providers/sysmlModelTypes';
 
 // ─── Types ──────────────────────────────────────────────────────
 
-/** Shape of the stats object returned by the LSP model provider. */
-export interface ModelStats {
-    totalElements: number;
-    resolvedElements: number;
-    unresolvedElements: number;
-    parseTimeMs: number;
-    lexTimeMs?: number;
-    parseOnlyTimeMs?: number;
-    parseCached?: boolean;
-    modelBuildTimeMs: number;
-    complexity?: {
-        complexityIndex: number;
-        rating: string;
-        definitions: number;
-        usages: number;
-        maxDepth: number;
-        avgChildrenPerDef: number;
-        couplingCount: number;
-        unusedDefinitions: number;
-        documentationCoverage: number;
-        hotspots: { qualifiedName: string | null; kind: string; childCount: number; depth: number; typeRefs: number; hasDoc: boolean; score: number }[];
-    };
-}
+/** The stats object returned by the LSP model provider. */
+export type ModelStats = NonNullable<SysMLModelResult['stats']>;
 
 /** Subset of LspServerStats used for the tooltip. */
 export interface ServerHealthStats {

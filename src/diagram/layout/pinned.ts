@@ -18,6 +18,7 @@
 import type { GraphEdge, PortSide } from '../core/graph';
 import { attaches, edgeLabelAnchor, isOrthogonal, minimumSize, portBox } from './editing';
 import { portLabelBox, type Box, type LaidOutDiagram, type LaidOutEdge, type LaidOutFrame, type LaidOutLabel, type LaidOutNode, type LaidOutPort, type Point } from './layout';
+import { nearestSide } from './geometry';
 import { findLineJumps } from './lineJumps';
 import type { MeasuredLine } from './measure';
 import type { LayoutMetrics } from './metrics';
@@ -165,13 +166,8 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         }
     }
 
-    /** A node resized by hand: its size, no smaller than its content; the ports on the right and bottom move with those sides. */
-    function resize(node: MNode): void {
-        const pin = pins[node.source.node.id];
-        if (pin?.width === undefined || pin.height === undefined || parentLanes.has(node.source.node.id)) return;
-        const min = minimumSize(node.source);
-        const dw = Math.max(min.width, pin.width) - node.box.width;
-        const dh = Math.max(min.height, pin.height) - node.box.height;
+    /** Makes `node` `dw` wider and `dh` taller; the ports on its right and bottom sides move with those sides. */
+    function resizeKeepingPorts(node: MNode, dw: number, dh: number): void {
         if (!dw && !dh) return;
         node.box = { ...node.box, width: node.box.width + dw, height: node.box.height + dh };
         for (const port of node.ports) {
@@ -180,18 +176,23 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         }
     }
 
+    /** A node resized by hand: its size, no smaller than its content; the ports on the right and bottom move with those sides. */
+    function resize(node: MNode): void {
+        const pin = pins[node.source.node.id];
+        if (pin?.width === undefined || pin.height === undefined || parentLanes.has(node.source.node.id)) return;
+        const min = minimumSize(node.source);
+        const dw = Math.max(min.width, pin.width) - node.box.width;
+        const dh = Math.max(min.height, pin.height) - node.box.height;
+        resizeKeepingPorts(node, dw, dh);
+    }
+
     /** Grows a node to hold its children, moving the ports on the sides that move. */
     function grow(node: MNode, pad: number): void {
         const right = Math.max(...node.children.map(c => c.box.x + c.box.width)) + (node.source.node.lanes ? 0 : pad);
         const bottom = Math.max(...node.children.map(c => c.box.y + c.box.height)) + (node.source.node.lanes ? 0 : pad);
         const dw = Math.max(0, right - (node.box.x + node.box.width));
         const dh = Math.max(0, bottom - (node.box.y + node.box.height));
-        if (!dw && !dh) return;
-        node.box = { ...node.box, width: node.box.width + dw, height: node.box.height + dh };
-        for (const port of node.ports) {
-            if (port.side === 'right') translatePort(port, dw, 0);
-            if (port.side === 'bottom') translatePort(port, 0, dh);
-        }
+        resizeKeepingPorts(node, dw, dh);
     }
 
     /**
@@ -325,7 +326,7 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
                 routes.push(moved);
                 placedLabels.push(...moved.labels.map(l => l.box));
                 if (edge.edge.targetGroup && moved.points.length >= 2) {
-                    groupEnds.set(edge.edge.targetGroup, { point: moved.points[moved.points.length - 1], side: sideOf(moved.points, boxOf(t)) });
+                    groupEnds.set(edge.edge.targetGroup, { point: moved.points[moved.points.length - 1], side: nearestSide(boxOf(t), moved.points[moved.points.length - 1]) });
                 }
                 continue;
             }
@@ -471,14 +472,3 @@ function moveEdge(edge: LaidOutEdge, d: Point): LaidOutEdge {
         labels: edge.labels.map(l => ({ ...l, box: shiftBox(l.box, d.x, d.y) })),
     };
 }
-
-/** The side of `box` that a route's last point lies on. */
-function sideOf(points: readonly Point[], box: Box): PortSide {
-    const p = points[points.length - 1];
-    const distances: [PortSide, number][] = [
-        ['left', Math.abs(p.x - box.x)], ['right', Math.abs(p.x - box.x - box.width)],
-        ['top', Math.abs(p.y - box.y)], ['bottom', Math.abs(p.y - box.y - box.height)],
-    ];
-    return distances.sort((a, b) => a[1] - b[1])[0][0];
-}
-

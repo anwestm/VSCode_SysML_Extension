@@ -12,6 +12,9 @@
   spacing, wrapping, packing, aspect ratio) are defined and checked in `diagram/core/layoutOptions.ts`, for diagram
   panels and Markdown alike. `resolveModelUri` moved from `markdown/fenceParser.ts` to `markdown/modelUri.ts`.
   No change in behaviour.
+- Internal: small duplicates merged (`exposedRoots`, `nearestSide`, `resizeKeepingPorts`, `activeModelEditor`, the
+  status bar's `ModelStats` taken from the server's types). Every webview now gets its Content-Security-Policy nonce
+  from one `createNonce()` that uses `crypto.getRandomValues` instead of `Math.random`.
 
 ## [0.67.0]
 

@@ -12,6 +12,7 @@ import {
     textBytes, withModelProgress
 } from '../resourceLimits';
 import { telemetry } from '../telemetry';
+import { createNonce } from '../nonce';
 
 /**
  * Source-backed editing workspace. It works on the same model as the
@@ -291,7 +292,7 @@ export class ModelWorkbenchPanel {
     /** Generate a CSP-restricted shell; model content is sent only through postMessage. */
     static html(webview: vscode.Webview, extensionUri: vscode.Uri): string {
         const resource = (path: string) => webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'media', path));
-        const nonce = Array.from({ length: 32 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
+        const nonce = createNonce();
         return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; font-src ${webview.cspSource}; script-src 'nonce-${nonce}';">

@@ -16,6 +16,7 @@ import { isModelDocument } from '../modelLanguage';
 import { LspModelProvider } from '../providers/lspModelProvider';
 import type { ResolvedTypeDTO } from '../providers/sysmlModelTypes';
 import { checkCancelled, checkFileBudgets, withModelProgress } from '../resourceLimits';
+import { createNonce } from '../nonce';
 
 interface ComplexityData {
     complexityIndex: number;
@@ -705,7 +706,7 @@ ${this._stylesheet ? `<link rel="stylesheet" href="${this._stylesheet}">` : ''}
         const updatingBadge = this._isUpdating
             ? '<span class="updating-badge"><span class="spinner" aria-hidden="true"></span> Updating...</span>'
             : '';
-        const nonce = this._createNonce();
+        const nonce = createNonce();
 
         return `<!DOCTYPE html>
 <html lang="en">
@@ -823,15 +824,6 @@ if (targetSelect) {
 
 </body>
 </html>`;
-    }
-
-    private _createNonce(): string {
-        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-        let value = '';
-        for (let i = 0; i < 16; i++) {
-            value += chars.charAt(Math.floor(Math.random() * chars.length));
-        }
-        return value;
     }
 
     private _buildComplexityHtml(cx: ComplexityData | undefined): string {

@@ -10,6 +10,7 @@ import { checkCancelled, checkLimit, sourceLoadingBudgetBytes, textBytes, withMo
 import { telemetry } from '../telemetry';
 import { operations } from '../telemetry/telemetryService';
 import type { ModelSource } from './modelSource';
+import { createNonce } from '../nonce';
 
 const QUESTIONS: readonly ArchitectureQuestion[] = ['removal', 'requirements', 'connector', 'trace'];
 
@@ -316,7 +317,7 @@ export class ArchitectureExplorerPanel {
     /** CSP-restricted shell; model text is delivered only through structured messages. */
     static html(webview: vscode.Webview, extensionUri: vscode.Uri): string {
         const resource = (path: string) => webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'media', path));
-        const nonce = Array.from({ length: 32 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
+        const nonce = createNonce();
         return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; font-src ${webview.cspSource}; img-src ${webview.cspSource} data:; script-src 'nonce-${nonce}';">
