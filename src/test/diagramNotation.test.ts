@@ -838,6 +838,20 @@ suite('Diagram notation conformance: send and accept actions (8.2.3.17)', () => 
         assert.strictEqual(r.port('addCharge.charge').label, 'charge', 'the pin shows its name, not its value');
     });
 
+    test('a parameter in an if action\'s textual body bound to a pin outside it: a pin on the if node', async () => {
+        const r = await renderFixture('t15-if-binding');
+        const ifNode = r.scene.nodes.find(node => node.production === 'if-else-action-node');
+        assert.ok(ifNode);
+        assert.deepStrictEqual(ifNode.compartments.map(c => [c.title, texts(c.rows)]), [
+            ['if condition', ['monitor.charge < 100']], ['then body', ['action addCharge : AddCharge { in charge = monitor.charge; }']],
+        ], 'the body stays text');
+        const pin = r.port('addCharge.charge');
+        assert.deepStrictEqual([pin.nodeId, pin.label, pin.side], [ifNode.id, 'addCharge.charge', 'left']);
+        const binding = r.edge('binding-connection', 'monitor.charge', 'addCharge.charge');
+        assert.deepStrictEqual(binding.labels, ['=']);
+        assert.ok(!r.scene.nodes.some(node => node.id.endsWith('addCharge')), 'addCharge is no node of its own');
+    });
+
     test('Accept Action (with succession flow to next action), p. 97', async () => {
         const r = await renderFixture('t15-accept-succession-flow');
         assert.deepStrictEqual(texts(r.node('trigger1').header), ['«accept action»', 'trigger1', 'scene : Scene via viewPort']);

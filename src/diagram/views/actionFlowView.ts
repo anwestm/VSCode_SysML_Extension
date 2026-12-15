@@ -57,16 +57,23 @@ export function buildActionFlowView(index: ModelIndex, view: ViewSpec, options: 
     const parts = new BoundParts(index, view, options, context, roots[0]);
     const registry = new FlowRegistry(index);
     const built = roots.map(root => new ActionFlow(index, view, options, context, edges, registry, parts).build(root));
-    const nodes = withPorts(built, registry.bindAcross(edges));
+    const { bound, added } = registry.bindAcross(edges);
+    const nodes = withPorts(built, bound, added);
     return { frame: viewFrame(index, view), layout: 'actionFlow', nodes: parts.around(nodes), edges };
 }
 
-/** A parameter whose value names a pin outside the action flow it is drawn in (`in charge = monitor.charge;` in a loop body). */
+/**
+ * A parameter whose value names a pin outside the action flow it is drawn in
+ * (`in charge = monitor.charge;` in a loop body), or outside the textual body
+ * of an if or loop action it is written in.
+ */
 interface CrossBinding {
     readonly pinId: string;
     readonly chain: readonly string[];
     /** The pin as drawn once bound: without its value, which the binding shows. */
     readonly bound: GraphPort;
+    /** A pin drawn only when bound, on this node: a parameter in a textual body, on its if or loop action. */
+    readonly addTo?: string;
 }
 
 /**
@@ -96,10 +103,11 @@ class FlowRegistry {
      * Draws the deferred bindings whose value names a drawn pin: the pin of
      * the last element of the chain on the node of the one before it (or of
      * its owner), the drawing of it nearest the bound pin. Returns the bound
-     * pins, relabelled.
+     * pins, relabelled, and the pins to add, by node.
      */
-    bindAcross(edges: GraphEdge[]): Map<string, GraphPort> {
+    bindAcross(edges: GraphEdge[]): { bound: Map<string, GraphPort>; added: Map<string, GraphPort[]> } {
         const bound = new Map<string, GraphPort>();
+        const added = new Map<string, GraphPort[]>();
         for (const binding of this.pending) {
             const chain = this.index.chain(binding.chain);
             const parameter = chain?.[chain.length - 1];
@@ -116,9 +124,10 @@ class FlowRegistry {
                 id, production: 'binding-connection', source: target, target: binding.pinId,
                 labels: [{ placement: 'center', lines: [line('edge-label', '=')] }], layoutReversed: false, classes: [],
             });
-            bound.set(binding.pinId, binding.bound);
+            if (binding.addTo) added.set(binding.addTo, [...added.get(binding.addTo) ?? [], binding.bound]);
+            else bound.set(binding.pinId, binding.bound);
         }
-        return bound;
+        return { bound, added };
     }
 }
 
@@ -128,13 +137,13 @@ function sharedPrefix(a: string, b: string): number {
     return n;
 }
 
-/** The nodes with the given pins in place of theirs, at any depth. */
-function withPorts(nodes: readonly GraphNode[], ports: ReadonlyMap<string, GraphPort>): GraphNode[] {
-    if (!ports.size) return [...nodes];
+/** The nodes with the given pins in place of theirs, and the added ones, at any depth. */
+function withPorts(nodes: readonly GraphNode[], ports: ReadonlyMap<string, GraphPort>, added: ReadonlyMap<string, readonly GraphPort[]>): GraphNode[] {
+    if (!ports.size && !added.size) return [...nodes];
     return nodes.map(node => ({
         ...node,
-        ports: node.ports.map(port => ports.get(port.id) ?? port),
-        children: withPorts(node.children, ports),
+        ports: [...node.ports.map(port => ports.get(port.id) ?? port), ...added.get(node.id) ?? []],
+        children: withPorts(node.children, ports, added),
     }));
 }
 
@@ -335,7 +344,41 @@ class ActionFlow {
                 ports: this.parameters(element, id, false),
             };
         }
+        if (STRUCTURED.has(element.kind)) this.bodyBindings(element, element, id, []);
         return { ...base, header, compartments: structuredCompartments(element, id), ports: this.parameters(element, id, false) };
+    }
+
+    /**
+     * Parameters in the textual body of an if or loop action (`action addCharge
+     * { in charge = monitor.charge; }`) whose value names a pin outside it: a
+     * pin on the if or loop node, `addCharge.charge`, bound to that pin once
+     * every flow is drawn. A parameter bound to nothing drawn gets no pin.
+     */
+    private bodyBindings(structured: ModelElement, owner: ModelElement, nodeId: string, path: readonly string[]): void {
+        const inside = (id: string): boolean => {
+            for (let at = this.index.get(id); at; at = this.index.owner(at)) if (at.id === structured.id) return true;
+            return false;
+        };
+        for (const { element } of this.index.features(owner.id)) {
+            if (!isFlowNode(element) || !element.name) continue;
+            const named = [...path, element.name];
+            for (const { element: parameter } of this.index.features(element.id)) {
+                if (!parameter.direction || !parameter.name || !parameter.valueChain?.length) continue;
+                if (inside(parameter.valueChain[0])) continue;
+                const side: PortSide = parameter.direction === 'out' ? 'right' : 'left';
+                const pinId = `${nodeId}.${[...named, parameter.name].join('.')}`;
+                this.registry.defer({
+                    pinId, chain: parameter.valueChain, addTo: nodeId,
+                    bound: {
+                        id: pinId, production: `param-${side[0]}` as Production, elementId: parameter.id,
+                        label: [line('port-label', [...named, parameter.name].join('.'))],
+                        direction: parameter.direction, side, dashed: false, labelInside: false, ports: [],
+                        classes: semanticClasses(parameter),
+                    },
+                });
+            }
+            this.bodyBindings(structured, element, nodeId, named);
+        }
     }
 
     /** A loop drawn with its body as an action flow: by default, when the body has actions to draw. */
