@@ -145,7 +145,8 @@ A VS Code extension for code-first SysML v2 modelling with standard-conforming, 
 
 ```
 src/
-├── extension.ts          # Entry point, command registration
+├── extension.ts          # Entry point: activation, language client, the shared SysMLContext
+├── activation/           # register…(sysml) per area: editor commands, Model tree, panels, workspace lifecycle
 ├── lsp/
 │   ├── client.ts                # Platform-neutral LSP client wiring
 │   ├── createClient.ts          # Desktop factory (Node child process, IPC)
@@ -157,7 +158,7 @@ src/
 ├── diagram/
 │   ├── model/ views/ layout/    # Model index, view graphs, ELK layout and placed positions
 │   ├── notation/ render/        # Specification notation and SVG
-│   ├── host/                    # Panels, live diagram, Diagrams tree, Properties, export
+│   ├── host/                    # Panels, live diagram, Diagrams tree, Properties, export; register.ts, commands.ts, liveDiagram.ts, codeActions.ts
 │   └── webview/                 # Browser side of the diagram panels and Markdown preview
 ├── explorer/
 │   ├── modelExplorerProvider.ts # Model view, on the diagrams' model

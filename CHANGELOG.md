@@ -34,6 +34,11 @@
   gone). A package is identified by its qualified name, and one declared in several files shows the statistics,
   types and problems of all of them, summed as `WorkspaceModel` sums statistics; the complexity report, which the
   server gives per file, is shown for one file only.
+- `extension.ts` is split by area: `activation/commands.ts` (editor commands), `activation/explorer.ts` (Model tree
+  commands), `activation/panels.ts` (Impact Analysis, Workbench, Model Metrics) and `activation/workspace.ts` (the
+  workspace model's loading and the editor, document and file events), each a `register…(sysml)` function given one
+  `SysMLContext` instead of five module-level variables. `diagram/host/register.ts` is split into `commands.ts`,
+  `liveDiagram.ts` and `codeActions.ts`. No behaviour changes.
 - Language server 0.50.0-anwestm.9.
 
 ### Fixed
