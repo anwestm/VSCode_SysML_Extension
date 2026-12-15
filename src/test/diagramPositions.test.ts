@@ -35,7 +35,8 @@ suite('Diagram positions: dragging a node in every fixture', () => {
                 const after = must(moved.scene.nodes.find(n => n.id === id), id);
                 const dropped = positions.nodes[id];
                 const at = relative(moved, after);
-                if (at.x !== dropped.x || at.y !== dropped.y) {
+                // Within rounding: a parent ELK placed at a fraction of a pixel leaves 211.99999999999994 for 212.
+                if (Math.abs(at.x - dropped.x) > 1e-6 || Math.abs(at.y - dropped.y) > 1e-6) {
                     // Only a node dropped onto another moves aside, to the nearest free place.
                     const origin = { x: after.box.x - at.x, y: after.box.y - at.y };
                     const wanted = { ...after.box, x: origin.x + dropped.x - 20, y: origin.y + dropped.y - 20, width: after.box.width + 40, height: after.box.height + 40 };

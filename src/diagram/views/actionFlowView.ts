@@ -55,8 +55,87 @@ export function buildActionFlowView(index: ModelIndex, view: ViewSpec, options: 
     const context: LabelContext = { index, viewNamespaceId: view.namespaceId, shown: exposedIds };
     const edges: GraphEdge[] = [];
     const parts = new BoundParts(index, view, options, context, roots[0]);
-    const nodes = roots.map(root => new ActionFlow(index, view, options, context, edges, parts).build(root));
+    const registry = new FlowRegistry(index);
+    const built = roots.map(root => new ActionFlow(index, view, options, context, edges, registry, parts).build(root));
+    const nodes = withPorts(built, registry.bindAcross(edges));
     return { frame: viewFrame(index, view), layout: 'actionFlow', nodes: parts.around(nodes), edges };
+}
+
+/** A parameter whose value names a pin outside the action flow it is drawn in (`in charge = monitor.charge;` in a loop body). */
+interface CrossBinding {
+    readonly pinId: string;
+    readonly chain: readonly string[];
+    /** The pin as drawn once bound: without its value, which the binding shows. */
+    readonly bound: GraphPort;
+}
+
+/**
+ * What the action flows of one diagram share: the nodes and pins drawn in
+ * each, so a parameter in a nested flow (a loop body) can be bound to a
+ * pin of an enclosing one. Those bindings are drawn once every flow is built,
+ * so the pin they name may be drawn before or after them.
+ */
+class FlowRegistry {
+    readonly pins = new Set<string>();
+    /** Node ids by element id; an element drawn more than once (inherited by two subactions) has several. */
+    private readonly nodes = new Map<string, string[]>();
+    private readonly pending: CrossBinding[] = [];
+
+    constructor(private readonly index: ModelIndex) {}
+
+    node(elementId: string, nodeId: string): void {
+        const ids = this.nodes.get(elementId) ?? [];
+        if (!ids.includes(nodeId)) this.nodes.set(elementId, [...ids, nodeId]);
+    }
+
+    defer(binding: CrossBinding): void {
+        this.pending.push(binding);
+    }
+
+    /**
+     * Draws the deferred bindings whose value names a drawn pin: the pin of
+     * the last element of the chain on the node of the one before it (or of
+     * its owner), the drawing of it nearest the bound pin. Returns the bound
+     * pins, relabelled.
+     */
+    bindAcross(edges: GraphEdge[]): Map<string, GraphPort> {
+        const bound = new Map<string, GraphPort>();
+        for (const binding of this.pending) {
+            const chain = this.index.chain(binding.chain);
+            const parameter = chain?.[chain.length - 1];
+            const holder = chain && chain.length > 1 ? chain[chain.length - 2] : parameter && this.index.owner(parameter);
+            if (!parameter?.name || !holder) continue;
+            const target = (this.nodes.get(holder.id) ?? [])
+                .map(nodeId => `${nodeId}.${parameter.name}`)
+                .filter(pin => this.pins.has(pin) && pin !== binding.pinId)
+                .sort((a, b) => sharedPrefix(b, binding.pinId) - sharedPrefix(a, binding.pinId))[0];
+            if (!target) continue;
+            const id = `binding-connection:${target}->${binding.pinId}`;
+            if (edges.some(edge => edge.id === id)) continue;
+            edges.push({
+                id, production: 'binding-connection', source: target, target: binding.pinId,
+                labels: [{ placement: 'center', lines: [line('edge-label', '=')] }], layoutReversed: false, classes: [],
+            });
+            bound.set(binding.pinId, binding.bound);
+        }
+        return bound;
+    }
+}
+
+function sharedPrefix(a: string, b: string): number {
+    let n = 0;
+    while (n < a.length && n < b.length && a[n] === b[n]) n++;
+    return n;
+}
+
+/** The nodes with the given pins in place of theirs, at any depth. */
+function withPorts(nodes: readonly GraphNode[], ports: ReadonlyMap<string, GraphPort>): GraphNode[] {
+    if (!ports.size) return [...nodes];
+    return nodes.map(node => ({
+        ...node,
+        ports: node.ports.map(port => ports.get(port.id) ?? port),
+        children: withPorts(node.children, ports),
+    }));
 }
 
 /**
@@ -131,10 +210,12 @@ class ActionFlow {
         private readonly options: ActionFlowOptions,
         private readonly context: LabelContext,
         private readonly edges: GraphEdge[],
+        private readonly registry: FlowRegistry,
         private readonly parts?: BoundParts,
     ) {}
 
     build(root: ModelElement, id = root.id): GraphNode {
+        this.registry.node(root.id, id);
         const features = this.index.features(root.id)
             .filter(entry => passesFilters(entry.element, this.view.filters))
             .map(entry => entry.element);
@@ -224,6 +305,7 @@ class ActionFlow {
 
     private childNode(element: ModelElement, id: string, context: LabelContext): GraphNode {
         this.ids.add(id);
+        this.registry.node(element.id, id);
         const control = CONTROL_NODES[element.kind];
         if (control) {
             return {
@@ -238,7 +320,7 @@ class ActionFlow {
         const header = STRUCTURED.has(element.kind) && !element.name ? base.header.slice(0, 1) : base.header;
         if (this.graphicalBody(element)) {
             // The loop body as an action flow of its own (Table 15 "Action with Until Loop (body in graphical notation)").
-            const body = new ActionFlow(this.index, this.view, this.options, context, this.edges, this.parts).build(element, id);
+            const body = new ActionFlow(this.index, this.view, this.options, context, this.edges, this.registry, this.parts).build(element, id);
             const parts = element.structured ?? {};
             const condition = (production: Production, title: string, value: string | undefined): GraphCompartment[] =>
                 value === undefined ? [] : [{ id: `${id}#${production}`, production, title, rows: [line('row', ...codeSegments(value))] }];
@@ -271,6 +353,7 @@ class ActionFlow {
                 const side: PortSide = parameter.direction === 'out' ? 'right' : 'left';
                 const id = `${nodeId}.${parameter.name}`;
                 this.ports.add(id);
+                this.registry.pins.add(id);
                 return {
                     id,
                     production: `param-${side[0]}` as Production,
@@ -340,6 +423,14 @@ class ActionFlow {
                 const last = named?.[named.length - 1];
                 target = last && last.id !== parameter.id ? this.parts?.portFor(last) : undefined;
             }
+            const bound: GraphPort = {
+                id: pinId, production: `param-${parameter.direction === 'out' ? 'r' : 'l'}` as Production, elementId: parameter.id,
+                label: [parameterLabel({ ...parameter, value: undefined }, inherited, element)],
+                direction: parameter.direction, side: parameter.direction === 'out' ? 'right' : 'left',
+                dashed: false, labelInside: element.id === root.id, ports: [], classes: semanticClasses(parameter),
+            };
+            // A pin of an enclosing flow (`monitor.charge` from a loop body, `monitor` before the loop): bound once all are drawn.
+            if (!target && parameter.valueChain?.length) this.registry.defer({ pinId, chain: parameter.valueChain, bound });
             if (!target || target === pinId) continue;
             const id = `binding-connection:${target}->${pinId}`;
             if (this.drawn.has(id)) continue;
@@ -348,12 +439,7 @@ class ActionFlow {
                 id, production: 'binding-connection', source: target, target: pinId,
                 labels: [{ placement: 'center', lines: [line('edge-label', '=')] }], layoutReversed: false, classes: [],
             });
-            relabelled.set(pinId, {
-                id: pinId, production: `param-${parameter.direction === 'out' ? 'r' : 'l'}` as Production, elementId: parameter.id,
-                label: [parameterLabel({ ...parameter, value: undefined }, inherited, element)],
-                direction: parameter.direction, side: parameter.direction === 'out' ? 'right' : 'left',
-                dashed: false, labelInside: element.id === root.id, ports: [], classes: semanticClasses(parameter),
-            });
+            relabelled.set(pinId, bound);
         }
         return relabelled;
     }

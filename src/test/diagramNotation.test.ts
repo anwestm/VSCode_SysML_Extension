@@ -828,6 +828,16 @@ suite('Diagram notation conformance: send and accept actions (8.2.3.17)', () => 
         ]);
     });
 
+    test('a parameter in a loop body bound to a pin outside the loop', async () => {
+        const r = await renderFixture('t15-loop-binding');
+        const loop = r.node('charging');
+        assert.strictEqual(r.node('addCharge').parentId, loop.id, 'addCharge is drawn in the loop body');
+        // `in charge = monitor.charge;`: a binding from monitor's pin, across the loop's edge.
+        const binding = r.edge('binding-connection', 'monitor.charge', 'addCharge.charge');
+        assert.deepStrictEqual(binding.labels, ['=']);
+        assert.strictEqual(r.port('addCharge.charge').label, 'charge', 'the pin shows its name, not its value');
+    });
+
     test('Accept Action (with succession flow to next action), p. 97', async () => {
         const r = await renderFixture('t15-accept-succession-flow');
         assert.deepStrictEqual(texts(r.node('trigger1').header), ['«accept action»', 'trigger1', 'scene : Scene via viewPort']);

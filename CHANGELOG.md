@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- In the Action Flow View, a parameter in a loop body whose value names a pin outside the loop
+  (`in charge = monitor.charge;`, `monitor` before the loop) is joined to that pin by a binding `=`; it was left
+  unconnected, its value written on the pin.
 - Fork and join bars lie across the flow in every layout direction: flat in a diagram laid out downwards (they
   stayed upright, so the successions entered the bar's narrow end), upright in one laid out to the right, and flat
   in swimlanes. The successions enter and leave a bar on its long sides, and the name of a fork, join or other

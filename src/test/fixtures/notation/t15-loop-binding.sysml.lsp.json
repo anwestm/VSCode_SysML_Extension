@@ -1,0 +1,732 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "qualifiedName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 15,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "action def",
+     "language": "sysml",
+     "name": "MonitorBattery",
+     "declaredName": "MonitorBattery",
+     "declaredShortName": null,
+     "displayName": "MonitorBattery",
+     "qualifiedName": "Fixture::MonitorBattery",
+     "symbolId": "ae7c4a77-7ba3-57cd-a4a3-aa3fbcdd5937",
+     "range": {
+      "start": {
+       "line": 3,
+       "character": 4
+      },
+      "end": {
+       "line": 3,
+       "character": 52
+      }
+     },
+     "children": [
+      {
+       "type": "ref",
+       "language": "sysml",
+       "name": "charge",
+       "declaredName": "charge",
+       "declaredShortName": null,
+       "displayName": "charge",
+       "qualifiedName": "Fixture::MonitorBattery::charge",
+       "symbolId": "a54813bb-7ef0-5456-9507-1fbc8cf35b85",
+       "range": {
+        "start": {
+         "line": 3,
+         "character": 32
+        },
+        "end": {
+         "line": 3,
+         "character": 50
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Real",
+        "direction": "out"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "charge",
+         "sourceId": "a54813bb-7ef0-5456-9507-1fbc8cf35b85",
+         "target": "Real"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "action def",
+     "language": "sysml",
+     "name": "AddCharge",
+     "declaredName": "AddCharge",
+     "declaredShortName": null,
+     "displayName": "AddCharge",
+     "qualifiedName": "Fixture::AddCharge",
+     "symbolId": "a84b8f10-e13e-57ea-88cb-7798702c23d3",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 4,
+       "character": 46
+      }
+     },
+     "children": [
+      {
+       "type": "ref",
+       "language": "sysml",
+       "name": "charge",
+       "declaredName": "charge",
+       "declaredShortName": null,
+       "displayName": "charge",
+       "qualifiedName": "Fixture::AddCharge::charge",
+       "symbolId": "59181bdf-6aa1-5abf-a47e-a9a352a58d7a",
+       "range": {
+        "start": {
+         "line": 4,
+         "character": 27
+        },
+        "end": {
+         "line": 4,
+         "character": 44
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Real",
+        "direction": "in"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "charge",
+         "sourceId": "59181bdf-6aa1-5abf-a47e-a9a352a58d7a",
+         "target": "Real"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "action def",
+     "language": "sysml",
+     "name": "ChargeBattery",
+     "declaredName": "ChargeBattery",
+     "declaredShortName": null,
+     "displayName": "ChargeBattery",
+     "qualifiedName": "Fixture::ChargeBattery",
+     "symbolId": "c3e57b51-ee3f-5b48-b92d-602a561ba635",
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 11,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "monitor",
+       "declaredName": "monitor",
+       "declaredShortName": null,
+       "displayName": "monitor",
+       "qualifiedName": "Fixture::ChargeBattery::monitor",
+       "symbolId": "9c4170e0-c68b-5151-afcb-94d420768d62",
+       "range": {
+        "start": {
+         "line": 6,
+         "character": 8
+        },
+        "end": {
+         "line": 6,
+         "character": 55
+        }
+       },
+       "children": [
+        {
+         "type": "ref",
+         "language": "sysml",
+         "name": "charge",
+         "declaredName": "charge",
+         "declaredShortName": null,
+         "displayName": "charge",
+         "qualifiedName": "Fixture::ChargeBattery::monitor::charge",
+         "symbolId": "9df25313-75ee-5b9a-8258-a38ffb031f51",
+         "range": {
+          "start": {
+           "line": 6,
+           "character": 42
+          },
+          "end": {
+           "line": 6,
+           "character": 53
+          }
+         },
+         "children": [],
+         "attributes": {
+          "direction": "out"
+         },
+         "relationships": []
+        }
+       ],
+       "attributes": {
+        "partType": "MonitorBattery"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "monitor",
+         "sourceId": "9c4170e0-c68b-5151-afcb-94d420768d62",
+         "target": "MonitorBattery",
+         "targetId": "ae7c4a77-7ba3-57cd-a4a3-aa3fbcdd5937"
+        }
+       ]
+      },
+      {
+       "type": "while loop action",
+       "language": "sysml",
+       "name": "charging",
+       "declaredName": "charging",
+       "declaredShortName": null,
+       "displayName": "charging",
+       "qualifiedName": "Fixture::ChargeBattery::charging",
+       "symbolId": "c9ffa9ab-3451-566c-87d1-e107d401cca1",
+       "range": {
+        "start": {
+         "line": 7,
+         "character": 13
+        },
+        "end": {
+         "line": 9,
+         "character": 38
+        }
+       },
+       "children": [
+        {
+         "type": "action",
+         "language": "sysml",
+         "name": "addCharge",
+         "declaredName": "addCharge",
+         "declaredShortName": null,
+         "displayName": "addCharge",
+         "qualifiedName": "Fixture::ChargeBattery::charging::addCharge",
+         "symbolId": "4d91299e-f4d1-56dc-8ff6-a6ff355f7b33",
+         "range": {
+          "start": {
+           "line": 8,
+           "character": 12
+          },
+          "end": {
+           "line": 8,
+           "character": 72
+          }
+         },
+         "children": [
+          {
+           "type": "ref",
+           "language": "sysml",
+           "name": "charge",
+           "declaredName": "charge",
+           "declaredShortName": null,
+           "displayName": "charge",
+           "qualifiedName": "Fixture::ChargeBattery::charging::addCharge::charge",
+           "symbolId": "911de0d3-cb87-5ec2-ba23-7de2c4c03206",
+           "range": {
+            "start": {
+             "line": 8,
+             "character": 43
+            },
+            "end": {
+             "line": 8,
+             "character": 70
+            }
+           },
+           "children": [],
+           "attributes": {
+            "direction": "in",
+            "value": "monitor.charge"
+           },
+           "relationships": [],
+           "valueChain": [
+            "9c4170e0-c68b-5151-afcb-94d420768d62",
+            "9df25313-75ee-5b9a-8258-a38ffb031f51"
+           ]
+          }
+         ],
+         "attributes": {
+          "partType": "AddCharge"
+         },
+         "relationships": [
+          {
+           "type": "typing",
+           "language": "kerml",
+           "source": "addCharge",
+           "sourceId": "4d91299e-f4d1-56dc-8ff6-a6ff355f7b33",
+           "target": "AddCharge",
+           "targetId": "a84b8f10-e13e-57ea-88cb-7798702c23d3"
+          }
+         ]
+        }
+       ],
+       "attributes": {
+        "untilCondition": "monitor.charge >= 100",
+        "body": "action addCharge : AddCharge { in charge = monitor.charge; }"
+       },
+       "relationships": []
+      }
+     ],
+     "attributes": {},
+     "relationships": [
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "monitor",
+       "target": "charging",
+       "sourceChain": [
+        "9c4170e0-c68b-5151-afcb-94d420768d62"
+       ],
+       "targetChain": [
+        "c9ffa9ab-3451-566c-87d1-e107d401cca1"
+       ],
+       "ownerId": "c3e57b51-ee3f-5b48-b92d-602a561ba635"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "charging",
+       "target": "done",
+       "sourceChain": [
+        "c9ffa9ab-3451-566c-87d1-e107d401cca1"
+       ],
+       "ownerId": "c3e57b51-ee3f-5b48-b92d-602a561ba635"
+      }
+     ]
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 12,
+       "character": 4
+      },
+      "end": {
+       "line": 14,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::ActionFlowView",
+      "exposeTargets": "ChargeBattery"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::ActionFlowView"
+      }
+     ],
+     "exposeTargetIds": [
+      "c3e57b51-ee3f-5b48-b92d-602a561ba635"
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "import",
+   "language": "kerml",
+   "source": "Fixture",
+   "sourceId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "target": "ScalarValues",
+   "importKind": "namespace-shallow",
+   "visibility": "private"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "charge",
+   "sourceId": "a54813bb-7ef0-5456-9507-1fbc8cf35b85",
+   "target": "Real"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "charge",
+   "sourceId": "59181bdf-6aa1-5abf-a47e-a9a352a58d7a",
+   "target": "Real"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "monitor",
+   "target": "charging",
+   "sourceChain": [
+    "9c4170e0-c68b-5151-afcb-94d420768d62"
+   ],
+   "targetChain": [
+    "c9ffa9ab-3451-566c-87d1-e107d401cca1"
+   ],
+   "ownerId": "c3e57b51-ee3f-5b48-b92d-602a561ba635"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "charging",
+   "target": "done",
+   "sourceChain": [
+    "c9ffa9ab-3451-566c-87d1-e107d401cca1"
+   ],
+   "ownerId": "c3e57b51-ee3f-5b48-b92d-602a561ba635"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "monitor",
+   "sourceId": "9c4170e0-c68b-5151-afcb-94d420768d62",
+   "target": "MonitorBattery",
+   "targetId": "ae7c4a77-7ba3-57cd-a4a3-aa3fbcdd5937"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "addCharge",
+   "sourceId": "4d91299e-f4d1-56dc-8ff6-a6ff355f7b33",
+   "target": "AddCharge",
+   "targetId": "a84b8f10-e13e-57ea-88cb-7798702c23d3"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::ActionFlowView"
+  }
+ ],
+ "sequenceDiagrams": [
+  {
+   "name": "ChargeBattery",
+   "participants": [
+    {
+     "name": "monitor",
+     "type": "MonitorBattery",
+     "range": {
+      "start": {
+       "line": 6,
+       "character": 8
+      },
+      "end": {
+       "line": 6,
+       "character": 55
+      }
+     }
+    }
+   ],
+   "messages": [],
+   "range": {
+    "start": {
+     "line": 5,
+     "character": 4
+    },
+    "end": {
+     "line": 11,
+     "character": 5
+    }
+   }
+  }
+ ],
+ "activityDiagrams": [
+  {
+   "name": "ChargeBattery",
+   "actions": [
+    {
+     "name": "start",
+     "type": "initial",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 11,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "monitor",
+     "type": "action",
+     "kind": "action",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 6,
+       "character": 8
+      },
+      "end": {
+       "line": 6,
+       "character": 55
+      }
+     },
+     "parent": "ChargeBattery",
+     "parentId": "c3e57b51-ee3f-5b48-b92d-602a561ba635",
+     "children": []
+    },
+    {
+     "name": "done",
+     "type": "final",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 11,
+       "character": 5
+      }
+     }
+    }
+   ],
+   "decisions": [],
+   "flows": [
+    {
+     "from": "loop",
+     "to": "done",
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 11,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "start",
+     "to": "loop",
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 11,
+       "character": 5
+      }
+     }
+    }
+   ],
+   "states": [],
+   "range": {
+    "start": {
+     "line": 5,
+     "character": 4
+    },
+    "end": {
+     "line": 11,
+     "character": 5
+    }
+   }
+  }
+ ],
+ "resolvedTypes": {
+  "Fixture::MonitorBattery": {
+   "qualifiedName": "Fixture::MonitorBattery",
+   "simpleName": "MonitorBattery",
+   "kind": "action def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "charge",
+     "kind": "ReferenceUsage",
+     "type": "Real",
+     "direction": "out",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::MonitorBattery::charge": {
+   "qualifiedName": "Fixture::MonitorBattery::charge",
+   "simpleName": "charge",
+   "kind": "ref",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Real"
+   ],
+   "specializes": [
+    "Real"
+   ],
+   "features": []
+  },
+  "Fixture::AddCharge": {
+   "qualifiedName": "Fixture::AddCharge",
+   "simpleName": "AddCharge",
+   "kind": "action def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "charge",
+     "kind": "ReferenceUsage",
+     "type": "Real",
+     "direction": "in",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::AddCharge::charge": {
+   "qualifiedName": "Fixture::AddCharge::charge",
+   "simpleName": "charge",
+   "kind": "ref",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Real"
+   ],
+   "specializes": [
+    "Real"
+   ],
+   "features": []
+  },
+  "Fixture::ChargeBattery": {
+   "qualifiedName": "Fixture::ChargeBattery",
+   "simpleName": "ChargeBattery",
+   "kind": "action def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "monitor",
+     "kind": "ActionUsage",
+     "type": "MonitorBattery",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "charging",
+     "kind": "WhileLoopActionUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::ChargeBattery::monitor": {
+   "qualifiedName": "Fixture::ChargeBattery::monitor",
+   "simpleName": "monitor",
+   "kind": "action",
+   "isLibraryType": false,
+   "specializationChain": [
+    "MonitorBattery"
+   ],
+   "specializes": [
+    "MonitorBattery"
+   ],
+   "features": [
+    {
+     "name": "charge",
+     "kind": "ReferenceUsage",
+     "direction": "out",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::ChargeBattery::charging::addCharge": {
+   "qualifiedName": "Fixture::ChargeBattery::charging::addCharge",
+   "simpleName": "addCharge",
+   "kind": "action",
+   "isLibraryType": false,
+   "specializationChain": [
+    "AddCharge"
+   ],
+   "specializes": [
+    "AddCharge"
+   ],
+   "features": [
+    {
+     "name": "charge",
+     "kind": "ReferenceUsage",
+     "direction": "in",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}
