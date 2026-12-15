@@ -56,11 +56,15 @@ export function buildArchitectureGraph(index: ModelIndex, documents: readonly Ar
         id: `contains-${node.id}`, source: node.ownerId, target: node.id,
         kind: 'containment', evidenceId: node.id,
     }] : []);
-    index.links.forEach((link, i) => edges.push({
-        id: `edge-${i}`, source: link.sourceId, target: link.targetId, kind: link.kind,
-        evidenceId: link.evidenceId ?? link.sourceId,
-        ...(link.uri ? { uri: link.uri } : {}), ...(link.range ? { range: link.range } : {}),
-    }));
+    index.links.forEach((link, i) => {
+        // Where the server locates it, else at the element that is or declares it, else at its source.
+        const at = link.uri && link.range ? link : index.get(link.evidenceId) ?? index.require(link.sourceId);
+        edges.push({
+            id: `edge-${i}`, source: link.sourceId, target: link.targetId, kind: link.kind,
+            evidenceId: link.evidenceId ?? link.sourceId,
+            ...(at.uri ? { uri: at.uri } : {}), ...(at.range ? { range: at.range } : {}),
+        });
+    });
     return { nodes, edges, unresolved: index.unresolvedLinks, documents };
 }
 

@@ -14,8 +14,8 @@ import {
     relationshipDeclaration,
     requirementDeclaration,
 } from '../modelEditing/modelEdits';
-import type { ModelSnapshot, PlannedDocument } from '../modelEditing/workbenchModel';
-import { buildSnapshot, planOperation, previewChanges, resolveRow } from '../modelEditing/workbenchModel';
+import type { ModelDocument, ModelSnapshot, PlannedDocument } from '../modelEditing/workbenchModel';
+import { buildSnapshot, elementNamed, planOperation, previewChanges } from '../modelEditing/workbenchModel';
 import { ModelWorkbenchPanel } from '../panels/modelWorkbenchPanel';
 import type { SysMLModelResult } from 'sysml-v2-lsp';
 
@@ -47,11 +47,10 @@ suite('Model editing', () => {
             vscode.window.showErrorMessage = (() => {
                 throw new Error('Unexpected Workbench error');
             }) as typeof originalError;
-            const provider = {} as Parameters<typeof ModelWorkbenchPanel.createOrShow>[1];
-            const source = {} as Parameters<typeof ModelWorkbenchPanel.createOrShow>[2];
-            await ModelWorkbenchPanel.createOrShow(folder, provider, source, clicked);
+            const source = {} as Parameters<typeof ModelWorkbenchPanel.createOrShow>[1];
+            await ModelWorkbenchPanel.createOrShow(folder, source, clicked);
             assert.strictEqual(panel.scopeUri, clicked.toString(), 'the clicked file is the initial scope');
-            await ModelWorkbenchPanel.createOrShow(folder, provider, source, folder);
+            await ModelWorkbenchPanel.createOrShow(folder, source, folder);
             assert.strictEqual(panel.scopeUri, undefined, 'a folder shows every file');
             assert.strictEqual(searches, 0, 'files come from the model source, not a search of its own');
             assert.strictEqual(refreshes, 2);
@@ -215,7 +214,14 @@ suite('Workbench with published LSP', function () {
             || String(diagnostic.code).includes('syntax')
             || /extraneous input|mismatched input|no viable alternative/i.test(diagnostic.message));
         assert.deepStrictEqual(syntax, [], 'Source has syntax errors');
-        return buildSnapshot([{ uri, label: 'model.sysml', version: 1, text, model }]);
+        return { ...buildSnapshot(new ModelIndex(model, [uri]), [{ uri, label: 'model.sysml', version: 1, text }]), models: [model] };
+    }
+
+    /** One snapshot of the files of several, as the Workbench builds it from the model of all of them. */
+    function merged(...snapshots: { documents: ModelDocument[]; models: SysMLModelResult[] }[]) {
+        const documents = snapshots.flatMap(snapshot => snapshot.documents);
+        return buildSnapshot(new ModelIndex(snapshots.flatMap(snapshot => snapshot.models),
+            documents.map(document => document.uri)), documents);
     }
 
     for (const includeInstance of [false, true]) {
@@ -278,8 +284,8 @@ suite('Workbench with published LSP', function () {
 
     test('Architecture Explorer answers the sample from published LSP evidence', async () => {
         const text = readFileSync(join(__dirname, '../../samples/architecture-explorer.sysml'), 'utf8');
-        const source = (await snapshotFor(text)).documents[0];
-        const graph = buildArchitectureGraph(new ModelIndex(source.model, [source.uri]));
+        const snapshot = await snapshotFor(text);
+        const graph = buildArchitectureGraph(new ModelIndex(snapshot.models, [snapshot.documents[0].uri]));
         const find = (name: string) => {
             const node = graph.nodes.find(candidate => candidate.name === name);
             assert.ok(node, `Missing parsed element: ${name}`);
@@ -335,7 +341,7 @@ suite('Workbench with published LSP', function () {
         assert.strictEqual(applySourceEdits(snapshot.documents[0].text, 1, 1, plans[0].edits), '');
         const consumer = await snapshotFor('package Consumer { part vehicle;'
             + ' satisfy Test::target by Consumer::vehicle; }', true);
-        const combined = buildSnapshot([...snapshot.documents, ...consumer.documents]);
+        const combined = merged(snapshot, consumer);
         assert.throws(() => planOperation(combined, { kind: 'deleteElement', id: container.id }),
             /Remove relationships/);
     });
@@ -351,19 +357,15 @@ suite('Workbench with published LSP', function () {
             textDocument: { uri: source.uri }, scope: ['elements', 'relationships'],
         });
         assert.strictEqual(model.version, 2);
-        const updated = buildSnapshot([{ ...source, version: 2, text, model }]);
+        const updated = buildSnapshot(new ModelIndex(model, [source.uri]), [{ ...source, version: 2, text }]);
         assert.ok(updated.rows.some(row => row.name === 'AddedRequirement'));
         const messages: { command: string; rows?: { name: string }[] }[] = [];
         const panel = Object.assign(Object.create(ModelWorkbenchPanel.prototype), {
             uris: new Map([[source.uri, vscode.Uri.parse(source.uri)]]),
-            source: { files: async () => [vscode.Uri.parse(source.uri)] },
+            // The model the diagrams use, rebuilt from the language server's answer after the edit.
+            source: { files: async () => [vscode.Uri.parse(source.uri)], index: async () => new ModelIndex(model, [source.uri]) },
             snapshot, revision: 1, generation: 0, disposed: false,
             pending: { token: 'applied-preview', plans: [] },
-            provider: {
-                invalidateCache: () => {},
-                getModel: (uri: string, scope: string[]) =>
-                    connection.sendRequest('sysml/model', { textDocument: { uri }, scope }),
-            },
             post: async (message: { command: string }) => { messages.push(message); },
         });
         const originalOpen = vscode.workspace.openTextDocument;
@@ -391,7 +393,7 @@ suite('Workbench with published LSP', function () {
             + 'requirement backup;\npart vehicle;\nverification checkRange;\n}';
         let snapshot = await snapshotFor(text);
         const find = (name: string) => {
-            const row = resolveRow(snapshot.rows, `Mobility::${name}`);
+            const row = elementNamed(snapshot, `Mobility::${name}`);
             assert.ok(row, `Missing row ${name}`);
             return row;
         };
@@ -418,7 +420,7 @@ suite('Workbench with published LSP', function () {
         assert.strictEqual(updated.targetId, find('backup').id);
         await apply(planOperation(snapshot, { kind: 'deleteRelationship', linkId: updated.id }));
         assert.ok(!text.includes('satisfy '));
-        const parent = resolveRow(snapshot.rows, 'Mobility');
+        const parent = elementNamed(snapshot, 'Mobility');
         assert.ok(parent);
         await apply(planOperation(snapshot, { kind: 'paste', mode: 'requirements',
             uri: parent.uri, parentId: parent.id,
@@ -436,8 +438,8 @@ suite('Workbench with published LSP', function () {
 
     test('rejects identifier collisions in either row order and invalid batches atomically', async () => {
         const snapshot = await snapshotFor("package Test { requirement <'A'> initialReq; requirement <'B'> nextReq; }");
-        const first = resolveRow(snapshot.rows, 'Test::initialReq');
-        const second = resolveRow(snapshot.rows, 'Test::nextReq');
+        const first = elementNamed(snapshot, 'Test::initialReq');
+        const second = elementNamed(snapshot, 'Test::nextReq');
         assert.ok(first && second);
         for (const [row, identifier] of [[first, 'B'], [second, 'A']] as const) {
             assert.throws(() => planOperation(snapshot, { kind: 'cells',
@@ -452,20 +454,41 @@ suite('Workbench with published LSP', function () {
         assert.ok(previewChanges(snapshot, plans)[0].after.includes("requirement <'C'> initialReq"));
     });
 
+    test('a package split over two files is one row, and a requirement is added where it is declared in the chosen file', async () => {
+        const first = await snapshotFor('package Split { part a; }');
+        const second = await snapshotFor('package Split { part b; }', true);
+        const snapshot = merged(first, second);
+        const split = snapshot.rows.filter(row => row.name === 'Split');
+        assert.strictEqual(split.length, 1);
+        assert.deepStrictEqual(split[0].declarations.map(span => span.uri), [first.documents[0].uri, second.documents[0].uri]);
+        assert.deepStrictEqual(snapshot.rows.filter(row => row.parentId === split[0].id).map(row => row.name).sort(), ['a', 'b']);
+        const plans = planOperation(snapshot, { kind: 'requirements', uri: second.documents[0].uri, parentId: split[0].id,
+            items: [{ name: 'added', identifier: '', documentation: '', definition: false, typeName: '' }] });
+        assert.strictEqual(plans[0].uri, second.documents[0].uri);
+        const after = applySourceEdits(second.documents[0].text, 1, 1, plans[0].edits);
+        assert.match(after, /^package Split \{ part b;\s+requirement added \{[\s\S]*\}\s*\}$/);
+    });
+
     test('resolves scoped names conservatively and links explicitly loaded files', async () => {
         const library = await snapshotFor('package Library { requirement range; }');
         const consumer = await snapshotFor('package Consumer { part vehicle; }');
-        const snapshot = buildSnapshot([...library.documents, ...consumer.documents]);
-        const source = resolveRow(snapshot.rows, 'Consumer::vehicle');
-        const target = resolveRow(snapshot.rows, 'Library::range');
+        const snapshot = merged(library, consumer);
+        const source = elementNamed(snapshot, 'Consumer::vehicle');
+        const target = elementNamed(snapshot, 'Library::range');
         assert.ok(source && target);
         const plans = planOperation(snapshot, { kind: 'relationship', type: 'satisfy',
             sourceId: source.id, targetId: target.id });
         assert.strictEqual(plans[0].uri, source.uri);
         assert.ok(plans[0].edits.some(edit => edit.text.includes('satisfy Library::range by Consumer::vehicle;')));
-        const ambiguous = buildSnapshot([...library.documents, ...library.documents]);
-        assert.strictEqual(resolveRow(ambiguous.rows, 'Library::range'), undefined);
-        const packageRow = resolveRow(snapshot.rows, 'Consumer');
+        // The same requirement declared again in another file: its qualified name names two declarations.
+        const again = await snapshotFor('package Library { requirement range; }', true);
+        const ambiguous = merged(library, again, consumer);
+        const duplicate = elementNamed(ambiguous, 'Library::range');
+        const vehicle = elementNamed(ambiguous, 'Consumer::vehicle');
+        assert.ok(duplicate && vehicle);
+        assert.throws(() => planOperation(ambiguous, { kind: 'relationship', type: 'satisfy',
+            sourceId: vehicle.id, targetId: duplicate.id }), /unique qualified names/);
+        const packageRow = elementNamed(snapshot, 'Consumer');
         assert.ok(packageRow);
         assert.throws(() => planOperation(snapshot, { kind: 'requirements',
             uri: packageRow.uri, parentId: packageRow.id, items: [{ name: 'newRange', identifier: '',

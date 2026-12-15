@@ -182,7 +182,9 @@ export interface ModelLink {
     readonly targetId: string;
     /** The element that is the relationship (a connection usage), else the one declaring it. */
     readonly evidenceId?: string;
-    /** Where it is declared: the server's location, else its evidence element's, else its source's. */
+    /** The relationship's own `symbolId`, shared by the links of a dependency with several clients or suppliers. */
+    readonly relationshipId?: string;
+    /** Where the language server says it is declared, when it says so (satisfy, verify, dependency). */
     readonly uri?: string;
     readonly range?: RangeDTO;
 }
@@ -309,6 +311,11 @@ export class ModelIndex {
     /** Something is declared in the document: it is part of this model. */
     declaresIn(uri: string): boolean {
         return this.declarations.some(declaration => declaration.uri === uri);
+    }
+
+    /** Where an element is declared: once, or for a namespace split over files (or open twice) more than once. */
+    declarationsOf(id: string): readonly { readonly uri: string; readonly range: RangeDTO }[] {
+        return this.declarations.filter(declaration => declaration.id === id);
     }
 
     /** The element is declared in the document, possibly besides others (a namespace split over files). */
@@ -662,8 +669,8 @@ export class ModelIndex {
             this.linkList.push({
                 kind, sourceId: source.id, targetId: target.id,
                 ...(evidence ? { evidenceId: evidence.id } : {}),
-                ...(located ? { uri, range: relationship.range }
-                    : (evidence ?? source).uri ? { uri: (evidence ?? source).uri, range: (evidence ?? source).range } : {}),
+                ...(relationship.symbolId ? { relationshipId: relationship.symbolId } : {}),
+                ...(located ? { uri, range: relationship.range } : {}),
             });
         };
         for (const { ownerId, uri, relationships } of this.ownedRelationships) {

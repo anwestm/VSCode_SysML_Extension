@@ -5,7 +5,6 @@ import {
     buildSnapshot, planOperation, previewChanges, type ModelSnapshot, type PlannedDocument,
     type WorkbenchOperation,
 } from '../modelEditing/workbenchModel';
-import { LspModelProvider } from '../providers/lspModelProvider';
 import type { ModelSource } from './modelSource';
 import {
     checkCancelled, checkFileBudgets, checkLimit, internalSafetyLimits,
@@ -36,7 +35,6 @@ export class ModelWorkbenchPanel {
 
     private constructor(
         private readonly panel: vscode.WebviewPanel,
-        private readonly provider: LspModelProvider,
         private readonly source: ModelSource,
         extensionUri: vscode.Uri,
         private packageName?: string,
@@ -62,7 +60,7 @@ export class ModelWorkbenchPanel {
 
     /** Open the workbench on the model, scoped to a file, folder or package if given. */
     static async createOrShow(
-        extensionUri: vscode.Uri, provider: LspModelProvider, source: ModelSource,
+        extensionUri: vscode.Uri, source: ModelSource,
         uri?: vscode.Uri, packageName?: string,
     ): Promise<void> {
         try {
@@ -74,7 +72,7 @@ export class ModelWorkbenchPanel {
                         enableScripts: true, retainContextWhenHidden: true,
                         localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'media')],
                     });
-                this.currentPanel = new ModelWorkbenchPanel(panel, provider, source, extensionUri, packageName);
+                this.currentPanel = new ModelWorkbenchPanel(panel, source, extensionUri, packageName);
             }
             this.currentPanel.packageName = packageName;
             this.currentPanel.scopeUri = isFile ? target.toString() : undefined;
@@ -113,24 +111,24 @@ export class ModelWorkbenchPanel {
             for (const uri of await this.source.files(token)) this.uris.set(uri.toString(), uri);
             if (!this.uris.size) throw new Error('No SysML or KerML files in the workspace.');
             await checkFileBudgets([...this.uris.values()], token);
+            // The model the diagrams use, and each file's text at the version it was built from.
+            const index = await this.source.index();
             const documents = [];
             for (const uri of this.uris.values()) {
                 checkCancelled(token);
                 if (generation !== this.generation || this.disposed) return;
                 progress.report({ message: vscode.workspace.asRelativePath(uri) });
                 const document = await vscode.workspace.openTextDocument(uri);
-                const version = document.version;
-                const text = document.getText();
-                const model = await this.provider.getModel(uri.toString(), ['elements', 'relationships'], token);
-                checkCancelled(token);
-                if (document.version !== version || model.version !== version) {
+                const modelVersion = index.versionOf(uri.toString());
+                if (modelVersion !== undefined && document.version !== modelVersion) {
                     throw new Error('The model is catching up with source edits. Refresh to retry.');
                 }
-                documents.push({ uri: uri.toString(), label: vscode.workspace.asRelativePath(uri), version, text, model });
+                documents.push({ uri: uri.toString(), label: vscode.workspace.asRelativePath(uri),
+                    version: document.version, text: document.getText() });
                 progress.report({ increment: 100 / this.uris.size });
             }
             if (generation !== this.generation || this.disposed) return;
-            this.snapshot = buildSnapshot(documents);
+            this.snapshot = buildSnapshot(index, documents);
             this.revision++;
             this.pending = undefined;
             await this.post({ command: 'snapshot', revision: this.revision,

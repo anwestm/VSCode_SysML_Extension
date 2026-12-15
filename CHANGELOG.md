@@ -12,6 +12,13 @@
 - `ModelIndex` gives the relationships between its elements as the language server resolves them (`links`, with
   where each is declared), each element's `qualifiedName` and `documentation`, and the version of each document it
   was built from (`versionOf`).
+- The Model Workbench works on the same model (`ModelIndex`): its rows are the model's named elements, with their ids,
+  qualified names and kinds, and its satisfy, verify and dependency rows are `ModelIndex.links`. It keeps reading each
+  file's text, which editing needs. A package split over files is one row that every file's scope lists, and a
+  requirement is added to its declaration in the chosen file. `ModelRow` and `resolveRow` are gone: a name is looked
+  up only where it is typed or pasted (`elementNamed`), and a relationship to an element declared twice under the same
+  qualified name is refused, as before. A relationship whose end the language server does not resolve is no longer
+  listed; it remains in the source.
 - Language server 0.50.0-anwestm.9.
 
 ### Fixed

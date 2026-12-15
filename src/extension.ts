@@ -452,7 +452,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                     && target.element?.type === 'package' ? target.element.name : undefined;
                 const source = modelSource();
                 if (!source) return;
-                await ModelWorkbenchPanel.createOrShow(context.extensionUri, lspModelProvider, source, uri, packageName);
+                await ModelWorkbenchPanel.createOrShow(context.extensionUri, source, uri, packageName);
             }),
         new vscode.Disposable(() => ModelWorkbenchPanel.currentPanel?.dispose()),
     );
