@@ -349,16 +349,27 @@ export class ModelIndex {
      * Features of a definition or usage: the features it inherits, as the
      * language server reports them (`inheritedMembers`: from its general
      * types, without redefined ones, KerML 8.3.3.1.10), then its owned ones.
-     * An inherited feature that is not in this model is left out.
+     * An inherited feature that is not in this model is left out, and so is
+     * one with the name of an owned feature or of an inherited one before it:
+     * a model that declares `part optics { … }` again without `:>>` has two
+     * features of that name (KerML `validateNamespaceDistinguishability`),
+     * which a diagram, naming its nodes and pins by feature name, shows once.
      */
     features(id: string): readonly FeatureEntry[] {
         const cached = this.featureCache.get(id);
         if (cached) return cached;
+        const own = this.children(id).filter(child => this.isFeature(child)).map(element => ({ element, inherited: false }));
+        const names = new Set(own.map(({ element }) => element.name).filter(Boolean));
         const inherited = (this.inheritedSymbols.get(id) ?? [])
             .map(symbolId => this.bySymbolId(symbolId))
             .filter((element): element is ModelElement => !!element && this.isFeature(element))
+            .filter(element => {
+                if (!element.name) return true;
+                if (names.has(element.name)) return false;
+                names.add(element.name);
+                return true;
+            })
             .map(element => ({ element, inherited: true }));
-        const own = this.children(id).filter(child => this.isFeature(child)).map(element => ({ element, inherited: false }));
         const result = [...inherited, ...own];
         this.featureCache.set(id, result);
         return result;
