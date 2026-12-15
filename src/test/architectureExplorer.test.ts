@@ -176,7 +176,7 @@ suite('Shared resource controls', () => {
     });
 
     test('folder workspaces load on startup without an active editor or saved workspace file', () => {
-        const source = fs.readFileSync(path.join(__dirname, '../../src/extension.ts'), 'utf8');
+        const source = fs.readFileSync(path.join(__dirname, '../../src/activation/workspace.ts'), 'utf8');
         const start = source.indexOf('    if (vscode.workspace.workspaceFolders?.length) {');
         const end = source.indexOf('\n\n    context.subscriptions.push(', start);
         assert.ok(start >= 0 && end > start);
@@ -204,7 +204,7 @@ suite('Shared resource controls', () => {
     });
 
     test('duplicate filesystem events share one log and notification; non-edits do not parse', () => {
-        const source = fs.readFileSync(path.join(__dirname, '../../src/extension.ts'), 'utf8');
+        const source = fs.readFileSync(path.join(__dirname, '../../src/activation/workspace.ts'), 'utf8');
         const start = source.indexOf('    const pendingFileNotifications =');
         const end = source.indexOf('\n    context.subscriptions.push(\n        vscode.workspace.onDidOpenTextDocument', start);
         assert.ok(start >= 0 && end > start);
@@ -260,9 +260,9 @@ suite('Shared resource controls', () => {
     });
 
     test('startup, editor change, and document close share one workspace scan and load', async () => {
-        const source = fs.readFileSync(path.resolve(__dirname, '../../src/extension.ts'), 'utf8');
+        const source = fs.readFileSync(path.resolve(__dirname, '../../src/activation/workspace.ts'), 'utf8');
         const start = source.indexOf('    let workspaceLoading:');
-        const end = source.indexOf('    const activeEditor =', start);
+        const end = source.indexOf('    return { load: loadWorkspaceSysMLFiles', start);
         assert.ok(start >= 0 && end > start);
         let resolveFiles!: (files: vscode.Uri[]) => void;
         let scans = 0;
@@ -337,7 +337,7 @@ suite('Shared resource controls', () => {
     });
 
     test('disk change, create and delete evict cached unopened models', async () => {
-        const source = fs.readFileSync(path.resolve(__dirname, '../../src/extension.ts'), 'utf8');
+        const source = fs.readFileSync(path.resolve(__dirname, '../../src/activation/workspace.ts'), 'utf8');
         const start = source.indexOf('    const fileSystemWatcher =');
         const end = source.indexOf('\n}', start);
         const handlers = new Map<string, (uri: vscode.Uri) => void>();
@@ -377,8 +377,8 @@ suite('Shared resource controls', () => {
         const end = source.indexOf('\n}', start) + 2;
         const invalidations: string[] = [];
         const notifications: (string | undefined)[] = [];
-        const scope = { lspModelProvider: { invalidateCache: (uri: string) => invalidations.push(uri) },
-            parseOrchestrator: { notifyServerParseDone: (uri?: string) => notifications.push(uri) },
+        const scope = { sysml: { lspModelProvider: { invalidateCache: (uri: string) => invalidations.push(uri) },
+            parseOrchestrator: { notifyServerParseDone: (uri?: string) => notifications.push(uri) } },
             notify: undefined as ((uri?: string) => void) | undefined };
         vm.runInNewContext(ts.transpile(`${source.slice(start, end).replace('export ', '')}
             globalThis.notify = notifyServerParseDone;`, { target: ts.ScriptTarget.ES2022 }), scope);
@@ -390,7 +390,7 @@ suite('Shared resource controls', () => {
     });
 
     test('plain folders retain the workspace model when focus moves away or the last editor closes', () => {
-        const source = fs.readFileSync(path.resolve(__dirname, '../../src/extension.ts'), 'utf8');
+        const source = fs.readFileSync(path.resolve(__dirname, '../../src/activation/workspace.ts'), 'utf8');
         const start = source.indexOf('    context.subscriptions.push(\n        vscode.window.onDidChangeActiveTextEditor');
         const end = source.indexOf('    // ── Consolidated file-change notification', start);
         let editorHandler!: (editor: unknown) => void;
