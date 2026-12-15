@@ -363,7 +363,10 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
                 // Only declared ports size a node: ELK would grow it for the implicit
                 // ports of edges drawn to the node itself.
                 'elk.nodeSize.constraints': node.ports.length ? 'MINIMUM_SIZE PORTS' : 'MINIMUM_SIZE',
-                'elk.nodeSize.minimum': `(${minWidth},${minHeight})`,
+                // ELK applies the minimum of a node with children with width and height
+                // swapped when the layout runs downwards (a leaf is unaffected): a box
+                // narrower than its name, and as tall as the name is wide.
+                'elk.nodeSize.minimum': compound && direction === 'DOWN' ? `(${minHeight},${minWidth})` : `(${minWidth},${minHeight})`,
                 // Nodes of one layer line up at the side facing the previous layer.
                 'elk.alignment': direction === 'DOWN' ? 'TOP' : 'LEFT',
                 ...(node.ports.length ? {

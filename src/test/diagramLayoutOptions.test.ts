@@ -8,6 +8,12 @@ import { parseLayoutFile, serializeLayoutFile, withDirection, withoutPlacements,
 import { layoutDirectionOf, spacedMetrics } from '../diagram/core/layoutOptions';
 import { DEFAULT_METRICS } from '../diagram/layout/metrics';
 import { renderFixture } from './helpers/notationFixtures';
+import { FixedWidthMeasurer, line } from '../diagram/notation/text';
+import type { DiagramGraph, GraphNode } from '../diagram/core/graph';
+import { renderDiagram } from '../diagram/pipeline';
+import { blockWidth, measureLines } from '../diagram/layout/measure';
+
+const elk = new (require('elkjs/lib/elk.bundled.js'))();
 
 const aspect = (r: { scene: { width: number; height: number } }): number => r.scene.height / r.scene.width;
 
@@ -24,6 +30,26 @@ suite('Diagram layout options: direction and spacing', () => {
         const auto = await renderFixture('t11-proxy-connection');
         const down = await renderFixture('t11-proxy-connection', { direction: 'down' });
         assert.ok(aspect(down) > aspect(auto));
+    });
+
+    test('a node with parts inside is as wide as its name, laid out in either direction', async () => {
+        // ELK applies the minimum size of a node with children with width and height swapped when laid out downwards.
+        const measurer = new FixedWidthMeasurer(12);
+        const base = (await renderFixture('t09-part-graphical-compartment')).graph;
+        const longName = line('name', 'AVeryLongDefinitionNameThatIsWiderThanItsParts :> AnotherLongGeneralName');
+        const named = (nodes: readonly GraphNode[]): GraphNode[] => nodes.map(node => ({
+            ...node, header: node.children.length ? [longName] : node.header, ports: [], children: named(node.children),
+        }));
+        for (const direction of ['down', 'right'] as const) {
+            const graph: DiagramGraph = { ...base, nodes: named(base.nodes), edges: [], layoutHints: { direction } };
+            const { scene } = await renderDiagram(graph, { elk, measurer, metrics: DEFAULT_METRICS });
+            const containers = scene.nodes.filter(node => scene.nodes.some(other => other.parentId === node.id));
+            assert.ok(containers.length > 0);
+            const name = Math.ceil(blockWidth(measureLines(measurer, [longName])));
+            for (const node of containers) {
+                assert.ok(node.box.width >= name, `${direction}: ${node.id} is ${node.box.width} wide for a name ${name} wide`);
+            }
+        }
     });
 
     test('a general view can be laid out left to right', async () => {
