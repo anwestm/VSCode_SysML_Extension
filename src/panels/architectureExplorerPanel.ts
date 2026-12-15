@@ -1,12 +1,13 @@
 import * as vscode from 'vscode';
-import { analysisDiagram, modelElementOf } from '../architecture/analysisDiagram';
+import { analysisDiagram } from '../architecture/analysisDiagram';
 import {
-    answerArchitectureQuestion, buildArchitectureGraph,
-    type ArchitectureGraph, type ArchitectureNode, type ArchitectureQuestion
+    answerArchitectureQuestion, buildArchitectureGraph, nameOf,
+    type ArchitectureGraph, type ArchitectureQuestion
 } from '../architecture/architectureGraph';
+import type { ModelElement, ModelIndex } from '../diagram/model/modelIndex';
 import { isModelDocument } from '../modelLanguage';
-import { LspModelProvider, toVscodeRange } from '../providers/lspModelProvider';
-import { checkCancelled, checkLimit, sourceLoadingBudgetBytes, textBytes, withModelProgress } from '../resourceLimits';
+import { toVscodeRange } from '../providers/lspModelProvider';
+import { checkCancelled, withModelProgress } from '../resourceLimits';
 import { telemetry } from '../telemetry';
 import { operations } from '../telemetry/telemetryService';
 import type { ModelSource } from './modelSource';
@@ -18,6 +19,8 @@ export interface ImpactAnalysisOptions {
     /** The element to analyze: the innermost declaration at this place. */
     readonly uri?: vscode.Uri;
     readonly position?: vscode.Position;
+    /** The element to analyze, by its id in the model (a diagram node), instead of a place. */
+    readonly elementId?: string;
     /** Analyze it at once ("Analyze Impact…"), with this question. */
     readonly run?: ArchitectureQuestion;
 }
@@ -34,6 +37,8 @@ export class ArchitectureExplorerPanel {
     private readonly disposables: vscode.Disposable[] = [];
     private readonly uris = new Map<string, vscode.Uri>();
     private graph: ArchitectureGraph | undefined;
+    /** The model `graph` was built from: the diagrams' (`ModelSource.index`). */
+    private index: ModelIndex | undefined;
     private revision = 0;
     private generation = 0;
     private disposed = false;
@@ -42,13 +47,12 @@ export class ArchitectureExplorerPanel {
     private followTimer: ReturnType<typeof setTimeout> | undefined;
     private refreshing: Promise<void> | undefined;
     private refreshAgain = false;
-    private selection?: { uri: string; position?: vscode.Position; run?: ArchitectureQuestion };
+    private selection?: { uri?: string; position?: vscode.Position; elementId?: string; run?: ArchitectureQuestion };
     /** Whether the subject follows the editor's cursor (not pinned). */
     private following = true;
 
     private constructor(
         private readonly panel: vscode.WebviewPanel,
-        private readonly provider: LspModelProvider,
         private readonly source: ModelSource,
         extensionUri: vscode.Uri,
     ) {
@@ -59,6 +63,7 @@ export class ArchitectureExplorerPanel {
         vscode.workspace.onDidChangeTextDocument(event => {
             if (!this.uris.has(event.document.uri.toString()) || !event.contentChanges.length) return;
             this.graph = undefined;
+            this.index = undefined;
             this.revision++;
             this.generation++;
             this.loadCancellation?.cancel();
@@ -75,7 +80,7 @@ export class ArchitectureExplorerPanel {
 
     /** Open Impact Analysis on the element at a place (the editor's cursor by default). */
     static async createOrShow(
-        extensionUri: vscode.Uri, provider: LspModelProvider, source: ModelSource, options: ImpactAnalysisOptions = {},
+        extensionUri: vscode.Uri, source: ModelSource, options: ImpactAnalysisOptions = {},
     ): Promise<void> {
         try {
             const editor = vscode.window.activeTextEditor;
@@ -86,10 +91,12 @@ export class ArchitectureExplorerPanel {
                         enableScripts: true, retainContextWhenHidden: true,
                         localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'media')],
                     });
-                this.currentPanel = new ArchitectureExplorerPanel(panel, provider, source, extensionUri);
+                this.currentPanel = new ArchitectureExplorerPanel(panel, source, extensionUri);
             }
             const explorer = this.currentPanel;
-            if (target && /\.(sysml|kerml)$/i.test(target.path)) {
+            if (options.elementId) {
+                explorer.selection = { elementId: options.elementId, run: options.run };
+            } else if (target && /\.(sysml|kerml)$/i.test(target.path)) {
                 explorer.selection = { uri: target.toString(), run: options.run,
                     position: options.position ?? (editor?.document.uri.toString() === target.toString()
                         ? editor.selection.active : undefined) };
@@ -130,20 +137,20 @@ export class ArchitectureExplorerPanel {
         }, 200);
     }
 
-    /** The innermost analysis node declared at the pending selection. */
-    private nodeAtSelection(graph: ArchitectureGraph): ArchitectureNode | undefined {
+    /** The element of the pending selection: the one asked for, else the innermost declared at its place. */
+    private nodeAtSelection(index: ModelIndex): ModelElement | undefined {
         const selection = this.selection;
-        return graph.nodes.filter(node => node.uri === selection?.uri
-            && (!selection.position || toVscodeRange(node.range).contains(selection.position)))
-            .sort((left, right) => right.range.start.line - left.range.start.line
-                || right.range.start.character - left.range.start.character)[0];
+        if (selection?.elementId) return index.get(selection.elementId);
+        if (!selection?.uri) return undefined;
+        if (selection.position) return index.elementAt(selection.uri, selection.position);
+        return [...index.all()].find(element => index.isDeclaredIn(element.id, selection.uri as string));
     }
 
     /** Make the pending selection the subject in the webview (and analyze it, if asked to). */
     private async applySelection(): Promise<void> {
-        const graph = this.graph;
-        if (!graph || !this.selection) return;
-        const node = this.nodeAtSelection(graph);
+        const index = this.index;
+        if (!this.graph || !index || !this.selection) return;
+        const node = this.nodeAtSelection(index);
         const run = this.selection.run;
         this.selection = undefined;
         if (node) await this.post({ command: 'select', id: node.id, run, revision: this.revision });
@@ -167,6 +174,7 @@ export class ArchitectureExplorerPanel {
         const cancellation = new vscode.CancellationTokenSource();
         this.loadCancellation = cancellation;
         this.graph = undefined;
+        this.index = undefined;
         await this.post({ command: 'invalidated' });
         try {
             await withModelProgress('Loading Impact Analysis', async (progress, token) => {
@@ -174,32 +182,16 @@ export class ArchitectureExplorerPanel {
             if (!files.length) throw new Error('No SysML or KerML files in the workspace.');
             this.uris.clear();
             for (const file of files) this.uris.set(file.toString(), file);
-            const documents = [];
-            const budget = sourceLoadingBudgetBytes();
-            let totalBytes = 0;
-            for (const uri of this.uris.values()) {
-                checkCancelled(token);
-                if (generation !== this.generation || this.disposed) return;
-                progress.report({ message: vscode.workspace.asRelativePath(uri) });
-                const document = await vscode.workspace.openTextDocument(uri);
-                if (budget) {
-                    totalBytes += textBytes(document.getText());
-                    checkLimit(totalBytes, budget, 'maxTotalBytes');
-                }
-                const version = document.version;
-                const model = await this.provider.getModel(uri.toString(), ['elements', 'relationships'], token);
-                checkCancelled(token);
-                if (document.version !== version || model.version !== version) {
-                    throw new Error('The model is catching up with source edits. Refresh to retry.');
-                }
-                documents.push({ uri: uri.toString(), label: vscode.workspace.asRelativePath(uri),
-                    version, elements: model.elements ?? [], relationships: model.relationships ?? [] });
-                progress.report({ increment: 100 / this.uris.size });
-            }
+            progress.report({ message: `${files.length} files` });
+            const index = await this.source.index();
+            checkCancelled(token);
             if (generation !== this.generation || this.disposed) return;
-            const graph = buildArchitectureGraph(documents);
+            const documents = files.map(uri => ({ uri: uri.toString(), label: vscode.workspace.asRelativePath(uri),
+                version: index.versionOf(uri.toString()) }));
+            const graph = buildArchitectureGraph(index, documents);
             this.graph = graph;
-            const node = this.nodeAtSelection(graph);
+            this.index = index;
+            const node = this.nodeAtSelection(index);
             const run = this.selection?.run;
             this.revision++;
             await this.post({ command: 'snapshot', graph, revision: this.revision, selectedId: node?.id, run,
@@ -215,11 +207,13 @@ export class ArchitectureExplorerPanel {
         }
     }
 
-    /** Open the source of an analysis node, if its document has not changed since the model was loaded. */
-    private async showSource(uri: string, range: Parameters<typeof toVscodeRange>[0]): Promise<void> {
+    /** Open the source of an element or link, if its document has not changed since the model was loaded. */
+    private async showSource(uri: string | undefined, range: Parameters<typeof toVscodeRange>[0] | undefined): Promise<void> {
         const graph = this.graph as ArchitectureGraph;
+        if (!uri || !range) throw new Error('No source location is available for this element.');
         const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(uri));
-        if (document.version !== graph.documents.find(candidate => candidate.uri === uri)?.version) {
+        const loaded = graph.documents.find(candidate => candidate.uri === uri)?.version;
+        if (loaded !== undefined && document.version !== loaded) {
             throw new Error('Refresh before navigating changed source.');
         }
         await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.One, selection: toVscodeRange(range) });
@@ -283,16 +277,15 @@ export class ArchitectureExplorerPanel {
                 await this.showSource(node.uri, node.range);
             } else if (message.command === 'navigateEdge') {
                 const edge = graph.edges.find(candidate => candidate.id === message.id);
-                if (!edge?.uri || !edge.range) throw new Error('No source location is available for this link.');
+                if (!edge) throw new Error('Link no longer exists.');
                 await this.showSource(edge.uri, edge.range);
             } else if (message.command === 'openDiagram') {
-                const node = graph.nodes.find(candidate => candidate.id === message.id);
-                const element = node && modelElementOf(await this.source.index(), node);
-                if (!element) throw new Error('This element is not in the diagram model yet: save the file and retry.');
+                const element = graph.nodes.find(candidate => candidate.id === message.id);
+                if (!element) throw new Error('Element no longer exists.');
                 await vscode.commands.executeCommand('sysml.diagrams.showElement', element.id);
             } else if (message.command === 'pickSubject') {
                 const picked = await vscode.window.showQuickPick(graph.nodes.map(node => ({
-                    label: node.name, description: node.type, detail: node.qualifiedName, id: node.id,
+                    label: nameOf(node), description: node.kind, detail: node.qualifiedName, id: node.id,
                 })), { placeHolder: 'Element to analyze', matchOnDetail: true });
                 if (picked) await this.post({ command: 'select', id: picked.id, revision: this.revision });
             }
@@ -304,11 +297,11 @@ export class ArchitectureExplorerPanel {
         }
     }
 
-    /** The answer drawn as a diagram, from the model the diagrams use; none if that model is not available. */
+    /** The answer drawn as a diagram, from the model the graph was built from; none if that is not available. */
     private async diagramOf(graph: ArchitectureGraph, subjectId: string, answer: ReturnType<typeof answerArchitectureQuestion>): Promise<object> {
         try {
-            const index = await this.source.index();
-            return index ? analysisDiagram(index, graph, subjectId, answer) : {};
+            const index = this.index ?? await this.source.index();
+            return analysisDiagram(index, graph, subjectId, answer);
         } catch {
             return {};
         }

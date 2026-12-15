@@ -6,7 +6,8 @@
  * arrows for specialization, typing, subsetting and redefinition, connection
  * lines, flows and transitions, and dashed «keyword» arrows for satisfy,
  * verify and dependencies. Node and edge ids are the analysis graph's, so a
- * finding's trace can be marked in the drawing.
+ * finding's trace can be marked in the drawing. Both are the model index's,
+ * so an analysis node is the element itself.
  */
 
 import type { ModelElement, ModelIndex } from '../diagram/model/modelIndex';
@@ -15,32 +16,10 @@ import type { LabelContext } from '../diagram/notation/labels';
 import { line, seg } from '../diagram/notation/text';
 import { DEFAULT_NODE_OPTIONS, elementNode } from '../diagram/views/common';
 import type { DiagramGraph, GraphEdge, GraphNode } from '../diagram/core/graph';
-import type { ArchitectureAnswer, ArchitectureEdge, ArchitectureGraph, ArchitectureNode } from './architectureGraph';
+import { nameOf, type ArchitectureAnswer, type ArchitectureEdge, type ArchitectureGraph } from './architectureGraph';
 
 /** Nodes drawn at most; the rest of a large answer is listed, not drawn. */
 export const MAX_ANALYSIS_NODES = 60;
-
-/** The model element an analysis node is: the same declaration, else the same qualified name, else the one declared there. */
-export function modelElementOf(index: ModelIndex, node: ArchitectureNode): ModelElement | undefined {
-    const bySymbol = node.symbolId ? index.bySymbolId(node.symbolId) : undefined;
-    if (bySymbol && bySymbol.uri === node.uri) return bySymbol;
-    const byName = index.get(node.qualifiedName);
-    if (byName && byName.uri === node.uri) return byName;
-    const at = index.elementAt(node.uri, node.range.start);
-    return at?.range && sameStart(at.range.start, node.range.start) ? at : undefined;
-}
-
-/** The analysis node of a model element (from a diagram, the tree or the Properties view). */
-export function analysisNodeOf(graph: ArchitectureGraph, element: ModelElement): ArchitectureNode | undefined {
-    const inFile = graph.nodes.filter(node => node.uri === element.uri);
-    return inFile.find(node => !!element.symbolId && node.symbolId === element.symbolId)
-        ?? inFile.find(node => node.qualifiedName === element.id)
-        ?? inFile.find(node => !!element.range && sameStart(node.range.start, element.range.start));
-}
-
-function sameStart(a: { line: number; character: number }, b: { line: number; character: number }): boolean {
-    return a.line === b.line && a.character === b.character;
-}
 
 const EDGE_PRODUCTIONS: Readonly<Record<string, Production>> = {
     containment: 'composite-feature-membership',
@@ -83,7 +62,7 @@ export function analysisDiagram(
     const unique = [...new Set(wanted)].filter(id => byId.has(id));
     const drawn = unique.slice(0, MAX_ANALYSIS_NODES);
     const visible = new Set(drawn);
-    const elements = new Map(drawn.map(id => [id, modelElementOf(index, byId.get(id) as ArchitectureNode)]));
+    const elements = new Map(drawn.map(id => [id, index.get(id)]));
     const shown = new Set([...elements.values()].filter((e): e is ModelElement => !!e).map(e => e.id));
     // Names relative to the subject's package, as in a view declared there.
     let namespace = elements.get(subjectId);
@@ -91,7 +70,7 @@ export function analysisDiagram(
     const context: LabelContext = { index, shown, viewNamespaceId: namespace?.id };
 
     const nodes: GraphNode[] = drawn.map(id => {
-        const node = byId.get(id) as ArchitectureNode;
+        const node = byId.get(id) as ModelElement;
         const element = elements.get(id);
         const classes = id === subjectId ? ['sysml-analysis-subject'] : [];
         if (element) {
@@ -99,9 +78,9 @@ export function analysisDiagram(
             return { ...base, compartments: [], children: [], ports: [], classes: [...base.classes, ...classes] };
         }
         return {
-            id, production: /\bdef\b/.test(node.type) ? 'extended-def' : 'extended-usage',
-            header: [line('keyword', seg(`«${node.type}»`, 'kw')), line('name', seg(node.name, 'name'))],
-            compartments: [], children: [], ports: [], classes: [`sysml-kind-${node.type.replace(/\W+/g, '-')}`, ...classes],
+            id, production: /\bdef\b/.test(node.kind) ? 'extended-def' : 'extended-usage',
+            header: [line('keyword', seg(`«${node.kind}»`, 'kw')), line('name', seg(nameOf(node), 'name'))],
+            compartments: [], children: [], ports: [], classes: [`sysml-kind-${node.kind.replace(/\W+/g, '-')}`, ...classes],
         };
     });
 
@@ -123,7 +102,8 @@ export function analysisDiagram(
             edges.push({ ...base, id, source: edge.source, target: edge.target, layoutReversed: production === 'subclassification' || production === 'definition' || production === 'subsetting' || production === 'redefinition' });
         }
     }
-    const title = answer?.title ?? (byId.get(subjectId)?.name ?? '');
+    const subject = byId.get(subjectId);
+    const title = answer?.title ?? (subject ? nameOf(subject) : '');
     return {
         graph: {
             frame: { viewId: 'analysis', production: 'framed-view', tab: [line('frame-tab', seg(title, 'name'))], infoTopRight: [], infoBottomRight: [] },

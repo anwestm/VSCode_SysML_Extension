@@ -410,7 +410,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                 const source = modelSource();
                 if (!source) return;
                 const uri = target instanceof vscode.Uri ? target : target?.elementUri;
-                await ArchitectureExplorerPanel.createOrShow(context.extensionUri, lspModelProvider, source, {
+                await ArchitectureExplorerPanel.createOrShow(context.extensionUri, source, {
                     uri, position: position ?? (target && !(target instanceof vscode.Uri) ? target.element?.range.start : undefined),
                 });
             }),
@@ -421,19 +421,16 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                 if (!source) return;
                 let uri: vscode.Uri | undefined;
                 let position: vscode.Position | undefined;
+                let elementId: string | undefined;
                 if (target instanceof vscode.Uri) {
                     uri = target;
                 } else if (target && 'elementUri' in target) {
                     uri = target.elementUri;
                     position = target.element?.range.start;
                 } else if (target && 'elementId' in target && target.elementId) {
-                    const element = (await source.index()).get(target.elementId);
-                    if (element?.uri && element.range) {
-                        uri = vscode.Uri.parse(element.uri);
-                        position = new vscode.Position(element.range.start.line, element.range.start.character);
-                    }
+                    elementId = target.elementId;
                 }
-                if (!uri) {
+                if (!uri && !elementId) {
                     const editor = activeModelEditor();
                     if (!editor) {
                         void vscode.window.showInformationMessage('Place the cursor on a SysML element to analyze its impact.');
@@ -442,8 +439,8 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                     uri = editor.document.uri;
                     position = editor.selection.active;
                 }
-                await ArchitectureExplorerPanel.createOrShow(context.extensionUri, lspModelProvider, source,
-                    { uri, position, run: 'removal' });
+                await ArchitectureExplorerPanel.createOrShow(context.extensionUri, source,
+                    { uri, position, elementId, run: 'removal' });
             }),
         new vscode.Disposable(() => ArchitectureExplorerPanel.currentPanel?.dispose()),
         vscode.commands.registerCommand('sysml.cancelOperations', cancelModelOperations),

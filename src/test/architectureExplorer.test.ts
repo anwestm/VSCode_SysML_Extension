@@ -6,17 +6,17 @@ import * as vm from 'vm';
 import * as vscode from 'vscode';
 import type { BaseLanguageClient } from 'vscode-languageclient';
 import {
-  answerArchitectureQuestion, buildArchitectureGraph, type ArchitectureDocument,
+  answerArchitectureQuestion, buildArchitectureGraph,
   type ArchitectureGraph
 } from '../architecture/architectureGraph';
-import { analysisDiagram, analysisNodeOf, modelElementOf } from '../architecture/analysisDiagram';
+import { analysisDiagram } from '../architecture/analysisDiagram';
 import { ModelIndex } from '../diagram/model/modelIndex';
 import { DiagramCache } from '../markdown/diagramCache';
 import { isModelDocument } from '../modelLanguage';
 import { parsePaste } from '../modelEditing/modelEdits';
 import { ArchitectureExplorerPanel } from '../panels/architectureExplorerPanel';
 import { LspModelProvider } from '../providers/lspModelProvider';
-import type { SysMLElementDTO } from 'sysml-v2-lsp';
+import type { RelationshipDTO, SysMLElementDTO, SysMLModelResult } from 'sysml-v2-lsp';
 import { declared, rel } from './helpers/dtos';
 import { findWorkspaceModelFiles } from '../providers/workspaceFiles';
 import {
@@ -570,7 +570,7 @@ suite('Shared resource controls', () => {
                 (_, index) => `row${index}\tdoc`).join('\n')}`;
             assert.throws(() => parsePaste(tooManyRows, ['name', 'documentation']), /internal safety guard/);
             const dependents = Array.from({ length: 102 }, (_, index) => element(`dependent${index}`));
-            const graph = buildArchitectureGraph([{ ...fixture(),
+            const graph = graphOf([{ ...fixture(),
                 elements: [element('sensor'), ...dependents], relationships: dependents.map(node => rel({
                     type: 'dependency', source: node.name, target: 'sensor', sourceId: node.symbolId, targetId: 'sensor',
                 })) }]);
@@ -599,7 +599,24 @@ function element(name: string, type = 'part', children: SysMLElementDTO[] = []):
         range: { start: { line: 0, character: 0 }, end: { line: 1, character: 0 } } };
 }
 
-function fixture(): ArchitectureDocument {
+/** One document's `sysml/model` answer, as the language server gives it. */
+interface TestDocument {
+    uri: string; label: string; version: number;
+    elements: SysMLElementDTO[]; relationships: RelationshipDTO[];
+}
+
+/** The model the diagrams build from these documents. */
+function indexOf(documents: readonly TestDocument[]): ModelIndex {
+    return new ModelIndex(documents.map(({ version, elements, relationships }) =>
+        ({ version, elements, relationships }) as SysMLModelResult), documents.map(document => document.uri));
+}
+
+/** The Impact Analysis graph of these documents, from their model. */
+function graphOf(documents: readonly TestDocument[]): ArchitectureGraph {
+    return buildArchitectureGraph(indexOf(documents), documents.map(({ uri, label, version }) => ({ uri, label, version })));
+}
+
+function fixture(): TestDocument {
     return { uri: 'file:///model.sysml', label: 'model.sysml', version: 1,
         elements: [element('System', 'package', [element('sensor'), element('controller'),
             element('need', 'requirement'), element('sibling'), element('connector', 'connection')])],
@@ -621,12 +638,11 @@ function findNode(graph: ArchitectureGraph, name: string) {
 suite('Architecture Explorer evidence queries', () => {
     test('an answer is drawn as a diagram of the model elements it reaches, in their notation', () => {
         const document = fixture();
-        const graph = buildArchitectureGraph([document]);
-        const index = new ModelIndex({ version: 1, elements: [...document.elements], relationships: [...document.relationships] }, [document.uri]);
+        const index = indexOf([document]);
+        const graph = buildArchitectureGraph(index);
         const sensor = findNode(graph, 'sensor');
-        const element = modelElementOf(index, sensor);
-        assert.equal(element?.id, 'System::sensor', 'an analysis node is the model element the diagrams draw');
-        assert.equal(element && analysisNodeOf(graph, element)?.id, sensor.id, 'and back, for a click in a diagram');
+        assert.equal(sensor.id, 'System::sensor', 'an analysis node is the model element the diagrams draw');
+        assert.equal(index.get(sensor.id), sensor, 'the same element, with the same id');
         const answer = answerArchitectureQuestion(graph, 'removal', sensor.id);
         const { graph: drawing, omitted } = analysisDiagram(index, graph, sensor.id, answer);
         assert.equal(omitted, 0);
@@ -645,7 +661,7 @@ suite('Architecture Explorer evidence queries', () => {
 
 
     test('impact follows dependents and satisfaction, not package siblings', () => {
-        const graph = buildArchitectureGraph([fixture()]);
+        const graph = graphOf([fixture()]);
         const sensor = findNode(graph, 'sensor');
         const answer = answerArchitectureQuestion(graph, 'removal', sensor.id);
         assert.deepStrictEqual(answer.findings.map(finding => graph.nodes.find(node => node.id === finding.nodeId)?.name),
@@ -654,7 +670,7 @@ suite('Architecture Explorer evidence queries', () => {
     });
 
     test('requirements return evidence paths from the selected sensor', () => {
-        const graph = buildArchitectureGraph([fixture()]);
+        const graph = graphOf([fixture()]);
         const sensor = findNode(graph, 'sensor');
         const answer = answerArchitectureQuestion(graph, 'requirements', sensor.id);
         assert.equal(answer.findings.length, 1);
@@ -663,12 +679,12 @@ suite('Architecture Explorer evidence queries', () => {
     });
 
     test('removing a requirement reaches its satisfier; specialization uses the LSP kind', () => {
-        const graph = buildArchitectureGraph([fixture()]);
+        const graph = graphOf([fixture()]);
         const requirement = findNode(graph, 'need');
         assert.ok(answerArchitectureQuestion(graph, 'removal', requirement.id).findings
             .some(finding => graph.nodes.find(node => node.id === finding.nodeId)?.name === 'controller'));
         const document = fixture();
-        const inheritance = buildArchitectureGraph([{ ...document,
+        const inheritance = graphOf([{ ...document,
             relationships: [rel({ type: 'specializes', source: 'System::controller', target: 'System::sensor', sourceId: 'controller', targetId: 'sensor' }),
                 rel({ type: 'satisfy', source: 'System::controller', target: 'System::need', sourceId: 'controller', targetId: 'need' })] }]);
         const sensor = findNode(inheritance, 'sensor');
@@ -676,14 +692,14 @@ suite('Architecture Explorer evidence queries', () => {
     });
 
     test('shortest trace can follow satisfaction backwards but never invents containment links', () => {
-        const graph = buildArchitectureGraph([fixture()]);
+        const graph = graphOf([fixture()]);
         const find = (name: string) => findNode(graph, name).id;
         assert.equal(answerArchitectureQuestion(graph, 'trace', find('need'), find('sensor')).findings[0].edgeIds.length, 2);
         assert.equal(answerArchitectureQuestion(graph, 'trace', find('need'), find('sibling')).findings.length, 0);
     });
 
     test('connector answers show modeled endpoints and distinguish connectivity from rationale', () => {
-        const graph = buildArchitectureGraph([fixture()]);
+        const graph = graphOf([fixture()]);
         const connector = findNode(graph, 'connector');
         const answer = answerArchitectureQuestion(graph, 'connector', connector.id);
         assert.equal(answer.findings.filter(finding => finding.text.includes('--connection-->')).length, 1);
@@ -695,7 +711,7 @@ suite('Architecture Explorer evidence queries', () => {
         const document = fixture();
         document.elements[0].children[0].children = [element('output', 'port')];
         document.elements[0].children[1].children = [element('input', 'port')];
-        const graph = buildArchitectureGraph([{ ...document, relationships: [
+        const graph = graphOf([{ ...document, relationships: [
             rel({ type: 'connection', source: 'sensor.output', target: 'controller.input', symbolId: 'connector',
                 sourceChain: ['sensor', 'output'], targetChain: ['controller', 'input'] }),
             rel({ type: 'satisfy', source: 'System::controller::input', target: 'System::need', sourceId: 'input', targetId: 'need' }),
@@ -712,7 +728,7 @@ suite('Architecture Explorer evidence queries', () => {
         const anonymous = element('', 'constraint');
         anonymous.symbolId = 'anonymous-constraint';
         anonymous.displayName = ': Constraint';
-        const graph = buildArchitectureGraph([{ ...document,
+        const graph = graphOf([{ ...document,
             elements: [...document.elements, element('Other', 'package', [element('sensor')]), anonymous],
             relationships: [...document.relationships, rel({ type: 'dependency', source: 'sensor', target: 'sibling' })] }]);
         assert.ok(graph.unresolved > 0);
@@ -721,27 +737,28 @@ suite('Architecture Explorer evidence queries', () => {
 
     test('resolved target identity overrides an ambiguous effective name without guessing stale IDs', () => {
         const source = { ...element('consumer'), symbolId: 'consumer' };
-        const first = { ...element('Shared', 'class'), symbolId: 'first' };
-        const second = { ...element('Shared', 'class'), symbolId: 'second' };
+        const first = element('P1', 'package', [{ ...element('Shared', 'class'), symbolId: 'first' }]);
+        const second = element('P2', 'package', [{ ...element('Shared', 'class'), symbolId: 'second' }]);
         const relationship = rel({
             type: 'specializes', source: 'consumer', sourceId: 'consumer',
             target: 'Shared', targetId: 'second',
         });
         const document = { ...fixture(), elements: [source, first, second] };
-        const graph = buildArchitectureGraph([{ ...document, relationships: [relationship] }]);
+        const graph = graphOf([{ ...document, relationships: [relationship] }]);
         assert.equal(graph.unresolved, 0);
-        assert.equal(graph.edges.length, 1);
-        assert.equal(graph.edges[0].target, graph.nodes.find(n => n.symbolId === 'second')?.id);
-        const stale = buildArchitectureGraph([{ ...document,
+        const links = graph.edges.filter(edge => edge.kind !== 'containment');
+        assert.equal(links.length, 1);
+        assert.equal(links[0].target, graph.nodes.find(n => n.symbolId === 'second')?.id);
+        const stale = graphOf([{ ...document,
             relationships: [{ ...relationship, targetId: 'missing' }] }]);
-        assert.equal(stale.edges.length, 0);
+        assert.equal(stale.edges.filter(edge => edge.kind !== 'containment').length, 0);
         assert.equal(stale.unresolved, 1);
     });
 
     test('a relationship the server locates is drawn from where it is declared', () => {
         const document = fixture();
         const at = { start: { line: 4, character: 4 }, end: { line: 4, character: 52 } };
-        const graph = buildArchitectureGraph([{ ...document, relationships: document.relationships.map(relationship =>
+        const graph = graphOf([{ ...document, relationships: document.relationships.map(relationship =>
             relationship.type === 'dependency' ? { ...relationship, range: at } : relationship) }]);
         const link = graph.edges.find(edge => edge.kind === 'dependency');
         assert.ok(link);
@@ -752,7 +769,7 @@ suite('Architecture Explorer evidence queries', () => {
 
     test('cross-file queries preserve identity and resolve qualified references', () => {
         const document = fixture();
-        const graph = buildArchitectureGraph([{ ...document, relationships: [
+        const graph = graphOf([{ ...document, relationships: [
             rel({ type: 'dependency', source: 'System::controller', target: 'Other::sensor', sourceId: 'controller', targetId: 'other-sensor' }),
             rel({ type: 'satisfy', source: 'System::controller', target: 'System::need', sourceId: 'controller', targetId: 'need' }),
         ] }, { ...document, uri: 'file:///other.sysml',
@@ -766,6 +783,32 @@ suite('Architecture Explorer evidence queries', () => {
         assert.equal(answer.findings[0].edgeIds.length, 2);
         assert.ok(!answer.findings[0].nodeIds.includes(sensors[0].id));
         assert.ok(graph.documents.every(source => !('text' in source)));
+    });
+});
+
+suite('Impact Analysis on the diagrams\' model (a package split over files)', () => {
+    // `package P` in two files is one package with one symbolId, which the language server reports with both declarations.
+    const range = (line: number) => ({ start: { line, character: 0 }, end: { line, character: 20 } });
+    const pkg = (children: SysMLElementDTO[], line: number): SysMLElementDTO => ({ ...element('P', 'package', children), symbolId: 'P',
+        range: range(line), declarations: [{ uri: 'file:///a.sysml', range: range(0) }, { uri: 'file:///b.sysml', range: range(0) }] });
+    const a: TestDocument = { uri: 'file:///a.sysml', label: 'a.sysml', version: 1, relationships: [],
+        elements: [pkg([element('Engine', 'part def')], 0)] };
+    const b: TestDocument = { uri: 'file:///b.sysml', label: 'b.sysml', version: 1,
+        elements: [pkg([element('Car', 'part def')], 0), element('Q', 'package', [element('user')])],
+        relationships: [rel({ type: 'dependency', source: 'Q::user', target: 'P', sourceId: 'user', targetId: 'P' })] };
+
+    test('is one node, and a dependency on it resolves', () => {
+        const graph = graphOf([a, b]);
+        assert.deepStrictEqual(graph.nodes.filter(node => node.name === 'P').map(node => node.id), ['P']);
+        assert.equal(graph.unresolved, 0);
+        const dependency = graph.edges.find(edge => edge.kind === 'dependency');
+        assert.deepStrictEqual(dependency && [dependency.source, dependency.target], ['Q::user', 'P']);
+    });
+
+    test('removing it reaches what both files declare in it, and what depends on it', () => {
+        const graph = graphOf([a, b]);
+        const reached = answerArchitectureQuestion(graph, 'removal', 'P').findings.map(finding => finding.nodeId).sort();
+        assert.deepStrictEqual(reached, ['P::Car', 'P::Engine', 'Q::user']);
     });
 });
 
@@ -811,8 +854,9 @@ suite('Architecture Explorer host boundaries', () => {
 
     function host() {
         const messages: Record<string, unknown>[] = [];
+        const index = indexOf([fixture()]);
         const panel = Object.assign(Object.create(ArchitectureExplorerPanel.prototype), {
-            graph: buildArchitectureGraph([fixture()]),
+            graph: buildArchitectureGraph(index, [{ uri: fixture().uri, label: 'model.sysml', version: 1 }]), index,
             revision: 3, generation: 0, disposed: false, source: {},
             post: async (message: Record<string, unknown>) => { messages.push(message); },
         }) as { graph: ArchitectureGraph; revision: number; generation: number;
@@ -888,24 +932,17 @@ suite('Architecture Explorer host boundaries', () => {
     test('superseded asynchronous model loads cannot publish a stale snapshot', async () => {
         const { panel, messages } = host();
         const document = fixture();
-        let finish!: (model: object) => void;
-        const model = new Promise<object>(resolve => { finish = resolve; });
+        let finish!: (index: ModelIndex) => void;
+        const index = new Promise<ModelIndex>(resolve => { finish = resolve; });
         Object.assign(panel, {
-            source: { files: async () => [vscode.Uri.parse(document.uri)] },
-            provider: { getModel: () => model },
+            source: { files: async () => [vscode.Uri.parse(document.uri)], index: () => index },
         });
-        const originalOpen = vscode.workspace.openTextDocument;
-        try {
-            vscode.workspace.openTextDocument = (async () => ({ version: 1,
-                getText: () => 'package System {}' })) as unknown as typeof originalOpen;
-            const loading = panel.load();
-            panel.generation++;
-            finish({ version: 1, elements: document.elements, relationships: document.relationships });
-            await loading;
-            assert.ok(!messages.some(message => message.command === 'snapshot'));
-            assert.equal(panel.graph, undefined);
-        } finally {
-            vscode.workspace.openTextDocument = originalOpen;
-        }
+        const loading = panel.load();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        panel.generation++;
+        finish(indexOf([document]));
+        await loading;
+        assert.ok(!messages.some(message => message.command === 'snapshot'));
+        assert.equal(panel.graph, undefined);
     });
 });

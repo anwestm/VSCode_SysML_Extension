@@ -4,6 +4,14 @@
 
 ### Changed
 
+- Impact Analysis works on the model the diagrams draw (`ModelIndex`, from `WorkspaceModel`) instead of reading each file
+  itself. Its elements are the diagrams' elements, with the same ids, so a diagram node, the Model tree and Impact
+  Analysis name the same thing, and "Open in its diagram" no longer matches elements by name or position
+  (`modelElementOf`, `analysisNodeOf` and `ArchitectureNode` are gone). A package declared in several files is one
+  element: a dependency on it resolves, and removing it reaches what every file declares in it.
+- `ModelIndex` gives the relationships between its elements as the language server resolves them (`links`, with
+  where each is declared), each element's `qualifiedName` and `documentation`, and the version of each document it
+  was built from (`versionOf`).
 - Language server 0.50.0-anwestm.9.
 
 ### Fixed

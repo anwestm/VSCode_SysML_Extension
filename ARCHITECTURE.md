@@ -98,7 +98,7 @@ A VS Code extension for code-first SysML v2 modelling with standard-conforming, 
 ### 5. Analysis panels (`src/panels/`)
 
 - `modelWorkbenchPanel.ts` — requirement and element tables, relationship editing and traceability matrices
-- `architectureExplorerPanel.ts` — Impact Analysis: impact and trace questions over the model graph (`src/architecture/`), answers drawn with the diagram pipeline (`analysisDiagram.ts`, webview `architecture/webview/analysis.browser.ts`)
+- `architectureExplorerPanel.ts` — Impact Analysis: impact and trace questions over the model graph (`src/architecture/`), built from the diagrams' `ModelIndex` (its elements, containment and `links`, with the index's ids), answers drawn with the diagram pipeline (`analysisDiagram.ts`, webview `architecture/webview/analysis.browser.ts`)
 - `modelSource.ts` — the model the diagrams use (`WorkspaceModel`), shared by Impact Analysis and the Model Workbench
 - `modelDashboardPanel.ts` — Model Metrics: element counts, coverage, complexity and server timing
 - All three link the shared stylesheet `media/ui/sysml-ui.css`, built on the same tokens as the diagram themes
