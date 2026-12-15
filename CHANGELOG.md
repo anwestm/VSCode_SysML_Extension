@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- CI and the release workflows build and test with the vendored language server (`vendor/sysml-v2-lsp-*.tgz`, by
+  `npm ci`), as a local build and the VSIX packaging do. They replaced it with the original `sysml-v2-lsp` from npm,
+  which has neither the fork's fields nor its type declarations.
+
 ## [0.69.0]
 
 ### Changed
