@@ -40,7 +40,7 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 #toolbar .codicon { font-size: 16px; }
 #toolbar button:disabled, #toolbar select:disabled { opacity: 0.4; cursor: default; }
 #toolbar select { background: var(--vscode-dropdown-background, #ffffff); color: var(--vscode-dropdown-foreground, #333333); border: 1px solid var(--vscode-dropdown-border, #cccccc); border-radius: 2px; padding: 1px 4px; font-size: 11px; }
-#live-badge { color: var(--vscode-charts-green, #388a34); font-size: 11px; font-weight: 600; margin-right: 2px; }
+#toolbar button[aria-pressed="true"] { background: var(--vscode-inputOption-activeBackground, rgba(0, 120, 212, 0.2)); border-color: var(--vscode-inputOption-activeBorder, #0078d4); color: var(--vscode-inputOption-activeForeground, inherit); }
 [hidden] { display: none !important; }
 #toolbar .separator { width: 1px; align-self: stretch; margin: 0 4px; background: var(--vscode-panel-border, #dddddd); }
 #status { margin-left: 8px; opacity: 0.8; }
@@ -84,8 +84,7 @@ body { display: flex; flex-direction: column; background: var(--vscode-editor-ba
 </head>
 <body>
 <div id="toolbar">
-<span id="live-badge" hidden title="This diagram follows the cursor in the editor">&#9679; Live</span>
-<button id="lock-live" hidden title="Keep this diagram: stop following the cursor (the next live diagram opens in a new tab)" aria-label="Lock">${icon('lock')}</button>
+<button id="follow" aria-pressed="false" title="Follow the cursor: show the diagram of the element at the cursor in the editor (one panel at a time)" aria-label="Follow the cursor">${icon('eye')}</button>
 <button id="back" title="Back (Alt+←)" aria-label="Back" disabled>${icon('arrow-left')}</button>
 <button id="forward" title="Forward (Alt+→)" aria-label="Forward" disabled>${icon('arrow-right')}</button>
 <select id="view-kind" hidden title="Show this element's diagram as another kind (kept for the element)" aria-label="Kind of diagram"></select>

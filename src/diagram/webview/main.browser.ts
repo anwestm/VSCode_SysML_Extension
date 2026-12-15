@@ -225,9 +225,9 @@ window.addEventListener('message', event => {
         case 'breadcrumb':
             showBreadcrumb(message.crumbs);
             break;
-        case 'live':
-            liveBadge.hidden = !message.live;
-            lockButton.hidden = !message.live;
+        case 'following':
+            following = message.following;
+            followButton.setAttribute('aria-pressed', String(following));
             break;
         case 'viewKinds':
             showViewKinds(message.kinds, message.current);
@@ -395,9 +395,10 @@ function markContext(state: Current): void {
     }
 }
 
-const liveBadge = document.getElementById('live-badge') as HTMLElement;
-const lockButton = document.getElementById('lock-live') as HTMLButtonElement;
-lockButton.addEventListener('click', () => post({ type: 'lockLive' }));
+const followButton = document.getElementById('follow') as HTMLButtonElement;
+/** Whether this panel follows the editor's cursor, as the host last said. */
+let following = false;
+followButton.addEventListener('click', () => post({ type: 'setFollowing', following: !following }));
 const resetButton = document.getElementById('reset-layout') as HTMLButtonElement;
 resetButton.addEventListener('click', () => post({ type: 'resetLayout' }));
 const undoButton = document.getElementById('undo-layout') as HTMLButtonElement;

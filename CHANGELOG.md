@@ -15,6 +15,13 @@
 
 ### Changed
 
+- One kind of diagram panel: every diagram's toolbar has a **Follow** toggle (eye) that turns following the cursor
+  on or off, in place of the live diagram's "● Live" badge and Lock button, which disappeared on a click and moved
+  the rest of the toolbar. One panel follows at a time; turning it on in a panel turns it off in the one that
+  followed and shows the cursor's diagram at once. Turning it off keeps the panel open on its view (Lock closed it
+  when the view had a panel already). The command **Lock Live Diagram** is now **Toggle Diagram Following the
+  Cursor** (`sysml.diagrams.toggleFollow`).
+
 - Language server `0.50.0-anwestm.10`: fewer false errors and warnings on valid models (conformance-tested against
   the OMG SysML v2 release). Snapshots and time slices (`snapshot s { … }`) are elements of their own in diagrams,
   the Model tree and outline, with their members under them, and `:>> t` in two sibling snapshots is no longer

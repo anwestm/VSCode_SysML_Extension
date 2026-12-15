@@ -53,7 +53,8 @@ package MySystem {
 2. **See it as you write.** Press **Ctrl+K V** (Cmd+K V), or click the diagram button in the editor title bar.
    A live diagram opens beside the editor. It shows the innermost element at the cursor that has a
    diagram of its own (a package, a part with parts or ports, an action with subactions, a state with
-   substates) and follows the cursor; **Lock** keeps the current view in its own tab.
+   substates) and follows the cursor. Every diagram's toolbar has a **Follow** toggle (eye): turn it off to keep
+   the current view, on to make any diagram follow the cursor; one diagram follows at a time.
 3. **Browse the diagrams** in the **Diagrams** view: the views declared in the model and an automatic
    view of every package, part, action and state with a diagram of its own. Double-click a node to open the
    diagram of what is inside it, and go back with **Alt+←**.
@@ -350,7 +351,7 @@ All commands are in the **SysML** category of the command palette (Ctrl+Shift+P)
 | Command                             | Description                                                              |
 | ----------------------------------- | ------------------------------------------------------------------------ |
 | `Open Live Diagram to the Side`     | Diagram of the element at the cursor, following the cursor (Ctrl+K V)    |
-| `Lock Live Diagram`                 | Keep the live diagram's view in its own tab                              |
+| `Toggle Diagram Following the Cursor` | Turn following the cursor on or off in the active diagram (toolbar: eye) |
 | `Open Diagram…`                     | Pick a declared or automatic view of the current file                    |
 | `Show Diagram As…`                  | Show the active diagram's element as another kind of diagram            |
 | `Create View…`                      | Write a `view` usage exposing chosen elements into the model             |

@@ -4,12 +4,15 @@
  * Drilling down shows the element's standard view in the same panel, with
  * Back/Forward as in a browser (Alt+←/→).
  *
- * The live diagram is a panel of its own, beside the editor, that shows the
- * diagram of the element at the cursor and changes as the cursor moves
- * (views/decomposition.ts `liveViewFor`), like Markdown's preview. Following
- * the cursor leaves no Back/Forward history; navigating in the diagram does,
- * and keeps what was navigated to until the cursor enters another element
- * with a diagram of its own. Locking it makes it an ordinary panel of its view.
+ * Any panel can follow the editor's cursor (the toolbar's Follow toggle): it
+ * then shows the diagram of the element at the cursor and changes as the
+ * cursor moves (views/decomposition.ts `liveViewFor`), like Markdown's
+ * preview. One panel follows at a time; turning it on in a panel turns it off
+ * in the one that followed. Following the cursor leaves no Back/Forward
+ * history; navigating in the diagram does, and keeps what was navigated to
+ * until the cursor enters another element with a diagram of its own. A
+ * following panel is not kept per view; turned off, it stays on its view and
+ * is that view's panel unless the view already has one.
  *
  * An automatic view can be shown as another kind ("Show As", the toolbar's
  * kind list): the choice is kept per element by the host.
@@ -34,7 +37,11 @@ export class DiagramPanel implements vscode.Disposable {
     static readonly viewType = 'sysml.documentDiagram';
     private static readonly panels = new Map<string, DiagramPanel>();
     private static active: DiagramPanel | undefined;
-    private static live: DiagramPanel | undefined;
+    /** The panel that follows the editor's cursor, if any. */
+    private static follower: DiagramPanel | undefined;
+    private static readonly followStarted = new vscode.EventEmitter<DiagramPanel>();
+    /** A panel started following the cursor: it should be sent to the cursor's diagram now. */
+    static readonly onDidStartFollowing = DiagramPanel.followStarted.event;
     /** Where and when a diagram last moved the editor's cursor to an element's source (a click). */
     private static lastSourceJump: { readonly uri: string; readonly line: number; readonly character: number; readonly time: number } | undefined;
     private static readonly shownChanged = new vscode.EventEmitter<string | undefined>();
@@ -48,12 +55,14 @@ export class DiagramPanel implements vscode.Disposable {
     private readonly history: NavigationHistory<string>;
     /** Elements to select once the next render is drawn. */
     private revealAfterRender: readonly string[] | undefined;
-    /** The live diagram: the view the cursor last asked for. */
+    /** Following the cursor: the view the cursor last asked for. */
     private followedViewId: string | undefined;
-    /** The live diagram: navigated in since the cursor last changed its view, so the cursor does not take it back yet. */
+    /** Following the cursor: navigated in since the cursor last changed its view, so the cursor does not take it back yet. */
     private navigatedByUser = false;
     /** Undo and redo of layout edits, per view shown in this panel. */
     private readonly layoutHistories = new Map<string, { undo: (ViewPositions | undefined)[]; redo: (ViewPositions | undefined)[] }>();
+    /** The title of the view shown, without the following prefix. */
+    private viewTitle: string | undefined;
 
     static open(host: DiagramHost, viewId: string, column = vscode.ViewColumn.Active): DiagramPanel {
         const existing = DiagramPanel.panels.get(viewId);
@@ -72,25 +81,27 @@ export class DiagramPanel implements vscode.Disposable {
     }
 
     /**
-     * Show the live diagram beside the editor, keeping the focus in the
-     * editor; with a view, show that view in it.
+     * Show the panel that follows the cursor, keeping the focus in the
+     * editor, on this view: the one that follows, else a new one beside the
+     * editor.
      */
-    static openLive(host: DiagramHost, viewId: string, reveal?: readonly string[]): DiagramPanel {
-        const existing = DiagramPanel.live;
+    static openFollowing(host: DiagramHost, viewId: string, reveal?: readonly string[]): DiagramPanel {
+        const existing = DiagramPanel.follower;
         if (existing) {
             existing.panel.reveal(undefined, true);
             existing.follow(viewId, reveal ?? []);
             return existing;
         }
-        const panel = vscode.window.createWebviewPanel(DiagramPanel.viewType, 'SysML Live Diagram', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, {
+        const panel = vscode.window.createWebviewPanel(DiagramPanel.viewType, 'SysML Diagram', { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, {
             enableScripts: true,
             retainContextWhenHidden: true,
             localResourceRoots: [vscode.Uri.joinPath(host.extensionUri, 'media')],
         });
-        const created = new DiagramPanel(host, viewId, panel, true);
+        const created = new DiagramPanel(host, viewId, panel);
+        created.isFollowing = true;
         created.followedViewId = viewId;
         created.revealAfterRender = reveal;
-        DiagramPanel.live = created;
+        DiagramPanel.follower = created;
         return created;
     }
 
@@ -109,18 +120,22 @@ export class DiagramPanel implements vscode.Disposable {
             && Date.now() - jump.time < 10_000;
     }
 
-    /** The live diagram, if open. */
-    static get livePanel(): DiagramPanel | undefined {
-        return DiagramPanel.live;
+    /** The panel that follows the cursor, if any. */
+    static get followingPanel(): DiagramPanel | undefined {
+        return DiagramPanel.follower;
     }
 
-    /** Every open panel, the live diagram included. */
+    /** Every open panel, the one that follows the cursor and those of views shown twice included. */
     static all(): DiagramPanel[] {
-        const panels = [...DiagramPanel.panels.values()];
-        return DiagramPanel.live ? [...panels, DiagramPanel.live] : panels;
+        return [...DiagramPanel.openPanels];
     }
 
-    private constructor(private readonly host: DiagramHost, viewId: string, private readonly panel: vscode.WebviewPanel, private isLive = false) {
+    /** Every open panel. */
+    private static readonly openPanels = new Set<DiagramPanel>();
+    private isFollowing = false;
+
+    private constructor(private readonly host: DiagramHost, viewId: string, private readonly panel: vscode.WebviewPanel) {
+        DiagramPanel.openPanels.add(this);
         this.history = new NavigationHistory(viewId);
         panel.webview.html = this.html();
         panel.iconPath = vscode.Uri.joinPath(host.extensionUri, 'media', 'diagram-v2', 'diagram.svg');
@@ -136,13 +151,43 @@ export class DiagramPanel implements vscode.Disposable {
         DiagramPanel.active = this;
     }
 
-    /** Whether this is the live diagram, which follows the cursor. */
-    get live(): boolean {
-        return this.isLive;
+    /** Whether this panel follows the editor's cursor. */
+    get following(): boolean {
+        return this.isFollowing;
     }
 
     /**
-     * The live diagram: show the view the cursor asks for, then select the
+     * Turn following the cursor on or off. On: the panel that followed stops,
+     * and this one leaves the panels kept per view; it goes to the cursor's
+     * diagram (onDidStartFollowing). Off: it stays on its view, and is that
+     * view's panel unless the view has one already; no panel is closed.
+     */
+    setFollowing(on: boolean): void {
+        if (on === this.isFollowing) return;
+        if (on) {
+            DiagramPanel.follower?.setFollowing(false);
+            if (DiagramPanel.panels.get(this.viewId) === this) DiagramPanel.panels.delete(this.viewId);
+            this.isFollowing = true;
+            this.followedViewId = undefined;
+            this.navigatedByUser = false;
+            DiagramPanel.follower = this;
+        } else {
+            if (DiagramPanel.follower === this) DiagramPanel.follower = undefined;
+            this.isFollowing = false;
+            if (!DiagramPanel.panels.has(this.viewId)) DiagramPanel.panels.set(this.viewId, this);
+        }
+        this.showFollowing();
+        if (on) DiagramPanel.followStarted.fire(this);
+    }
+
+    /** Show whether the panel follows the cursor: in its title and the toolbar's toggle. */
+    private showFollowing(): void {
+        if (this.viewTitle !== undefined) this.panel.title = this.isFollowing ? `Live: ${this.viewTitle}` : this.viewTitle;
+        this.post({ type: 'following', following: this.isFollowing });
+    }
+
+    /**
+     * Following the cursor: show the view the cursor asks for, then select the
      * first of these elements it shows. After navigating in the diagram, it
      * stays where it was navigated to while the cursor asks for the same view
      * as before. The cursor leaves no Back/Forward history.
@@ -160,25 +205,6 @@ export class DiagramPanel implements vscode.Disposable {
         }
         this.revealAfterRender = elementIds;
         this.move(() => this.history.reset(viewId));
-    }
-
-    /**
-     * Stop following the cursor: the live diagram becomes the ordinary panel
-     * of its view (or, if that view already has one, that panel is shown and
-     * this one closed). The next live diagram opens in a new panel.
-     */
-    lock(): void {
-        if (!this.isLive) return;
-        DiagramPanel.live = undefined;
-        this.isLive = false;
-        const existing = DiagramPanel.panels.get(this.viewId);
-        if (existing) {
-            existing.panel.reveal();
-            this.dispose();
-            return;
-        }
-        DiagramPanel.panels.set(this.viewId, this);
-        void this.refresh(true);
     }
 
     /** The view shown. */
@@ -200,27 +226,27 @@ export class DiagramPanel implements vscode.Disposable {
             if (reveal) this.reveal(reveal);
             return;
         }
-        // The live diagram goes wherever it is sent: it is not one of the panels kept per view.
-        const other = this.isLive ? undefined : DiagramPanel.panels.get(viewId);
+        // A following panel goes wherever it is sent: it is not one of the panels kept per view.
+        const other = this.isFollowing ? undefined : DiagramPanel.panels.get(viewId);
         if (other) {
             other.panel.reveal();
             if (reveal) other.reveal(reveal);
             return;
         }
         this.revealAfterRender = reveal;
-        this.navigatedByUser = this.isLive;
+        this.navigatedByUser = this.isFollowing;
         this.move(() => this.history.navigate(viewId));
     }
 
     goBack(): void {
         if (!this.history.canGoBack) return;
-        this.navigatedByUser = this.isLive;
+        this.navigatedByUser = this.isFollowing;
         this.move(() => this.history.back());
     }
 
     goForward(): void {
         if (!this.history.canGoForward) return;
-        this.navigatedByUser = this.isLive;
+        this.navigatedByUser = this.isFollowing;
         this.move(() => this.history.forward());
     }
 
@@ -231,7 +257,7 @@ export class DiagramPanel implements vscode.Disposable {
 
     /**
      * Show an element's diagram as another kind, here, and remember the
-     * choice for the element (the live diagram, the tree, drilling down).
+     * choice for the element (following the cursor, the tree, drilling down).
      * Without an element: the element of the view shown.
      */
     async showAs(kind: ViewKind, elementId = this.shownElementId): Promise<void> {
@@ -255,13 +281,13 @@ export class DiagramPanel implements vscode.Disposable {
 
     /** Change the shown view, keeping the panel registry keyed by view. */
     private move(step: () => void): void {
-        if (this.isLive) {
+        if (this.isFollowing) {
             step();
             void this.refresh(false);
             if (DiagramPanel.active === this) DiagramPanel.shownChanged.fire(this.viewId);
             return;
         }
-        DiagramPanel.panels.delete(this.viewId);
+        if (DiagramPanel.panels.get(this.viewId) === this) DiagramPanel.panels.delete(this.viewId);
         step();
         // Another panel may have opened the view since it was left: keep one panel per view.
         const other = DiagramPanel.panels.get(this.viewId);
@@ -281,7 +307,7 @@ export class DiagramPanel implements vscode.Disposable {
                 this.post({ type: 'status', message: 'This view no longer exists in the model.' });
                 return;
             }
-            this.panel.title = this.isLive ? `Live: ${panelTitle(view)}` : panelTitle(view);
+            this.viewTitle = panelTitle(view);
             const settings = this.host.settings();
             const graph = buildDiagramGraph(this.index, view, graphOptionsOf(settings));
             const file = this.host.layouts.fileFor(this.index, this.viewId);
@@ -292,7 +318,7 @@ export class DiagramPanel implements vscode.Disposable {
             });
             this.post({ type: 'history', canGoBack: this.history.canGoBack, canGoForward: this.history.canGoForward });
             this.post({ type: 'breadcrumb', crumbs: breadcrumb(this.index, view).map(c => ({ label: c.label, ...(c.viewId ? { viewId: c.viewId } : {}) })) });
-            this.post({ type: 'live', live: this.isLive });
+            this.showFollowing();
             this.postViewKinds(view);
             this.postLayoutHistory();
             if (this.revealAfterRender) this.post({ type: 'reveal', elementIds: this.revealAfterRender });
@@ -477,7 +503,8 @@ export class DiagramPanel implements vscode.Disposable {
 
     dispose(): void {
         if (DiagramPanel.panels.get(this.viewId) === this) DiagramPanel.panels.delete(this.viewId);
-        if (DiagramPanel.live === this) DiagramPanel.live = undefined;
+        if (DiagramPanel.follower === this) DiagramPanel.follower = undefined;
+        DiagramPanel.openPanels.delete(this);
         if (DiagramPanel.active === this) DiagramPanel.active = undefined;
         while (this.disposables.length) this.disposables.pop()?.dispose();
         this.panel.dispose();
@@ -541,8 +568,8 @@ export class DiagramPanel implements vscode.Disposable {
             case 'showHidden':
                 await this.showHidden();
                 break;
-            case 'lockLive':
-                this.lock();
+            case 'setFollowing':
+                this.setFollowing(message.following);
                 break;
             case 'showAs':
                 await this.showAs(message.kind);

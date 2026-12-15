@@ -36,8 +36,8 @@ export type HostMessage =
     | { readonly type: 'history'; readonly canGoBack: boolean; readonly canGoForward: boolean }
     /** Owners of the view's element, outermost first, each with its standard view if it has one. */
     | { readonly type: 'breadcrumb'; readonly crumbs: readonly { readonly label: string; readonly viewId?: string }[] }
-    /** Whether this panel is the live diagram, which follows the editor's cursor. */
-    | { readonly type: 'live'; readonly live: boolean }
+    /** Whether this panel follows the editor's cursor (the toolbar's Follow toggle). */
+    | { readonly type: 'following'; readonly following: boolean }
     /**
      * The kinds the shown view's element can be shown as (its standard kind
      * marked), and the kind shown. No kinds for a declared view.
@@ -60,8 +60,8 @@ export type WebviewMessage =
     | { readonly type: 'drillDown'; readonly elementId: string; readonly newTab?: boolean }
     /** Open a view: a breadcrumb was clicked. */
     | { readonly type: 'openView'; readonly viewId: string; readonly newTab?: boolean }
-    /** Keep the live diagram's view: it stops following the cursor. */
-    | { readonly type: 'lockLive' }
+    /** Turn following the editor's cursor on or off in this panel (the toolbar's Follow toggle). */
+    | { readonly type: 'setFollowing'; readonly following: boolean }
     /** Show the view's element as another kind of diagram (the toolbar's kind list). */
     | { readonly type: 'showAs'; readonly kind: ViewKind }
     | { readonly type: 'back' }

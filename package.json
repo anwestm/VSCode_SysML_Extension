@@ -220,9 +220,10 @@
         "icon": "$(open-preview)"
       },
       {
-        "command": "sysml.diagrams.lockLive",
-        "title": "Lock Live Diagram",
-        "category": "SysML"
+        "command": "sysml.diagrams.toggleFollow",
+        "title": "Toggle Diagram Following the Cursor",
+        "category": "SysML",
+        "icon": "$(eye)"
       },
       {
         "command": "sysml.diagrams.exportSvg",
@@ -732,7 +733,7 @@
           "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
         },
         {
-          "command": "sysml.diagrams.lockLive",
+          "command": "sysml.diagrams.toggleFollow",
           "when": "activeWebviewPanelId == 'sysml.documentDiagram'"
         },
         {

@@ -1,7 +1,7 @@
 /**
  * Phase 3 workflow in a real VS Code (skipped under the unit-test mock):
  * commands, a diagram panel per view, drill-down with Back/Forward, and the
- * "Create View" code action, the live diagram that follows the cursor. Run with SYSML_TEST_FILES=diagramWorkflowIntegration.test.js.
+ * "Create View" code action, the diagram that follows the cursor. Run with SYSML_TEST_FILES=diagramWorkflowIntegration.test.js.
  */
 
 import * as assert from 'assert';
@@ -71,7 +71,7 @@ suite('Document diagrams: workflow (integration)', () => {
         assert.strictEqual(action?.command?.command, 'sysml.diagrams.createView');
     });
 
-    test('the live diagram opens beside the editor, follows the cursor and can be locked', async function () {
+    test('a diagram following the cursor opens beside the editor, follows the cursor and can be turned off and on', async function () {
         if (_isUnitTest) return this.skip();
         this.timeout(90000);
         const document = vscode.workspace.textDocuments.find(d => d.uri.fsPath.endsWith('camera-ibd.sysml'));
@@ -85,8 +85,8 @@ suite('Document diagrams: workflow (integration)', () => {
 
         moveTo(lineOf('part def CameraSystemAssembly'));
         await vscode.commands.executeCommand('sysml.diagrams.openLive');
-        const live = await pollForResult(async () => DiagramPanel.livePanel?.model ? DiagramPanel.livePanel : undefined, p => !!p, 45000);
-        assert.ok(live?.live);
+        const live = await pollForResult(async () => DiagramPanel.followingPanel?.model ? DiagramPanel.followingPanel : undefined, p => !!p, 45000);
+        assert.ok(live?.following);
         assert.strictEqual(live.viewId, 'auto:interconnection:CameraTestIBD::CameraSystemAssembly');
         assert.strictEqual(vscode.window.activeTextEditor?.document, document, 'the editor keeps the focus');
 
@@ -99,16 +99,30 @@ suite('Document diagrams: workflow (integration)', () => {
         moveTo(0);
         await pollForResult(async () => live.viewId, id => id === 'auto:general:CameraTestIBD', 10000);
 
-        // Opening it again reuses it; locking makes it an ordinary panel and the next live diagram a new one.
+        // Opening it again reuses it. Turned off, it stays on its view, open, as the panel of that view.
         await vscode.commands.executeCommand('sysml.diagrams.openLive');
-        assert.strictEqual(DiagramPanel.livePanel, live);
-        await vscode.commands.executeCommand('sysml.diagrams.lockLive');
-        assert.strictEqual(DiagramPanel.livePanel, undefined);
-        assert.ok(!live.live);
+        assert.strictEqual(DiagramPanel.followingPanel, live);
+        live.setFollowing(false);
+        assert.strictEqual(DiagramPanel.followingPanel, undefined);
+        assert.ok(!live.following);
         moveTo(lineOf('part def CameraSystemAssembly'));
         await new Promise(resolve => setTimeout(resolve, 600));
-        assert.strictEqual(live.viewId, 'auto:general:CameraTestIBD', 'a locked diagram no longer follows the cursor');
+        assert.strictEqual(live.viewId, 'auto:general:CameraTestIBD', 'a panel that does not follow stays on its view');
         await vscode.commands.executeCommand('sysml.diagrams.open', 'auto:general:CameraTestIBD');
-        assert.strictEqual(DiagramPanel.all().length, 1, 'the locked diagram is the panel of its view');
+        assert.strictEqual(DiagramPanel.all().length, 1, 'the panel turned off is the panel of its view');
+
+        // Turned on again, it goes to the cursor's diagram at once.
+        live.setFollowing(true);
+        assert.strictEqual(DiagramPanel.followingPanel, live);
+        await pollForResult(async () => live.viewId, id => id === 'auto:interconnection:CameraTestIBD::CameraSystemAssembly', 10000);
+
+        // One panel follows at a time: turning it on in another turns it off in this one.
+        await vscode.commands.executeCommand('sysml.diagrams.open', 'auto:general:CameraTestIBD');
+        const other = DiagramPanel.all().find(panel => panel !== live);
+        assert.ok(other && !other.following);
+        other.setFollowing(true);
+        assert.strictEqual(DiagramPanel.followingPanel, other);
+        assert.ok(!live.following, 'the panel that followed stops');
+        assert.strictEqual(DiagramPanel.all().length, 2, 'no panel is closed');
     });
 });

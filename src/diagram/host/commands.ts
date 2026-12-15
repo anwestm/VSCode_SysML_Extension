@@ -17,7 +17,7 @@ import { createView, type CreateViewTarget } from './codeActions';
 import type { DiagramHost } from './diagramHost';
 import { DiagramPanel, panelTitle, pickViewKind } from './diagramPanel';
 import type { DiagramTreeProvider } from './diagramTree';
-import { loadIndex, openLive, ownerChain } from './liveDiagram';
+import { loadIndex, openLive, ownerChain, toggleFollowing } from './liveDiagram';
 import { SvgRenderer } from './svgRenderer';
 
 /** Register the diagram commands; `restyleAll` applies the current theme and stylesheets to every open diagram. */
@@ -34,7 +34,7 @@ export function registerDiagramCommands(host: DiagramHost, tree: DiagramTreeProv
             if (picked) DiagramPanel.open(host, picked.id);
         }),
         vscode.commands.registerCommand('sysml.diagrams.openLive', () => openLive(host)),
-        vscode.commands.registerCommand('sysml.diagrams.lockLive', () => DiagramPanel.livePanel?.lock()),
+        vscode.commands.registerCommand('sysml.diagrams.toggleFollow', () => toggleFollowing(host)),
         vscode.commands.registerCommand('sysml.diagrams.exportSvg', () => exportActive('svg')),
         vscode.commands.registerCommand('sysml.diagrams.exportPng', () => exportActive('png')),
         vscode.commands.registerCommand('sysml.diagrams.reload', async () => {

@@ -145,12 +145,18 @@ async function run() {
         assert.match(exported, /<style>[\s\S]*--sysml-font-size: 18px/);
         assert.ok(!/class="[^"]*sysml-selected/.test(exported), 'selection is not exported');
 
-        // The live diagram: a badge and a Lock button, and a reveal sent with a render waits for it.
-        assert.equal(await page.evaluate(() => document.getElementById('lock-live').hidden), true, 'no Lock button on an ordinary diagram');
-        await page.evaluate(() => window.postMessage({ type: 'live', live: true }, '*'));
-        await page.waitForFunction(() => !document.getElementById('lock-live').hidden && !document.getElementById('live-badge').hidden);
-        await page.evaluate(() => { window.hostMessages = []; document.getElementById('lock-live').click(); });
-        assert.ok(await page.evaluate(() => window.hostMessages.some(m => m.type === 'lockLive')), 'Lock asks the host to lock the live diagram');
+        // Following the cursor: the Follow toggle is always shown, pressed while the panel follows, and a reveal sent with a render waits for it.
+        const follow = () => page.evaluate(() => { const b = document.getElementById('follow'); return { hidden: b.hidden, pressed: b.getAttribute('aria-pressed') }; });
+        assert.deepEqual(await follow(), { hidden: false, pressed: 'false' }, 'the Follow toggle is shown, off, on an ordinary diagram');
+        await page.evaluate(() => window.postMessage({ type: 'following', following: true }, '*'));
+        await page.waitForFunction(() => document.getElementById('follow').getAttribute('aria-pressed') === 'true');
+        assert.equal((await follow()).hidden, false, 'the toggle stays where it is while following');
+        await page.evaluate(() => { window.hostMessages = []; document.getElementById('follow').click(); });
+        assert.ok(await page.evaluate(() => window.hostMessages.some(m => m.type === 'setFollowing' && m.following === false)), 'clicking it while following asks the host to stop');
+        await page.evaluate(() => window.postMessage({ type: 'following', following: false }, '*'));
+        await page.waitForFunction(() => document.getElementById('follow').getAttribute('aria-pressed') === 'false');
+        await page.evaluate(() => { window.hostMessages = []; document.getElementById('follow').click(); });
+        assert.ok(await page.evaluate(() => window.hostMessages.some(m => m.type === 'setFollowing' && m.following === true)), 'clicking it again asks the host to follow');
         await page.evaluate(({ graph, styles }) => {
             window.hostMessages = [];
             window.postMessage(styles, '*');
