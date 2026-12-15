@@ -26,6 +26,14 @@ suite('Diagram layout options: direction and spacing', () => {
         assert.ok(aspect(down) > aspect(right), 'top to bottom is taller for its width');
     });
 
+    test("an action whose parameters are bound to its actions' pins is laid out top to bottom", async () => {
+        // ELK's network simplex placement fails on this graph downwards; it was laid out to the right instead.
+        const down = await renderFixture('t15-action-graphical-compartment', { direction: 'down' });
+        const first = down.node('action2').box;
+        const second = down.node('action3').box;
+        assert.ok(second.y >= first.y + first.height, `action3 (y ${second.y}) is below action2 (bottom ${first.y + first.height})`);
+    });
+
     test('an interconnection view can be laid out top to bottom', async () => {
         const auto = await renderFixture('t11-proxy-connection');
         const down = await renderFixture('t11-proxy-connection', { direction: 'down' });

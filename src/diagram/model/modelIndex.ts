@@ -409,11 +409,16 @@ export class ModelIndex {
     features(id: string): readonly FeatureEntry[] {
         const cached = this.featureCache.get(id);
         if (cached) return cached;
+        const own = this.children(id).filter(child => this.isFeature(child)).map(element => ({ element, inherited: false }));
+        // An owned feature of the same name (`action focus : Focus { in scene; }`) or one that
+        // redefines an inherited feature takes its place: the inherited one is not listed again.
+        const ownNames = new Set(own.map(entry => entry.element.name).filter(isDefined));
+        const redefined = new Set(own.flatMap(entry => entry.element.redefines.map(ref => ref.id)));
         const inherited = (this.inheritedSymbols.get(id) ?? [])
             .map(symbolId => this.bySymbolId(symbolId))
-            .filter((element): element is ModelElement => !!element && this.isFeature(element))
+            .filter((element): element is ModelElement => !!element && this.isFeature(element)
+                && !redefined.has(element.id) && !(element.name && ownNames.has(element.name)))
             .map(element => ({ element, inherited: true }));
-        const own = this.children(id).filter(child => this.isFeature(child)).map(element => ({ element, inherited: false }));
         const result = [...inherited, ...own];
         this.featureCache.set(id, result);
         return result;

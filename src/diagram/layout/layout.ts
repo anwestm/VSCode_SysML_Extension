@@ -91,6 +91,12 @@ export interface LayoutOptions {
     readonly pack?: boolean;
     /** Width over height the diagram should come close to; A4 portrait is about 0.7. */
     readonly aspectRatio?: number;
+    /**
+     * Nodes placed by ELK's Brandes-Köpf strategy, not network simplex: network simplex
+     * fails on a container with ports on its left and right and edges from them to its
+     * children laid out downwards (an action's parameters bound to its actions' pins).
+     */
+    readonly simplePlacement?: boolean;
 }
 
 const SIDES: Readonly<Record<PortSide, string>> = { left: 'WEST', right: 'EAST', top: 'NORTH', bottom: 'SOUTH' };
@@ -99,7 +105,8 @@ const SIDES: Readonly<Record<PortSide, string>> = { left: 'WEST', right: 'EAST',
  * Lays the graph out in the direction asked for. Ports stay on the left and
  * right of their nodes in every direction: top to bottom, edges between ports
  * leave and arrive sideways. ELK rejects a few nested port configurations in
- * a direction it was not built for; those are laid out in the automatic direction.
+ * a direction it was not built for; those are tried again with another node
+ * placement, and only then laid out in the automatic direction.
  */
 export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions): Promise<LaidOutDiagram> {
     const direction = elkDirection(graph, options.direction);
@@ -109,6 +116,7 @@ export async function layoutDiagram(graph: DiagramGraph, options: LayoutOptions)
         () => options.wrap ? betterWrapped(graph, options, direction) : layoutWith(graph, options, direction),
         // Wrapping and packing are ELK features it does not support in every graph: without them.
         ...(arranged ? [() => layoutWith(graph, { ...options, wrap: false, pack: false }, direction)] : []),
+        () => layoutWith(graph, { ...options, wrap: false, pack: false, simplePlacement: true }, direction),
         ...(direction !== automatic ? [() => layoutWith(graph, { ...options, wrap: false, pack: false }, automatic)] : []),
     ];
     for (let i = 0; ; i++) {
@@ -286,7 +294,7 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
             'elk.json.edgeCoords': 'ROOT',
             'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
             'elk.layered.crossingMinimization.forceNodeModelOrder': 'false',
-            'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
+            'elk.layered.nodePlacement.strategy': options.simplePlacement ? 'BRANDES_KOEPF' : 'NETWORK_SIMPLEX',
             'elk.layered.mergeEdges': 'false',
             ...spacing,
             'elk.spacing.portPort': String(metrics.portSize),

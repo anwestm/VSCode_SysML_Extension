@@ -173,6 +173,11 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         for (const port of node.ports) {
             if (port.side === 'right') translatePort(port, dw, 0);
             if (port.side === 'bottom') translatePort(port, 0, dh);
+            // Made smaller, the node keeps its ports on its sides: none left beyond its end.
+            const along = port.side === 'left' || port.side === 'right';
+            const end = along ? node.box.y + node.box.height : node.box.x + node.box.width;
+            const over = (along ? port.box.y + port.box.height : port.box.x + port.box.width) - end;
+            if (over > 0) translatePort(port, along ? 0 : -over, along ? -over : 0);
         }
     }
 
