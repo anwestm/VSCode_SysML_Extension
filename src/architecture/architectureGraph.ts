@@ -1,24 +1,11 @@
-import type { RangeDTO, RelationshipDTO, SysMLElementDTO } from 'sysml-v2-lsp';
-
-export interface ArchitectureDocument {
-    readonly uri: string;
-    readonly label: string;
-    readonly version: number;
-    readonly elements: readonly SysMLElementDTO[];
-    readonly relationships: readonly RelationshipDTO[];
-}
-
-export interface ArchitectureNode {
-    readonly id: string;
-    readonly symbolId?: string;
-    readonly uri: string;
-    readonly name: string;
-    readonly qualifiedName: string;
-    readonly type: string;
-    readonly parentId?: string;
-    readonly range: RangeDTO;
-    readonly documentation: string;
-}
+/**
+ * Impact Analysis over the model the diagrams use (`ModelIndex`): its
+ * elements are the nodes, with the index's ids, and the relationships the
+ * language server resolves (`ModelIndex.links`) and containment are the
+ * edges. No name is looked up here.
+ */
+import type { RangeDTO } from 'sysml-v2-lsp';
+import type { ModelElement, ModelIndex } from '../diagram/model/modelIndex';
 
 export interface ArchitectureEdge {
     readonly id: string;
@@ -30,11 +17,19 @@ export interface ArchitectureEdge {
     readonly range?: RangeDTO;
 }
 
+/** A document of the model, as Impact Analysis shows it, and the version the model was built from. */
+export interface ArchitectureDocument {
+    readonly uri: string;
+    readonly label: string;
+    readonly version?: number;
+}
+
 export interface ArchitectureGraph {
-    readonly nodes: readonly ArchitectureNode[];
+    /** The model's elements; an edge's ends and a finding's ids are their `id`s. */
+    readonly nodes: readonly ModelElement[];
     readonly edges: readonly ArchitectureEdge[];
     readonly unresolved: number;
-    readonly documents: readonly { uri: string; label: string; version: number }[];
+    readonly documents: readonly ArchitectureDocument[];
 }
 
 export type ArchitectureQuestion = 'removal' | 'requirements' | 'connector' | 'trace';
@@ -54,79 +49,24 @@ export interface ArchitectureAnswer {
     readonly caveats: readonly string[];
 }
 
-/** Build an evidence graph using LSP identities and unambiguous lexical references. */
-export function buildArchitectureGraph(documents: readonly ArchitectureDocument[]): ArchitectureGraph {
-    const nodes: ArchitectureNode[] = [];
-    const declarations = new Map<string, SysMLElementDTO>();
-    const bySymbol = new Map<string, ArchitectureNode[]>();
-    for (const document of documents) {
-        const visit = (elements: readonly SysMLElementDTO[], parent?: ArchitectureNode): void => {
-            for (const element of elements) {
-                const node: ArchitectureNode = {
-                    id: `${document.uri}#${element.symbolId ?? `${element.range.start.line}:${element.range.start.character}`}`,
-                    symbolId: element.symbolId, uri: document.uri,
-                    name: element.name || element.displayName || '(anonymous)',
-                    // The language server's, else (an element without one) the owner's with this one's display name.
-                    qualifiedName: element.qualifiedName ?? [parent?.qualifiedName, element.name || element.displayName || '(anonymous)']
-                        .filter(Boolean).join('::'),
-                    type: element.type.toLowerCase(), parentId: parent?.id, range: element.range,
-                    documentation: String(element.attributes.documentation ?? ''),
-                };
-                nodes.push(node);
-                declarations.set(node.id, element);
-                if (node.symbolId) {
-                    bySymbol.set(node.symbolId, [...bySymbol.get(node.symbolId) ?? [], node]);
-                }
-                visit(element.children ?? [], node);
-            }
-        };
-        visit(document.elements);
-    }
-    const unique = (candidates: readonly ArchitectureNode[]): ArchitectureNode | undefined =>
-        candidates.length === 1 ? candidates[0] : undefined;
-    const edges: ArchitectureEdge[] = nodes.flatMap(node => node.parentId ? [{
-        id: `contains-${node.id}`, source: node.parentId, target: node.id,
+/** The evidence graph of a model: its elements, their containment, and the relationships between them. */
+export function buildArchitectureGraph(index: ModelIndex, documents: readonly ArchitectureDocument[] = []): ArchitectureGraph {
+    const nodes = [...index.all()];
+    const edges: ArchitectureEdge[] = nodes.flatMap(node => node.ownerId ? [{
+        id: `contains-${node.id}`, source: node.ownerId, target: node.id,
         kind: 'containment', evidenceId: node.id,
     }] : []);
-    const signatures = new Map<string, number>();
-    let unresolved = 0;
-    /** A node by `symbolId`, when exactly one has it. */
-    const byId = (symbolId: string | null | undefined): ArchitectureNode | undefined =>
-        symbolId ? unique(bySymbol.get(symbolId) ?? []) : undefined;
-    const last = <T>(chain: readonly T[] | undefined): T | undefined => chain?.[chain.length - 1];
-    /**
-     * A relationship between the nodes the language server resolves its ends
-     * to (`sourceId`, `targetId`, else the last of `sourceChain`, `targetChain`),
-     * evidenced by its own element, else by the element declaring it, and
-     * located where the server says it is declared, else at that element.
-     */
-    const add = (relationship: Omit<RelationshipDTO, 'language'>, uri: string, owner?: ArchitectureNode): void => {
-        const evidence = byId(relationship.symbolId) ?? byId(relationship.ownerId) ?? owner;
-        const source = byId(relationship.sourceId ?? last(relationship.sourceChain));
-        const target = byId(relationship.targetId ?? last(relationship.targetChain));
-        if (!source || !target) { unresolved++; return; }
-        const kind = relationship.type.toLowerCase();
-        const signature = `${kind}|${source.id}|${target.id}|${evidence?.id ?? source.id}`;
-        const location = relationship.range ? { uri, range: relationship.range } : undefined;
-        const existing = signatures.get(signature);
-        if (existing !== undefined) {
-            if (location) edges[existing] = { ...edges[existing], ...location };
-            return;
-        }
-        signatures.set(signature, edges.length);
-        edges.push({ id: `edge-${edges.length}`, source: source.id, target: target.id,
-            kind, evidenceId: evidence?.id ?? source.id,
-            uri: location?.uri ?? evidence?.uri ?? source.uri,
-            range: location?.range ?? evidence?.range ?? source.range });
-    };
-    for (const node of nodes) {
-        for (const relationship of declarations.get(node.id)?.relationships ?? []) add(relationship, node.uri, node);
-    }
-    for (const document of documents) {
-        for (const relationship of document.relationships) add(relationship, document.uri);
-    }
-    return { nodes, edges, unresolved,
-        documents: documents.map(({ uri, label, version }) => ({ uri, label, version })) };
+    index.links.forEach((link, i) => edges.push({
+        id: `edge-${i}`, source: link.sourceId, target: link.targetId, kind: link.kind,
+        evidenceId: link.evidenceId ?? link.sourceId,
+        ...(link.uri ? { uri: link.uri } : {}), ...(link.range ? { range: link.range } : {}),
+    }));
+    return { nodes, edges, unresolved: index.unresolvedLinks, documents };
+}
+
+/** The name an element is shown by: its own, else its display text. */
+export function nameOf(element: ModelElement): string {
+    return element.name || element.displayName || '(anonymous)';
 }
 
 const reverseImpact = new Set(['dependency', 'specializes', 'specialization', 'typing', 'redefinition', 'subsetting']);
@@ -165,7 +105,7 @@ export function answerArchitectureQuestion(
         const findings = evidence.map(edge => ({ nodeId: edge.evidenceId,
             text: `${byId.get(edge.source)?.qualifiedName} --${edge.kind}--> ${byId.get(edge.target)?.qualifiedName}`,
             nodeIds: [edge.source, edge.target], edgeIds: [edge.id] }));
-        return { question, title: `Why does ${selected.name} exist?`,
+        return { question, title: `Why does ${nameOf(selected)} exist?`,
             summary: selected.documentation || 'No design rationale is modeled for this element. Its declared links are shown below.',
             findings, caveats: [...caveats, 'A declared connection establishes connectivity, not the author\'s intent.'] };
     }
@@ -176,7 +116,7 @@ export function answerArchitectureQuestion(
     if (question === 'removal' || question === 'requirements') {
         for (let index = 0; index < queue.length; index++) {
             for (const node of graph.nodes) {
-                if (node.parentId !== queue[index] || previous.has(node.id)) continue;
+                if (node.ownerId !== queue[index] || previous.has(node.id)) continue;
                 previous.set(node.id, { node: queue[index],
                     edge: graph.edges.find(edge => edge.kind === 'containment' && edge.target === node.id) });
                 removed.add(node.id);
@@ -217,7 +157,7 @@ export function answerArchitectureQuestion(
         const node = byId.get(nodeId);
         if (!node) throw new Error('The trace refers to an unavailable element. Refresh and retry.');
         const status = question === 'removal' ? removed.has(nodeId) ? 'Removed with selection'
-            : 'Potentially affected' : node.type;
+            : 'Potentially affected' : node.kind;
         return { nodeId, text: `${node.qualifiedName} (${status})`, nodeIds, edgeIds };
     };
     if (question === 'trace') {
@@ -226,16 +166,16 @@ export function answerArchitectureQuestion(
         caveats.push('Shortest means fewest modeled links; links may be traversed in either direction, not causal order. Containment is excluded.');
         const found = previous.has(target.id);
         const finding = found ? path(target.id) : undefined;
-        return { question, title: `${selected.name} to ${target.name}`,
+        return { question, title: `${nameOf(selected)} to ${nameOf(target)}`,
             summary: finding ? `Shortest modeled trace: ${finding.edgeIds.length} link(s).`
                 : 'No modeled trace connects these elements in the loaded files.',
             findings: finding ? [finding] : [], caveats };
     }
     const impacted = queue.slice(1).filter(id => question !== 'requirements'
-        || byId.get(id)?.type.includes('requirement'));
+        || byId.get(id)?.kind.includes('requirement'));
     caveats.push('Reachability identifies potential engineering impact, not a prediction of physical failure.');
     return { question,
-        title: question === 'requirements' ? `Requirements impacted by ${selected.name}` : `Removing ${selected.name}`,
+        title: question === 'requirements' ? `Requirements impacted by ${nameOf(selected)}` : `Removing ${nameOf(selected)}`,
         summary: question === 'requirements' ? `${impacted.length} requirement(s) reachable through modeled impact links.`
             : `${queue.length - 1} element(s) are removed with it or potentially affected through modeled links.`,
         findings: impacted.map(path), caveats };

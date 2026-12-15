@@ -11,7 +11,8 @@ import { metricsFromProperties } from '../../diagram/layout/metrics';
 import { renderDiagram } from '../../diagram/pipeline';
 import type { DiagramGraph } from '../../diagram/core/graph';
 import { CanvasMeasurer } from '../../diagram/webview/canvasMeasurer.browser';
-import type { ArchitectureAnswer, ArchitectureEdge, ArchitectureFinding, ArchitectureGraph, ArchitectureNode } from '../architectureGraph';
+import type { ArchitectureAnswer, ArchitectureEdge, ArchitectureFinding, ArchitectureGraph } from '../architectureGraph';
+import type { ModelElement } from '../../diagram/model/modelIndex';
 
 declare const ELK: new () => ElkLike;
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void; getState(): unknown; setState(state: unknown): void };
@@ -42,7 +43,7 @@ let findingPage = 0;
 let view = { x: 0, y: 0, k: 1 };
 let renderToken = 0;
 const findingPageSize = 25;
-const nodeById = new Map<string, ArchitectureNode>();
+const nodeById = new Map<string, ModelElement>();
 const edgeById = new Map<string, ArchitectureEdge>();
 
 const element = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] => {
@@ -165,7 +166,7 @@ function updateControls(): void {
 
 function showSubject(): void {
     const node = selectedId ? nodeById.get(selectedId) : undefined;
-    byId('selected-kind').textContent = node ? `«${node.type}»` : '';
+    byId('selected-kind').textContent = node ? `«${node.kind}»` : '';
     byId('selected').textContent = node ? node.qualifiedName : 'Place the cursor on an element';
     byId('selected').title = node ? node.qualifiedName : '';
 }
@@ -340,7 +341,7 @@ window.addEventListener('message', event => {
             const none = element('option', 'Choose implementation');
             none.value = '';
             target.replaceChildren(none, ...graph.nodes
-                .filter(node => /part|action|interface|state|constraint/.test(node.type))
+                .filter(node => /part|action|interface|state|constraint/.test(node.kind))
                 .map(node => { const option = element('option', node.qualifiedName); option.value = node.id; return option; }));
             target.value = targetId;
             const id = (message.selectedId as string | undefined) ?? (selectedId && nodeById.has(selectedId) ? selectedId : undefined);

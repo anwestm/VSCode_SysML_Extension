@@ -47,6 +47,13 @@ export interface ModelElement {
     readonly hasDeclaredName: boolean;
     /** Text to show for an anonymous element. */
     readonly displayName: string;
+    /**
+     * The qualified name to show: the language server's (KerML 8.3.2.1.2), else, for
+     * an element without one (an anonymous element), its owner's and its display name.
+     */
+    readonly qualifiedName: string;
+    /** The element's documentation (its `doc` comment), as the language server reports it. */
+    readonly documentation?: string;
     readonly shortName?: string;
     readonly ownerId?: string;
     readonly childIds: readonly string[];
@@ -162,6 +169,24 @@ export interface ModelImport {
     readonly visibility: 'public' | 'private' | 'protected';
 }
 
+/**
+ * A relationship between two elements of the model as the language server
+ * resolves its ends (`sourceId`, `targetId`, else the last element of
+ * `sourceChain`, `targetChain`): a specialization, typing, satisfy, verify,
+ * dependency, connection, flow, … Impact Analysis follows these.
+ */
+export interface ModelLink {
+    /** The relationship's type as the language server names it, lower case: "typing", "satisfy", "connection", … */
+    readonly kind: string;
+    readonly sourceId: string;
+    readonly targetId: string;
+    /** The element that is the relationship (a connection usage), else the one declaring it. */
+    readonly evidenceId?: string;
+    /** Where it is declared: the server's location, else its evidence element's, else its source's. */
+    readonly uri?: string;
+    readonly range?: RangeDTO;
+}
+
 export interface ConnectionEnd {
     /** Feature path of the end, relative to the connection's context. */
     readonly path: string;
@@ -211,6 +236,12 @@ export class ModelIndex {
      */
     private readonly declarations: { readonly id: string; readonly uri: string; readonly range: RangeDTO }[] = [];
     private readonly declarationKeys = new Set<string>();
+    /** Each element's own relationships, with the element and the document declaring them, for `links`. */
+    private readonly ownedRelationships: { readonly ownerId: string; readonly uri?: string; readonly relationships: readonly RelationshipDTO[] }[] = [];
+    private readonly linkList: ModelLink[] = [];
+    private unresolved = 0;
+    /** The version of each document's snapshot, by URI. */
+    private readonly versions = new Map<string, number>();
 
     /**
      * @param model one snapshot, or one per document (merged; namespaces declared
@@ -225,6 +256,7 @@ export class ModelIndex {
         const pending: { element: Mutable<ModelElement>; dto: SysMLElementDTO }[] = [];
         snapshots.forEach((snapshot, i) => {
             this.currentUri = uris[i];
+            if (uris[i] !== undefined && typeof snapshot.version === 'number') this.versions.set(uris[i] as string, snapshot.version);
             for (const dto of snapshot.elements ?? []) this.add(dto, undefined, false, pending);
         });
         this.currentUri = undefined;
@@ -242,7 +274,23 @@ export class ModelIndex {
         this.collectFlows();
         this.collectNaryConnections();
         this.collectAliases();
+        this.collectLinks(snapshots, uris);
         for (const snapshot of snapshots) this.collectErrors(snapshot);
+    }
+
+    /** Every relationship whose ends the language server resolves to elements of this model (see `ModelLink`). */
+    get links(): readonly ModelLink[] {
+        return this.linkList;
+    }
+
+    /** How many relationships have an end the language server did not resolve to an element of this model. */
+    get unresolvedLinks(): number {
+        return this.unresolved;
+    }
+
+    /** The version of the document `uri` this model was built from, when known. */
+    versionOf(uri: string): number | undefined {
+        return this.versions.get(uri);
     }
 
     /**
@@ -408,6 +456,7 @@ export class ModelIndex {
         const existing = this.elements.get(id) as Mutable<ModelElement> | undefined;
         if (existing) {
             this.declare(existing.id, dto);
+            if (dto.relationships?.length) this.ownedRelationships.push({ ownerId: existing.id, uri: this.currentUri, relationships: dto.relationships });
             for (const child of dto.children ?? []) this.add(child, existing, existing.isVariation, pending);
             return;
         }
@@ -422,6 +471,9 @@ export class ModelIndex {
             name,
             hasDeclaredName: !!dto.declaredName,
             displayName: dto.displayName,
+            qualifiedName: dto.qualifiedName
+                ?? [owner?.qualifiedName, name || dto.displayName].filter(Boolean).join('::'),
+            ...(attributes.documentation === undefined || attributes.documentation === '' ? {} : { documentation: String(attributes.documentation) }),
             shortName: dto.declaredShortName ?? dto.shortName ?? undefined,
             ownerId: owner?.id,
             childIds: [],
@@ -472,6 +524,7 @@ export class ModelIndex {
         };
         this.elements.set(id, element);
         this.declare(id, dto);
+        if (dto.relationships?.length) this.ownedRelationships.push({ ownerId: id, uri: this.currentUri, relationships: dto.relationships });
         if (usages.length > 0) this.metadataUsages.set(id, usages);
         if (dto.symbolId) this.bySymbol.set(dto.symbolId, id);
         if (dto.inheritedMembers?.length) this.inheritedSymbols.set(id, dto.inheritedMembers.map(member => member.id));
@@ -580,6 +633,44 @@ export class ModelIndex {
         this.connectionList.push({
             kind, elementId: element?.id, contextId, name: relationship.name ?? element?.name ?? '',
             source: relationship.source, target: relationship.target, ...details,
+        });
+    }
+
+    /**
+     * The relationships of every element and document between the elements
+     * the language server resolves their ends to, each once (the same
+     * relationship can be reported by its element and by its document).
+     */
+    private collectLinks(snapshots: readonly SysMLModelResult[], uris: readonly (string | undefined)[]): void {
+        const seen = new Map<string, number>();
+        const last = <T>(chain: readonly T[] | undefined): T | undefined => chain?.[chain.length - 1];
+        const add = (relationship: RelationshipDTO, uri: string | undefined, declaringId?: string): void => {
+            const evidence = this.bySymbolId(relationship.symbolId) ?? this.bySymbolId(relationship.ownerId) ?? this.get(declaringId);
+            const source = this.bySymbolId(relationship.sourceId ?? last(relationship.sourceChain) ?? undefined);
+            const target = this.bySymbolId(relationship.targetId ?? last(relationship.targetChain) ?? undefined);
+            if (!source || !target) { this.unresolved++; return; }
+            const kind = relationship.type.toLowerCase();
+            const located = relationship.range && uri !== undefined;
+            const key = `${kind}|${source.id}|${target.id}|${evidence?.id ?? source.id}`;
+            const known = seen.get(key);
+            if (known !== undefined) {
+                // Reported twice: keep the place the server gives.
+                if (located) this.linkList[known] = { ...this.linkList[known], uri, range: relationship.range };
+                return;
+            }
+            seen.set(key, this.linkList.length);
+            this.linkList.push({
+                kind, sourceId: source.id, targetId: target.id,
+                ...(evidence ? { evidenceId: evidence.id } : {}),
+                ...(located ? { uri, range: relationship.range }
+                    : (evidence ?? source).uri ? { uri: (evidence ?? source).uri, range: (evidence ?? source).range } : {}),
+            });
+        };
+        for (const { ownerId, uri, relationships } of this.ownedRelationships) {
+            for (const relationship of relationships) add(relationship, uri, ownerId);
+        }
+        snapshots.forEach((snapshot, i) => {
+            for (const relationship of snapshot.relationships ?? []) add(relationship, uris[i]);
         });
     }
 

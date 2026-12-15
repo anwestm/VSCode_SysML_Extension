@@ -5,6 +5,7 @@ import { join } from 'path';
 import * as vscode from 'vscode';
 import { createMessageConnection, IPCMessageReader, IPCMessageWriter, MessageConnection } from 'vscode-jsonrpc/node';
 import { answerArchitectureQuestion, buildArchitectureGraph } from '../architecture/architectureGraph';
+import { ModelIndex } from '../diagram/model/modelIndex';
 import {
     applySourceEdits,
     editableFields,
@@ -278,9 +279,7 @@ suite('Workbench with published LSP', function () {
     test('Architecture Explorer answers the sample from published LSP evidence', async () => {
         const text = readFileSync(join(__dirname, '../../samples/architecture-explorer.sysml'), 'utf8');
         const source = (await snapshotFor(text)).documents[0];
-        const graph = buildArchitectureGraph([{ uri: source.uri, label: source.label,
-            version: source.version, elements: source.model.elements ?? [],
-            relationships: source.model.relationships ?? [] }]);
+        const graph = buildArchitectureGraph(new ModelIndex(source.model, [source.uri]));
         const find = (name: string) => {
             const node = graph.nodes.find(candidate => candidate.name === name);
             assert.ok(node, `Missing parsed element: ${name}`);
