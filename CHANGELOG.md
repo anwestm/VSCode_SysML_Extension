@@ -4,6 +4,11 @@
 
 ### Changed
 
+- Language server `0.50.0-anwestm.10`: fewer false errors and warnings on valid models (conformance-tested against
+  the OMG SysML v2 release). Snapshots and time slices (`snapshot s { … }`) are elements of their own in diagrams,
+  the Model tree and outline, with their members under them, and `:>> t` in two sibling snapshots is no longer
+  "ambiguous". A requirement's `subject` replaces the inherited one; feature chains in constraints resolve; words in
+  comments and a constraint with only `doc` no longer give warnings.
 - Impact Analysis works on the model the diagrams draw (`ModelIndex`, from `WorkspaceModel`) instead of reading each file
   itself. Its elements are the diagrams' elements, with the same ids, so a diagram node, the Model tree and Impact
   Analysis name the same thing, and "Open in its diagram" no longer matches elements by name or position
