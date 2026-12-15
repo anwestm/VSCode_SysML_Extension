@@ -8,14 +8,18 @@
  * - Specialization depth overview
  * - Parse performance
  *
- * Data source: `stats` + `resolvedTypes` from `sysml/model`.
+ * Data source: `stats` + `resolvedTypes` from `sysml/model`, of a file or of
+ * every file declaring a package. The files and packages to choose from are
+ * the model the diagrams use (`ModelSource`).
  */
 
 import * as vscode from 'vscode';
 import { isModelDocument } from '../modelLanguage';
 import { LspModelProvider } from '../providers/lspModelProvider';
 import type { ResolvedTypeDTO } from 'sysml-v2-lsp';
-import { checkCancelled, checkFileBudgets, withModelProgress } from '../resourceLimits';
+import { sumStats } from '../diagram/host/workspaceModel';
+import { checkCancelled, withModelProgress } from '../resourceLimits';
+import type { ModelSource } from './modelSource';
 import { createNonce } from '../nonce';
 
 interface ComplexityData {
@@ -60,6 +64,8 @@ export class ModelDashboardPanel {
     private readonly _panel: vscode.WebviewPanel;
     private readonly _disposables: vscode.Disposable[] = [];
     private _lspModelProvider: LspModelProvider | undefined;
+    /** The model the diagrams use: the files and packages to choose from. */
+    private _source: ModelSource | undefined;
     /** Cached dashboard data for instant re-renders. */
     private _lastData: DashboardData | undefined;
     /** Cache key for last successful model fetch: `${uri}|${documentVersion}`. */
@@ -78,7 +84,7 @@ export class ModelDashboardPanel {
     private _fileOptions: DashboardTargetOption[] = [];
     /** Workspace-mode semantic/package options. */
     private _semanticOptions: DashboardTargetOption[] = [];
-    /** Package name -> source file URIs that contain the package. */
+    /** Package qualified name -> the files declaring it (a package may be split over files). */
     private _packageSources = new Map<string, string[]>();
     /** Whether dropdown options should be recomputed. */
     private _targetOptionsDirty = true;
@@ -95,9 +101,11 @@ export class ModelDashboardPanel {
         lspModelProvider: LspModelProvider | undefined,
         documentUri?: vscode.Uri,
         packageName?: string,
+        source?: ModelSource,
     ) {
         this._panel = panel;
         this._lspModelProvider = lspModelProvider;
+        this._source = source;
         this._documentUri = documentUri;
         this._selectedPackageName = packageName;
         if (packageName) {
@@ -121,16 +129,22 @@ export class ModelDashboardPanel {
         );
     }
 
-    /** Create or reveal the Model Metrics panel. */
+    /**
+     * Create or reveal the Model Metrics panel.
+     * @param packageName a package's qualified name, to show the files declaring it
+     * @param source      the model the diagrams use, for the files and packages to choose from
+     */
     static async createOrShow(
         extensionUri: vscode.Uri,
         lspModelProvider: LspModelProvider | undefined,
         documentUri?: vscode.Uri,
         packageName?: string,
+        source?: ModelSource,
     ): Promise<ModelDashboardPanel> {
         if (ModelDashboardPanel.currentPanel) {
             ModelDashboardPanel.currentPanel._panel.reveal(vscode.ViewColumn.Active);
             ModelDashboardPanel.currentPanel._lspModelProvider = lspModelProvider;
+            if (source) ModelDashboardPanel.currentPanel._source = source;
             if (documentUri) {
                 ModelDashboardPanel.currentPanel._documentUri = documentUri;
             }
@@ -154,7 +168,7 @@ export class ModelDashboardPanel {
             { enableScripts: true, enableCommandUris: true, localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'media')] },
         );
 
-        const dashboard = new ModelDashboardPanel(panel, lspModelProvider, documentUri, packageName);
+        const dashboard = new ModelDashboardPanel(panel, lspModelProvider, documentUri, packageName, source);
         dashboard._stylesheet = String(panel.webview.asWebviewUri?.(vscode.Uri.joinPath(extensionUri, 'media', 'ui', 'sysml-ui.css')) ?? '');
         dashboard._metricsStylesheet = String(panel.webview.asWebviewUri?.(vscode.Uri.joinPath(extensionUri, 'media', 'webview', 'modelMetrics.css')) ?? '');
         ModelDashboardPanel.currentPanel = dashboard;
@@ -286,28 +300,35 @@ export class ModelDashboardPanel {
         await this._refreshTargetOptions(uri, token);
         checkCancelled(token);
 
+        // A package: every file declaring it. A file: that file.
+        let uris = [uri];
         if (this._targetMode === 'semantic' && this._selectedPackageName) {
             const sourceUris = this._packageSources.get(this._selectedPackageName);
-            const semanticUri = sourceUris && sourceUris.length > 0 ? sourceUris[0] : undefined;
-            if (semanticUri) {
-                uri = semanticUri;
-                diagnosticUri = vscode.Uri.parse(semanticUri);
-                fileName = diagnosticUri.path.split('/').pop() ?? 'unknown';
-                const openDoc = vscode.workspace.textDocuments?.find(d => d.uri.toString() === semanticUri);
-                documentVersion = openDoc?.version ?? -1;
+            if (sourceUris && sourceUris.length > 0) {
+                uris = sourceUris;
+                uri = sourceUris[0];
+                diagnosticUri = vscode.Uri.parse(uri);
+                fileName = sourceUris.length > 1 ? `${this._selectedPackageName} (${sourceUris.length} files)`
+                    : diagnosticUri.path.split('/').pop() ?? 'unknown';
                 this._documentUri = diagnosticUri;
             }
         }
 
-        if (documentVersion < 0) {
-            const document = await vscode.workspace.openTextDocument(diagnosticUri);
-            checkCancelled(token);
-            documentVersion = document.version;
+        const versions: number[] = [];
+        for (const each of uris) {
+            const openDoc = vscode.workspace.textDocuments?.find(d => d.uri.toString() === each);
+            let version = each === uri && documentVersion >= 0 && uris.length === 1 ? documentVersion : openDoc?.version ?? -1;
+            if (version < 0) {
+                const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(each));
+                checkCancelled(token);
+                version = document.version;
+            }
+            versions.push(version);
         }
 
-        const dataKey = documentVersion >= 0 ? `${uri}|${documentVersion}` : undefined;
+        const dataKey = versions.every(version => version >= 0) ? uris.map((each, i) => `${each}|${versions[i]}`).join(',') : undefined;
         if (this._lastData && dataKey && dataKey === this._lastDataKey) {
-            const { diagnosticErrors, diagnosticWarnings } = this._countDiagnostics(diagnosticUri);
+            const { diagnosticErrors, diagnosticWarnings } = this._countDiagnostics(uris);
             if (this._lastData.diagnosticErrors !== diagnosticErrors || this._lastData.diagnosticWarnings !== diagnosticWarnings) {
                 this._lastData = {
                     ...this._lastData,
@@ -321,25 +342,30 @@ export class ModelDashboardPanel {
         }
 
         try {
-            const result = await this._lspModelProvider.getModel(uri, ['resolvedTypes'], token);
-            checkCancelled(token);
-            if (result.version < 0 || !result.stats) {
-                this._lastDataKey = undefined;
-                this._showEmpty(
-                    'Model data is not available yet. Refresh the dashboard after parsing completes.');
-                return;
+            const results = [];
+            for (const each of uris) {
+                const result = await this._lspModelProvider.getModel(each, ['resolvedTypes'], token);
+                checkCancelled(token);
+                if (result.version < 0 || !result.stats) {
+                    this._lastDataKey = undefined;
+                    this._showEmpty(
+                        'Model data is not available yet. Refresh the dashboard after parsing completes.');
+                    return;
+                }
+                results.push({ ...result, stats: result.stats });
             }
-            const rawStats = result.stats;
+            // The files' statistics summed; the complexity report is the server's for one file, so only of one.
+            const summed = sumStats(results.map(result => result.stats));
             const stats = {
-                ...rawStats,
-                complexity: rawStats.complexity as ComplexityData | undefined,
+                ...(results.length === 1 ? results[0].stats : summed as NonNullable<typeof summed>),
+                complexity: results.length === 1 ? results[0].stats.complexity as ComplexityData | undefined : undefined,
             };
 
-            const { diagnosticErrors, diagnosticWarnings } = this._countDiagnostics(diagnosticUri);
+            const { diagnosticErrors, diagnosticWarnings } = this._countDiagnostics(uris);
 
             const data: DashboardData = {
                 stats,
-                resolvedTypes: result.resolvedTypes ?? {},
+                resolvedTypes: Object.assign({}, ...results.map(result => result.resolvedTypes ?? {})),
                 fileName,
                 fileUri: diagnosticUri.toString(),
                 diagnosticErrors,
@@ -375,29 +401,24 @@ export class ModelDashboardPanel {
             return;
         }
 
-        const files = await vscode.workspace.findFiles(
-            '**/*.{sysml,kerml}', '**/node_modules/**', undefined, token);
-        await checkFileBudgets(files, token);
-        const fileOptions: DashboardTargetOption[] = [];
+        if (!this._source) {
+            this._targetOptions = [];
+            this._fileOptions = [];
+            this._semanticOptions = [];
+            this._packageSources.clear();
+            return;
+        }
+        // The model's files (`sysml.scan.skipDirectories` honoured) and its packages, each with every file declaring it.
+        const [files, index] = await Promise.all([this._source.files(token), this._source.index()]);
+        checkCancelled(token);
+        const fileOptions: DashboardTargetOption[] = files.map(file => ({
+            value: `file:${encodeURIComponent(file.toString())}`,
+            label: vscode.workspace.asRelativePath(file, false),
+        }));
         const packageSources = new Map<string, string[]>();
-
-        for (const file of files) {
-            checkCancelled(token);
-            const fileUri = file.toString();
-            const rel = vscode.workspace.asRelativePath(file, false);
-            fileOptions.push({
-                value: `file:${encodeURIComponent(fileUri)}`,
-                label: rel,
-            });
-
-            const packageNames = await this._extractPackageNames(file);
-            for (const pkg of packageNames) {
-                const existing = packageSources.get(pkg) ?? [];
-                if (!existing.includes(fileUri)) {
-                    existing.push(fileUri);
-                }
-                packageSources.set(pkg, existing);
-            }
+        for (const element of index.all()) {
+            if ((element.kind !== 'package' && element.kind !== 'library package') || !element.name) continue;
+            packageSources.set(element.qualifiedName, [...new Set(index.declarationsOf(element.id).map(declaration => declaration.uri))]);
         }
 
         const currentFileValue = `file:${encodeURIComponent(currentUri)}`;
@@ -437,23 +458,6 @@ export class ModelDashboardPanel {
                     this._selectedPackageName = decodeURIComponent(first.slice(4));
                 }
             }
-        }
-    }
-
-    private async _extractPackageNames(uri: vscode.Uri): Promise<string[]> {
-        try {
-            const existingDoc = vscode.workspace.textDocuments?.find(d => d.uri.toString() === uri.toString());
-            const text = existingDoc ? existingDoc.getText()
-                : new globalThis.TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
-            const re = /\bpackage\s+([A-Za-z_][A-Za-z0-9_:]*)/g;
-            const names = new Set<string>();
-            let m: RegExpExecArray | null;
-            while ((m = re.exec(text)) !== null) {
-                names.add(m[1]);
-            }
-            return [...names];
-        } catch {
-            return [];
         }
     }
 
@@ -583,10 +587,10 @@ export class ModelDashboardPanel {
         return !!editor && isModelDocument(editor.document) && editor.document.uri.toString() === target;
     }
 
-    private _countDiagnostics(uri: vscode.Uri): { diagnosticErrors: number; diagnosticWarnings: number } {
+    private _countDiagnostics(uris: readonly string[]): { diagnosticErrors: number; diagnosticWarnings: number } {
         let diagnosticErrors = 0;
         let diagnosticWarnings = 0;
-        for (const d of vscode.languages.getDiagnostics(uri)) {
+        for (const d of uris.flatMap(uri => vscode.languages.getDiagnostics(vscode.Uri.parse(uri)))) {
             if (d.severity === vscode.DiagnosticSeverity.Error) diagnosticErrors++;
             else if (d.severity === vscode.DiagnosticSeverity.Warning) diagnosticWarnings++;
         }

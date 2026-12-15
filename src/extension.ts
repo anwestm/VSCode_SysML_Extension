@@ -469,11 +469,11 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                 const treeItem = target as ModelTreeItem;
                 fileUri = treeItem.elementUri;
                 if (treeItem.element.kind === 'package') {
-                    packageName = treeItem.element.name;
+                    packageName = treeItem.element.qualifiedName;
                 }
             }
 
-            ModelDashboardPanel.createOrShow(context.extensionUri, lspModelProvider, fileUri, packageName);
+            ModelDashboardPanel.createOrShow(context.extensionUri, lspModelProvider, fileUri, packageName, documentDiagrams?.modelSource);
             telemetry?.panelOpened('dashboard');
         })
     );
