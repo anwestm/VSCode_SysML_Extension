@@ -337,16 +337,25 @@ action throttleToWheel {
         out motorCurrent : Real;
     }
 
+    // Both motors run in parallel: each `then` after the fork starts from the fork.
+    // (`then action a {…} then action b {…}` would run b after a.)
     then fork;
-    then action spinFront : SpinMotor {
+        then spinFront;
+        then spinRear;
+
+    action spinFront : SpinMotor {
         in motorCurrent : Real;
         out rpm : Real;
     }
-    then action spinRear : SpinMotor {
+    then motorsDone;
+
+    action spinRear : SpinMotor {
         in motorCurrent : Real;
         out rpm : Real;
     }
-    join;
+    then motorsDone;
+
+    join motorsDone;
 
     then action transmit : TransmitTorque {
         in rpm : Real;

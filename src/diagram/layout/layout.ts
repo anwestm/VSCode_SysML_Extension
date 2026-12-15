@@ -215,6 +215,9 @@ function arrange(root: ElkNode, options: LayoutOptions): void {
 
 async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction: 'DOWN' | 'RIGHT'): Promise<LaidOutDiagram> {
     const { measurer, metrics } = options;
+    // The sides the flow enters and leaves a symbol by: its name goes on another (above a bar
+    // across a flow to the right, beside one across a flow downwards).
+    const flowSides: readonly Side[] = direction === 'DOWN' ? ['NORTH', 'SOUTH'] : ['WEST', 'EAST'];
     const measures = new Map<string, NodeMeasure>();
     const portLabels = new Map<string, MeasuredLine[]>();
     const edgeLabels = new Map<string, MeasuredLine[][]>();
@@ -295,7 +298,7 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
     root.edges = [...root.edges ?? [], ...regionEdges];
 
     function toElkNode(node: GraphNode): ElkNode {
-        const measure = measureNode(node, measurer, metrics);
+        const measure = measureNode(node, measurer, metrics, direction);
         measures.set(node.id, measure);
         if (node.lanes) return laneContainer(node, measure);
         if (symbolSize(node)) {
@@ -308,7 +311,7 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
                 layoutOptions: {
                     // An actor's name is below the figure (8.2.3.21 actor).
                     'elk.nodeSize.constraints': '',
-                    'elk.nodeLabels.placement': node.production === 'actor' ? 'OUTSIDE V_BOTTOM H_CENTER' : symbolLabelPlacement(diamondEnds.nodes.get(node.id)),
+                    'elk.nodeLabels.placement': node.production === 'actor' ? 'OUTSIDE V_BOTTOM H_CENTER' : symbolLabelPlacement(diamondEnds.nodes.get(node.id) ?? flowSides),
                     ...(dot ? { 'elk.portConstraints': 'FIXED_SIDE', 'elk.portAlignment.default': 'CENTER' } : {}),
                     ...(diamondEnds.nodes.has(node.id) ? { 'elk.portConstraints': 'FIXED_POS' } : {}),
                 },
@@ -405,7 +408,8 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
                 headerWidth: laneMeasure.width,
                 headerHeight: laneMeasure.headerHeight,
                 nodes: lane.children.map(child => {
-                    const childMeasure = measureNode(child, measurer, metrics);
+                    // The flow in the lanes runs downwards (laneLayout.ts).
+                    const childMeasure = measureNode(child, measurer, metrics, 'DOWN');
                     measures.set(child.id, childMeasure);
                     return { id: child.id, width: childMeasure.width, height: childMeasure.height };
                 }),
@@ -618,7 +622,7 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
         const box = { x: origin.x, y: origin.y, width: elk?.width ?? 0, height: elk?.height ?? 0 };
         const elkPort = (id: string): ElkPort | undefined => elk?.ports?.find(p => p.id === id);
         const ports = node.ports.map(port => laidOutPort(port, elkPort, box));
-        const measure = measures.get(node.id) ?? measureNode(node, measurer, metrics);
+        const measure = measures.get(node.id) ?? measureNode(node, measurer, metrics, direction);
         const elkLabel = elk?.labels?.[0];
         const label = elkLabel && measure.header.length ? {
             box: { ...shift(elkLabel), width: elkLabel.width ?? 0, height: elkLabel.height ?? 0 },
@@ -658,7 +662,7 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
         const leaf = (child: GraphNode): LaidOutNode => {
             const box = at(layout.nodes.get(child.id));
             return {
-                node: child, box, measure: measures.get(child.id) ?? measureNode(child, measurer, metrics),
+                node: child, box, measure: measures.get(child.id) ?? measureNode(child, measurer, metrics, 'DOWN'),
                 children: [], ports: sidePorts(child, box),
             };
         };

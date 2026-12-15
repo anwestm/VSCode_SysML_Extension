@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Fork and join bars lie across the flow in every layout direction: flat in a diagram laid out downwards (they
+  stayed upright, so the successions entered the bar's narrow end), upright in one laid out to the right, and flat
+  in swimlanes. The successions enter and leave a bar on its long sides, and the name of a fork, join or other
+  symbol is put beside the flow instead of where the successions arrive.
+- The RC car sample's drive flow runs both motors in parallel: `then fork; then spinFront; then spinRear;` with
+  each motor followed by `then motorsDone;` and `join motorsDone;`. It wrote `then action spinFront {…} then action
+  spinRear {…}`, which in SysML runs `spinRear` after `spinFront` (a `then` before an action starts from the
+  action before it) and left the join without incoming successions.
+
 ### Changed
 
 - Language server `0.50.0-anwestm.10`: fewer false errors and warnings on valid models (conformance-tested against
