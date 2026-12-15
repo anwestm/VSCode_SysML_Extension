@@ -1,4 +1,11 @@
-import type { SysMLElementDTO, SysMLModelResult } from 'sysml-v2-lsp';
+/**
+ * The Model Workbench's model: the elements and the satisfy, verify and
+ * dependency relationships of the model the diagrams use (`ModelIndex`),
+ * each with where its declaration is in the source text, which edits need.
+ * Rows and links are identified by the index's ids; a name is looked up only
+ * when the user types or pastes one (`elementNamed`).
+ */
+import type { ModelElement, ModelIndex } from '../diagram/model/modelIndex';
 import { checkLimit, internalSafetyLimits } from '../resourceLimits';
 import {
     applySourceEdits, editableFields, editDeclaration, insertMembers, insertVerification,
@@ -10,43 +17,57 @@ import {
     type SourceEdit,
 } from './modelEdits';
 
+/** A model document's source text, at the version the model was built from. */
 export interface ModelDocument {
     uri: string;
     label: string;
     version: number;
     text: string;
-    model: SysMLModelResult;
 }
 
-export interface ModelRow {
-    id: string;
+/** Where a declaration is in its document's text. */
+export interface SourceSpan {
     uri: string;
+    start: number;
+    end: number;
+}
+
+/**
+ * A named element of the model as the Workbench shows and edits it: the
+ * `ModelElement`'s id, name, qualified name and kind, its owner (the nearest
+ * named one), and its first declaration's source span and editable fields.
+ */
+export interface WorkbenchRow extends SourceSpan {
+    /** The element's id in the model (`ModelElement.id`). */
+    id: string;
     name: string;
     qualifiedName: string;
     type: string;
     parentId: string;
-    start: number;
-    end: number;
     fields?: EditableFields;
     documentation: string;
+    /** Every declaration whose source is loaded: more than one for a package split over files. */
+    declarations: SourceSpan[];
 }
 
-export interface ModelLink {
+/** A satisfy, verify or dependency relationship between two rows (`ModelIndex.links`). */
+export interface WorkbenchLink {
     id: string;
     uri: string;
     kind: LinkKind;
     source: string;
     target: string;
-    sourceId?: string;
-    targetId?: string;
+    sourceId: string;
+    targetId: string;
+    /** The statement's span, when it can be removed as a whole. */
     start?: number;
     end?: number;
 }
 
 export interface ModelSnapshot {
     documents: ModelDocument[];
-    rows: ModelRow[];
-    links: ModelLink[];
+    rows: WorkbenchRow[];
+    links: WorkbenchLink[];
 }
 
 export interface PlannedDocument {
@@ -65,19 +86,21 @@ export type WorkbenchOperation =
         uri: string; parentId: string; text: string };
 
 const fieldNames = ['identifier', 'documentation', 'typeName', 'multiplicity'] as const;
+const LINK_KINDS: ReadonlySet<string> = new Set<LinkKind>(['satisfy', 'verify', 'dependency']);
 
-/** Resolve references lexically, never by an ambiguous model-wide simple name. */
-export function resolveRow(rows: readonly ModelRow[], reference: string, owner?: ModelRow): ModelRow | undefined {
-    const segments = owner?.qualifiedName.split('::') || [];
-    while (segments.length) {
-        const candidate = `${segments.join('::')}::${reference}`;
-        const matches = rows.filter(row => row.qualifiedName === candidate);
-        if (matches.length === 1) return matches[0];
-        if (matches.length > 1) return undefined;
-        segments.pop();
+/**
+ * The row a name the user typed or pasted names: as a qualified name
+ * relative to `scope` and each namespace around it, else from the top
+ * level. The only name lookup of the Workbench: typed text has no id.
+ */
+export function elementNamed(snapshot: ModelSnapshot, reference: string, scope?: WorkbenchRow): WorkbenchRow | undefined {
+    const byName = new Map(snapshot.rows.map(row => [row.qualifiedName, row]));
+    const segments = scope?.qualifiedName.split('::') ?? [];
+    for (; segments.length; segments.pop()) {
+        const row = byName.get(`${segments.join('::')}::${reference}`);
+        if (row) return row;
     }
-    const matches = rows.filter(row => row.qualifiedName === reference);
-    return matches.length === 1 ? matches[0] : undefined;
+    return byName.get(reference);
 }
 
 /** The offset each line of `text` starts at. */
@@ -88,65 +111,57 @@ function lineOffsets(text: string): number[] {
     return offsets;
 }
 
-/** Build source-addressed rows and links from the language server's model snapshot. */
-export function buildSnapshot(documents: ModelDocument[]): ModelSnapshot {
-    const rows: ModelRow[] = [];
-    const rowBySymbol = new Map<string, ModelRow>();
-    for (const document of documents) {
-        const offsets = lineOffsets(document.text);
-        const visit = (elements: SysMLElementDTO[], parent?: ModelRow) => {
-            for (const element of elements) {
-                const start = offsets[element.range.start.line] + element.range.start.character;
-                const end = offsets[element.range.end.line] + element.range.end.character;
-                if (!Number.isInteger(start) || !Number.isInteger(end) || end < start
-                    || end > document.text.length) continue;
-                const name = element.name;
-                if (!name) { visit(element.children || [], parent); continue; }
-                const reference = /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : `'${name}'`;
-                const fields = editableFields(document.text.slice(start, end));
-                const row: ModelRow = {
-                    id: `${document.uri}#${start}:${end}`, uri: document.uri, name,
-                    // The language server's, else (one owned by an element without a name) the owner's and this name.
-                    qualifiedName: element.qualifiedName ?? (parent ? `${parent.qualifiedName}::${reference}` : reference),
-                    type: element.type, parentId: parent?.id || '', start, end, fields,
-                    documentation: String(element.attributes.documentation || fields?.documentation || ''),
-                };
-                rows.push(row);
-                if (element.symbolId) rowBySymbol.set(element.symbolId, row);
-                visit(element.children || [], row);
-            }
-        };
-        visit(document.model.elements || []);
-    }
-    const links: ModelLink[] = [];
-    const last = <T>(chain: readonly T[] | undefined): T | undefined => chain?.[chain.length - 1];
-    for (const document of documents) {
-        const offsets = lineOffsets(document.text);
-        const relationships = (document.model.relationships || []).filter(relationship =>
-            relationship.type === 'satisfy' || relationship.type === 'verify' || relationship.type === 'dependency');
-        for (const relationship of relationships) {
-            // The ends as the language server resolves them.
-            const source = rowBySymbol.get(relationship.sourceId ?? last(relationship.sourceChain) ?? '');
-            const target = rowBySymbol.get(relationship.targetId ?? last(relationship.targetChain) ?? '');
-            const range = relationship.range;
-            const start = range && offsets[range.start.line] + range.start.character;
-            const end = range && offsets[range.end.line] + range.end.character;
-            // Only a statement of one source and one target, without a body, can be removed as a whole.
-            const single = relationship.type !== 'dependency' || !relationship.symbolId
-                || relationships.filter(other => other.symbolId === relationship.symbolId).length === 1;
-            const statement = start !== undefined && end !== undefined && Number.isInteger(start) && Number.isInteger(end)
-                ? document.text.slice(start, end) : undefined;
-            const removable = single && statement !== undefined && statement.trimEnd().endsWith(';')
-                && !maskComments(statement).includes('{');
-            links.push({
-                id: `${document.uri}@${start ?? `semantic-${links.length}`}`, uri: document.uri,
-                kind: relationship.type as LinkKind,
-                source: source?.qualifiedName || relationship.source || '',
-                target: target?.qualifiedName || relationship.target,
-                sourceId: source?.id, targetId: target?.id,
-                ...(removable ? { start, end } : {}),
+/**
+ * The rows and links of a model, with their spans in the source of
+ * `documents` (the model's files at the versions it was built from).
+ */
+export function buildSnapshot(index: ModelIndex, documents: ModelDocument[]): ModelSnapshot {
+    const sources = new Map(documents.map(document => [document.uri, { document, offsets: lineOffsets(document.text) }]));
+    const spanOf = (uri: string | undefined, range: { start: { line: number; character: number }; end: { line: number; character: number } } | undefined): SourceSpan | undefined => {
+        const source = uri === undefined ? undefined : sources.get(uri);
+        if (!source || !range) return undefined;
+        const start = source.offsets[range.start.line] + range.start.character;
+        const end = source.offsets[range.end.line] + range.end.character;
+        return Number.isInteger(start) && Number.isInteger(end) && end >= start && end <= source.document.text.length
+            ? { uri: source.document.uri, start, end } : undefined;
+    };
+    const rows: WorkbenchRow[] = [];
+    // Each named element whose declaration is loaded, under its nearest named owner; an anonymous one is skipped.
+    const visit = (elements: readonly ModelElement[], parentId: string): void => {
+        for (const element of elements) {
+            const declarations = index.declarationsOf(element.id).map(d => spanOf(d.uri, d.range)).filter((d): d is SourceSpan => !!d);
+            const [first] = declarations;
+            if (!element.name || !first) { visit(index.children(element.id), parentId); continue; }
+            const fields = editableFields((sources.get(first.uri)?.document.text ?? '').slice(first.start, first.end));
+            rows.push({
+                id: element.id, ...first, name: element.name, qualifiedName: element.qualifiedName,
+                type: element.kind, parentId, fields, declarations,
+                documentation: element.documentation || fields?.documentation || '',
             });
+            visit(index.children(element.id), element.id);
         }
+    };
+    visit(index.roots, '');
+    const rowIds = new Set(rows.map(row => row.id));
+    const links: WorkbenchLink[] = [];
+    const candidates = index.links.filter(link => LINK_KINDS.has(link.kind) && rowIds.has(link.sourceId) && rowIds.has(link.targetId));
+    for (const link of candidates) {
+        const span = spanOf(link.uri, link.range);
+        // Only a statement of one source and one target, without a body, can be removed as a whole.
+        const single = link.kind !== 'dependency' || !link.relationshipId
+            || candidates.filter(other => other.relationshipId === link.relationshipId).length === 1;
+        const statement = span && sources.get(span.uri)?.document.text.slice(span.start, span.end);
+        const removable = single && statement !== undefined && statement.trimEnd().endsWith(';')
+            && !maskComments(statement).includes('{');
+        const source = index.require(link.sourceId);
+        const target = index.require(link.targetId);
+        links.push({
+            id: span ? `${span.uri}@${span.start}` : `semantic-${links.length}`,
+            uri: span?.uri ?? source.uri ?? '', kind: link.kind as LinkKind,
+            source: source.qualifiedName, target: target.qualifiedName,
+            sourceId: source.id, targetId: target.id,
+            ...(removable && span ? { start: span.start, end: span.end } : {}),
+        });
     }
     return { documents, rows, links };
 }
@@ -167,7 +182,7 @@ function changedSpan(before: string, after: string, base = 0): SourceEdit | unde
 /** Plan validated mutations without applying or saving any document. */
 export function planOperation(snapshot: ModelSnapshot, operation: WorkbenchOperation): PlannedDocument[] {
     const plans = new Map<string, PlannedDocument>();
-    const pendingMembers = new Map<string, { document: ModelDocument; parent?: ModelRow; members: string[] }>();
+    const pendingMembers = new Map<string, { document: ModelDocument; parent?: WorkbenchRow; members: string[] }>();
     const documentFor = (uri: string) => {
         const document = snapshot.documents.find(candidate => candidate.uri === uri);
         if (!document) throw new Error('Load the destination file before editing it.');
@@ -188,7 +203,7 @@ export function planOperation(snapshot: ModelSnapshot, operation: WorkbenchOpera
         plan.edits.push(edit);
     };
     const eolFor = (document: ModelDocument) => document.text.includes('\r\n') ? '\r\n' : '\n';
-    const addMember = (document: ModelDocument, parent: ModelRow | undefined, member: string) => {
+    const addMember = (document: ModelDocument, parent: WorkbenchRow | undefined, member: string) => {
         const key = parent?.id || document.uri;
         const pending = pendingMembers.get(key) || { document, parent, members: [] };
         pending.members.push(member);
@@ -209,8 +224,8 @@ export function planOperation(snapshot: ModelSnapshot, operation: WorkbenchOpera
     const addLink = (kind: LinkKind, sourceId: string, targetId: string) => {
         const source = rowFor(sourceId);
         const target = rowFor(targetId);
-        if (resolveRow(snapshot.rows, source.qualifiedName)?.id !== source.id
-            || resolveRow(snapshot.rows, target.qualifiedName)?.id !== target.id) {
+        // The statement names its ends by qualified name: one declared twice (a duplicate name) is ambiguous.
+        if ([source, target].some(row => row.type !== 'package' && row.declarations.length > 1)) {
             throw new Error('Relationship endpoints must have unique qualified names.');
         }
         if (kind !== 'dependency' && (!target.type.includes('requirement') || target.type.includes('def'))) {
@@ -226,7 +241,7 @@ export function planOperation(snapshot: ModelSnapshot, operation: WorkbenchOpera
         if (signatures.has(signature)) throw new Error('This relationship already exists.');
         signatures.add(signature);
         const document = documentFor(source.uri);
-        let parent: ModelRow | undefined = source;
+        let parent: WorkbenchRow | undefined = source;
         if (kind !== 'verify') {
             parent = source.parentId ? rowFor(source.parentId) : undefined;
             while (parent && parent.type !== 'package') parent = parent.parentId ? rowFor(parent.parentId) : undefined;
@@ -235,11 +250,14 @@ export function planOperation(snapshot: ModelSnapshot, operation: WorkbenchOpera
     };
     const createRequirements = (uri: string, parentId: string, items: RequirementInput[]) => {
         const document = documentFor(uri);
-        const parent = parentId ? rowFor(parentId) : undefined;
-        if (parent && (parent.uri !== uri || parent.type !== 'package')) {
+        const package_ = parentId ? rowFor(parentId) : undefined;
+        // A package split over files is added to where it is declared in the destination file.
+        const declaration = package_?.declarations.find(span => span.uri === uri);
+        if (package_ && (!declaration || package_.type !== 'package')) {
             throw new Error('Choose a package in the destination file.');
         }
-        const names = new Set(snapshot.rows.filter(row => row.uri === uri && row.parentId === parentId)
+        const parent = package_ && declaration ? { ...package_, ...declaration } : undefined;
+        const names = new Set(snapshot.rows.filter(row => row.parentId === parentId)
             .map(row => row.name));
         const identifiers = new Set(snapshot.rows.filter(row => row.uri === uri)
             .map(row => row.fields?.identifier).filter(Boolean));
@@ -255,7 +273,7 @@ export function planOperation(snapshot: ModelSnapshot, operation: WorkbenchOpera
                 throw new Error(`Identifier already exists in this file: ${item.identifier}`);
             }
             if (item.typeName) {
-                const type = resolveRow(snapshot.rows, item.typeName, parent);
+                const type = elementNamed(snapshot, item.typeName, parent);
                 if (!type?.type.includes('requirement') || !type.type.includes('def')) {
                     throw new Error(`Load and select a requirement definition for type: ${item.typeName}`);
                 }
@@ -348,15 +366,15 @@ export function planOperation(snapshot: ModelSnapshot, operation: WorkbenchOpera
                     if (!['satisfy', 'verify', 'dependency'].includes(record.kind)) {
                         throw new Error('kind must be satisfy, verify, or dependency.');
                     }
-                    const source = resolveRow(snapshot.rows, record.source);
-                    const target = resolveRow(snapshot.rows, record.target);
+                    const source = elementNamed(snapshot, record.source);
+                    const target = elementNamed(snapshot, record.target);
                     if (!source || !target) throw new Error('Use unique, loaded qualified names for source and target.');
                     addLink(record.kind as LinkKind, source.id, target.id);
                 }
             } else if (operation.mode === 'updates') {
                 const records = parsePaste(operation.text, ['qualifiedName', ...fieldNames]);
                 editCells(records.map(record => {
-                    const row = resolveRow(snapshot.rows, record.qualifiedName);
+                    const row = elementNamed(snapshot, record.qualifiedName);
                     if (!row) throw new Error(`Unknown or ambiguous qualifiedName: ${record.qualifiedName}`);
                     const fields = Object.fromEntries(fieldNames.filter(field => record[field] !== undefined)
                         .map(field => [field, record[field]]));

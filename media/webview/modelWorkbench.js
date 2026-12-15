@@ -53,11 +53,14 @@
     const kind = () => byId('link-kind').value;
     const isRequirement = row => row.type.includes('requirement');
     const requirementUsage = row => isRequirement(row) && !row.type.includes('def');
+    // A package split over files is declared in each of them (`declarations`).
+    const declaredIn = (row, uri) => (row.declarations || [row]).some(span => span.uri === uri);
+    const within = (row, parent) => (parent.declarations || [parent]).some(span =>
+        row.uri === span.uri && row.start >= span.start && row.end <= span.end);
     const inScope = row => {
         const parent = packageScope();
-        return (!fileScope() || row.uri === fileScope())
-            && (!parent || row.id === parent.id
-                || (row.uri === parent.uri && row.start >= parent.start && row.end <= parent.end));
+        return (!fileScope() || declaredIn(row, fileScope()))
+            && (!parent || row.id === parent.id || within(row, parent));
     };
     const matches = row => `${row.qualifiedName} ${row.type} ${row.fields?.identifier || ''} ${row.documentation}`
         .toLowerCase().includes(byId('search').value.toLowerCase());
@@ -291,7 +294,7 @@
         const file = snapshot.scopeUri || byId('file-scope').value || saved.file;
         const selectedPackage = byId('package-scope').value || saved.package;
         options(byId('file-scope'), [['', 'All files'], ...snapshot.documents.map(doc => [doc.uri, doc.label])], file);
-        const packages = snapshot.rows.filter(row => row.type === 'package' && (!fileScope() || row.uri === fileScope()));
+        const packages = snapshot.rows.filter(row => row.type === 'package' && (!fileScope() || declaredIn(row, fileScope())));
         const initial = snapshot.packageName ? packages.find(row => row.name === snapshot.packageName)?.id : undefined;
         options(byId('package-scope'), [['', 'All packages'], ...packages.map(row => [row.id, row.qualifiedName])], initial || selectedPackage);
     }
@@ -318,7 +321,7 @@
         const file = field('Destination file', 'destination-file', '', snapshot.documents.map(doc => [doc.uri, doc.label]));
         file.value = fileScope() || snapshot.documents[0]?.uri || '';
         const parent = field('Package', 'destination-package', '', []);
-        const fill = () => options(parent, [['', 'File root'], ...snapshot.rows.filter(row => row.uri === file.value
+        const fill = () => options(parent, [['', 'File root'], ...snapshot.rows.filter(row => declaredIn(row, file.value)
             && row.type === 'package').map(row => [row.id, row.qualifiedName])], packageScope()?.id);
         file.addEventListener('change', fill);
         fill();
