@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- Language server 0.50.0-anwestm.9: an action usage's parameters redefine its definition's by position, the
+  Interconnection View draws connections whose ends are written with `::` (`connect camera::optics to …`) again, and
+  Impact Analysis and the Model Workbench resolve satisfy relationships to requirements and viewpoints with quoted
+  names (`satisfy 'structural overview';`).
 - A diagram shows a feature once when a model declares it again without `:>>` (`part optics { … }` inside a part
   typed by a definition that has `optics`) or when an action usage declares its definition's parameters again: each
   was drawn twice, with the same id, since 0.69.0. The owned feature is shown.

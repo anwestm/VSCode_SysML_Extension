@@ -1,7 +1,8 @@
 /**
  * The sample models through the installed language server: every declared
  * and automatic view of each model draws a graph whose node and pin ids are
- * unique and whose edges end on them. The notation
+ * unique and whose edges end on them, and Impact Analysis and the Model
+ * Workbench resolve what the language server resolves. The notation
  * fixtures cover one construct each; the samples combine them as users write
  * models (parameters redeclared in an action usage, ends written with `::`,
  * quoted names).
@@ -15,11 +16,13 @@ import {
     createMessageConnection, IPCMessageReader, IPCMessageWriter, MessageConnection,
 } from 'vscode-jsonrpc/node';
 import type { SysMLModelResult } from 'sysml-v2-lsp';
+import { buildArchitectureGraph } from '../architecture/architectureGraph';
 import type { DiagramGraph, GraphNode, GraphPort } from '../diagram/core/graph';
 import { ModelIndex, type ModelElement } from '../diagram/model/modelIndex';
 import { buildDiagramGraph } from '../diagram/pipeline';
 import { DEFAULT_NODE_OPTIONS } from '../diagram/views/common';
 import { automaticViews, declaredViews, defaultViewKind, type ViewSpec } from '../diagram/views/viewSpec';
+import { buildSnapshot } from '../modelEditing/workbenchModel';
 
 const SAMPLES = path.resolve(__dirname, '..', '..', 'samples');
 
@@ -168,5 +171,30 @@ suite('Sample models through the installed language server', function () {
         assert.deepStrictEqual(decode?.ports.map(port => port.id), [
             'RemoteControlCar::throttleToWheel.decode.pwmSignal', 'RemoteControlCar::throttleToWheel.decode.throttlePercent',
         ]);
+    });
+
+    test('connections whose ends are written with :: are drawn', () => {
+        const index = indexOf(sample('Camera Example'));
+        const view = automaticViews(index, index.require('CameraTestIBD::CameraSystemAssembly'))[0];
+        const graph = buildDiagramGraph(index, view, DEFAULT_NODE_OPTIONS);
+        const connections = graph.edges.filter(edge => edge.elementId?.startsWith('CameraTestIBD::CameraSystemAssembly::'));
+        assert.strictEqual(connections.length, 4, `${connections.length} connections`);
+    });
+
+    test('Impact Analysis and the Workbench resolve a satisfied viewpoint with a quoted name', () => {
+        const s = sample('view-showcase.sysml');
+        const texts = s.files.map(file => fs.readFileSync(file, 'utf8'));
+        const graph = buildArchitectureGraph(s.files.map((file, i) => ({
+            uri: uriOf(file), label: path.basename(file), version: 1,
+            elements: s.models[i].elements ?? [], relationships: s.models[i].relationships ?? [],
+        })));
+        const name = new Map(graph.nodes.map(node => [node.id, node.qualifiedName]));
+        const satisfied = graph.edges.filter(edge => edge.kind === 'satisfy').map(edge => `${name.get(edge.source)} -> ${name.get(edge.target)}`);
+        assert.ok(satisfied.includes("ViewShowcase::'Structural Parts' -> ViewShowcase::'structural overview'"), satisfied.join('\n'));
+        const snapshot = buildSnapshot(s.files.map((file, i) => ({
+            uri: uriOf(file), label: path.basename(file), version: 1, text: texts[i], model: s.models[i],
+        })));
+        const links = snapshot.links.filter(link => link.kind === 'satisfy');
+        assert.ok(links.length >= 2 && links.every(link => link.sourceId && link.targetId), JSON.stringify(links));
     });
 });
