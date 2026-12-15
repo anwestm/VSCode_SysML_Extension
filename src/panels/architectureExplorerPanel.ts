@@ -193,7 +193,7 @@ export class ArchitectureExplorerPanel {
                     throw new Error('The model is catching up with source edits. Refresh to retry.');
                 }
                 documents.push({ uri: uri.toString(), label: vscode.workspace.asRelativePath(uri),
-                    version, text: document.getText(), elements: model.elements ?? [], relationships: model.relationships ?? [] });
+                    version, elements: model.elements ?? [], relationships: model.relationships ?? [] });
                 progress.report({ increment: 100 / this.uris.size });
             }
             if (generation !== this.generation || this.disposed) return;

@@ -1,10 +1,11 @@
 /**
  * An index over a `sysml/model` snapshot keyed by qualified name.
  *
- * The language server reports a containment tree of elements; this index gives
- * every element a stable, unique id (its qualified name), resolves the names in
- * typing, specialization, subsetting and redefinition, and computes inherited
- * features, so the view builders never have to match elements by simple name.
+ * The language server reports a containment tree of elements, the elements each
+ * name and end resolves to (`targetId`, end chains) and what each element
+ * inherits (`inheritedMembers`); this index gives every element a stable, unique
+ * id (its qualified name) and follows the server's resolution, so the view
+ * builders never have to match elements by name.
  *
  * Environment-neutral: no `vscode` import, so it runs in tests and webviews.
  */
@@ -77,6 +78,8 @@ export interface ModelElement {
     readonly multiplicity?: string;
     /** Feature value expression text after "=", e.g. "part2". */
     readonly value?: string;
+    /** For a value that is a feature path alone: the elements it resolves to, one per part (the server's `valueChain`). */
+    readonly valueChain?: readonly string[];
     readonly types: readonly ModelRef[];
     readonly conjugated: boolean;
     readonly specializes: readonly ModelRef[];
@@ -95,8 +98,15 @@ export interface ModelElement {
     readonly annotation?: { readonly body: string; readonly about: readonly string[]; readonly locale?: string; readonly language?: string };
     /** A dependency's clients and suppliers, as written (7.3.3). */
     readonly dependency?: { readonly clients: readonly string[]; readonly suppliers: readonly string[] };
-    /** Expose targets, filters and rendering of a view usage, as written. */
-    readonly view?: { readonly exposes: readonly string[]; readonly filters: readonly string[]; readonly rendering?: string };
+    /**
+     * Expose targets, filters and rendering of a view usage, as written, and the
+     * element each expose target names as the language server resolves it, by
+     * `symbolId` (`exposeTargetIds`; see `exposeTargetsOf`).
+     */
+    readonly view?: {
+        readonly exposes: readonly string[]; readonly filters: readonly string[]; readonly rendering?: string;
+        readonly exposeSymbolIds?: readonly (string | null)[];
+    };
 }
 
 export interface FeatureEntry {
@@ -133,6 +143,13 @@ export interface ModelConnection {
     /** Multiplicities a binary connection's ends declare (`connect [1] a to [0..*] b`), as written. */
     readonly sourceMultiplicity?: string;
     readonly targetMultiplicity?: string;
+    /**
+     * The elements `source` and `target` resolve to, one id per `.`-separated
+     * part, as the language server resolves them (`sourceChain`, `targetChain`);
+     * absent when a part is not in this model.
+     */
+    readonly sourceChain?: readonly string[];
+    readonly targetChain?: readonly string[];
 }
 
 /** An `import` of a namespace (7.5.3). */
@@ -151,6 +168,8 @@ export interface ConnectionEnd {
     /** The end's own name, its role (`a1` in `connect (a1 ::> a, …)`). */
     readonly name?: string;
     readonly multiplicity?: string;
+    /** The elements `path` resolves to, as `ModelConnection.sourceChain`. */
+    readonly chain?: readonly string[];
 }
 
 const NON_FEATURE_KINDS = new Set([
@@ -165,13 +184,20 @@ export class ModelIndex {
     private readonly connectionList: ModelConnection[] = [];
     private readonly importList: ModelImport[] = [];
     private readonly featureCache = new Map<string, readonly FeatureEntry[]>();
+    /** The memberships each type inherits, by `symbolId`, as the language server reports them (`inheritedMembers`). */
+    private readonly inheritedSymbols = new Map<string, readonly string[]>();
     private readonly flowEnds = new Map<string, { source: string; target: string; itemType?: string; isMessage?: boolean }>();
+    /** The resolved ends of each flow, from its `flow` (or succession flow's `succession`) relationship. */
+    private readonly flowChains = new Map<string, Pick<ModelConnection, 'sourceChain' | 'targetChain'>>();
     private readonly naryEnds = new Map<string, ConnectionEnd[]>();
-    /** `alias A for T;`: the target as written, by alias id. */
+    /** The ends of each n-ary connection as the language server resolves them, by `symbolId` (`ends[].chain`). */
+    private readonly naryChains = new Map<string, readonly ((string | null)[] | undefined)[]>();
+    /** Each element's value as the language server resolves it, by `symbolId` (`valueChain`). */
+    private readonly valueChains = new Map<string, readonly (string | null)[]>();
+    /** `alias A for T;`: the `symbolId` of the element it names, by alias id. */
     private readonly aliasTargets = new Map<string, string>();
     /** The aliases of each element, by target id (Table 4 `definition-name-with-alias`). */
     private readonly aliasIds = new Map<string, string[]>();
-    private containmentOnly = false;
     private currentUri: string | undefined;
     private readonly metadataUsages = new Map<string, readonly MetadataUsage[]>();
     private readonly errorIds = new Set<string>();
@@ -202,14 +228,11 @@ export class ModelIndex {
             for (const dto of snapshot.elements ?? []) this.add(dto, undefined, false, pending);
         });
         this.currentUri = undefined;
-        // Two passes: containment-only name lookup first, then again with
-        // inherited features for the references that are still unresolved.
-        this.containmentOnly = true;
         for (const { element, dto } of pending) this.resolveRefs(element, dto);
-        this.containmentOnly = false;
-        this.featureCache.clear();
-        for (const { element, dto } of pending) this.resolveRefs(element, dto);
-        this.featureCache.clear();
+        for (const [id, chain] of this.valueChains) {
+            const valueChain = this.chainIds(chain);
+            if (valueChain) (this.elements.get(id) as Mutable<ModelElement>).valueChain = valueChain;
+        }
         for (const snapshot of snapshots) {
             for (const relationship of snapshot.relationships ?? []) {
                 this.addConnection(relationship);
@@ -323,54 +346,42 @@ export class ModelIndex {
     }
 
     /**
-     * Features of a definition or usage: its owned features, then the features
-     * inherited from its general types (specializations for a definition; types,
-     * subsetted and redefined usages for a usage), excluding redefined ones.
+     * Features of a definition or usage: the features it inherits, as the
+     * language server reports them (`inheritedMembers`: from its general
+     * types, without redefined ones, KerML 8.3.3.1.10), then its owned ones.
+     * An inherited feature that is not in this model is left out.
      */
     features(id: string): readonly FeatureEntry[] {
-        return this.computeFeatures(id, new Set());
+        const cached = this.featureCache.get(id);
+        if (cached) return cached;
+        const inherited = (this.inheritedSymbols.get(id) ?? [])
+            .map(symbolId => this.bySymbolId(symbolId))
+            .filter((element): element is ModelElement => !!element && this.isFeature(element))
+            .map(element => ({ element, inherited: true }));
+        const own = this.children(id).filter(child => this.isFeature(child)).map(element => ({ element, inherited: false }));
+        const result = [...inherited, ...own];
+        this.featureCache.set(id, result);
+        return result;
     }
 
-    /**
-     * Resolve a name as written inside `fromId` (e.g. a type reference or the
-     * first segment of a feature path): search the enclosing namespaces and the
-     * features they inherit, innermost first, then the top level.
-     */
-    resolveName(text: string, fromId: string | undefined): ModelElement | undefined {
-        const segments = splitQualified(text.replace(/^~/, ''));
-        if (!segments.length) return undefined;
-        let scope: ModelElement | undefined = fromId ? this.get(fromId) : undefined;
-        let first: ModelElement | undefined;
-        while (scope && !first) {
-            first = this.memberNamed(scope.id, segments[0]);
-            scope = this.owner(scope);
-        }
-        first ??= this.roots.find(root => root.name === segments[0] || root.shortName === segments[0]);
-        let current = first;
-        for (const segment of segments.slice(1)) {
-            if (!current) return undefined;
-            current = this.memberNamed(current.id, segment);
-        }
-        return current;
+    /** A view's or view definition's expose targets as written, each with the element it names when that is in this model. */
+    exposeTargetsOf(element: ModelElement): ModelRef[] {
+        return (element.view?.exposes ?? []).map((text, i) => {
+            const id = this.bySymbolId(element.view?.exposeSymbolIds?.[i] ?? undefined)?.id;
+            return { text, ...(id ? { id } : {}) };
+        });
     }
 
-    /**
-     * Resolve a dotted feature path such as `part2.p3` relative to the element
-     * `contextId`. Returns the chain of features, or undefined when any
-     * segment does not resolve.
-     */
-    resolvePath(path: string, contextId: string): ModelElement[] | undefined {
-        const segments = path.split('.').map(segment => segment.trim()).filter(Boolean);
-        const chain: ModelElement[] = [];
-        for (const [index, segment] of segments.entries()) {
-            const previous = chain[chain.length - 1];
-            const current = index === 0 || !previous
-                ? this.memberNamed(contextId, segment) ?? this.resolveName(segment, contextId)
-                : this.memberNamed(previous.id, segment);
-            if (!current) return undefined;
-            chain.push(current);
-        }
-        return chain.length ? chain : undefined;
+    /** The elements of a chain of ids (`ModelConnection.sourceChain`), when there is one. */
+    chain(ids: readonly string[] | undefined): ModelElement[] | undefined {
+        const chain = ids?.map(id => this.get(id));
+        return chain?.length && chain.every(isDefined) ? chain as ModelElement[] : undefined;
+    }
+
+    /** A chain of `symbolId`s from the language server as element ids; undefined unless every part is in this model. */
+    private chainIds(chain: readonly (string | null)[] | undefined): string[] | undefined {
+        const ids = chain?.map(symbolId => symbolId === null ? undefined : this.bySymbol.get(symbolId));
+        return ids?.length && ids.every(isDefined) ? ids as string[] : undefined;
     }
 
     /** The definitions a usage is typed by (resolved), following subsetting when untyped. */
@@ -382,55 +393,6 @@ export class ModelIndex {
         return [...element.subsets, ...element.redefines, ...element.references]
             .map(ref => this.get(ref.id)).filter(isDefined)
             .flatMap(general => this.definitionsOf(general, seen));
-    }
-
-    /** Owned or inherited member with the given name or short name. */
-    private memberNamed(id: string, name: string): ModelElement | undefined {
-        const element = this.get(id);
-        if (!element) return undefined;
-        const unquoted = unquote(name);
-        const own = element.childIds.map(child => this.require(child))
-            .find(child => child.name === unquoted || child.shortName === unquoted);
-        if (own) return own;
-        if (element.kind === 'package' || element.kind === 'library package' || this.containmentOnly) return undefined;
-        return this.features(id).find(entry => entry.element.name === unquoted)?.element;
-    }
-
-    private computeFeatures(id: string, visiting: Set<string>): readonly FeatureEntry[] {
-        const cached = this.featureCache.get(id);
-        if (cached) return cached;
-        const element = this.get(id);
-        if (!element || visiting.has(id)) return [];
-        visiting.add(id);
-        const own = this.children(id).filter(child => this.isFeature(child));
-        // Inherited features first, as the specification lists them (Table 4).
-        const result: FeatureEntry[] = [];
-        const hidden = new Set<string>();
-        for (const feature of own) {
-            for (const redefined of feature.redefines) {
-                hidden.add(redefined.id ?? redefined.text);
-                hidden.add(lastSegment(redefined.text));
-            }
-            hidden.add(feature.name);
-        }
-        const generals = element.isDefinition
-            ? element.specializes
-            : [...element.types, ...element.subsets, ...element.redefines, ...element.references];
-        for (const general of generals) {
-            const target = this.get(general.id);
-            if (!target) continue;
-            for (const entry of this.computeFeatures(target.id, visiting)) {
-                const feature = entry.element;
-                if (hidden.has(feature.id) || hidden.has(feature.name)) continue;
-                hidden.add(feature.id);
-                hidden.add(feature.name);
-                result.push({ element: feature, inherited: true });
-            }
-        }
-        result.push(...own.map(child => ({ element: child, inherited: false })));
-        visiting.delete(id);
-        this.featureCache.set(id, result);
-        return result;
     }
 
     private add(
@@ -505,12 +467,15 @@ export class ModelIndex {
                 exposes: splitList(attributes.exposeTargets),
                 filters: splitList(attributes.viewFilters),
                 rendering: attributes.viewRendering === undefined ? undefined : String(attributes.viewRendering),
+                ...(dto.exposeTargetIds ? { exposeSymbolIds: dto.exposeTargetIds } : {}),
             } : undefined,
         };
         this.elements.set(id, element);
         this.declare(id, dto);
         if (usages.length > 0) this.metadataUsages.set(id, usages);
         if (dto.symbolId) this.bySymbol.set(dto.symbolId, id);
+        if (dto.inheritedMembers?.length) this.inheritedSymbols.set(id, dto.inheritedMembers.map(member => member.id));
+        if (dto.valueChain) this.valueChains.set(id, dto.valueChain);
         if (owner) (owner.childIds as string[]).push(id);
         else this.rootIds.push(id);
         pending.push({ element, dto });
@@ -526,29 +491,24 @@ export class ModelIndex {
             this.naryEnds.set(id, (dto.ends ?? []).map(end => ({
                 path: end.path, ...(end.name ? { name: end.name } : {}), ...(end.multiplicity ? { multiplicity: end.multiplicity } : {}),
             })));
+            this.naryChains.set(id, (dto.ends ?? []).map(end => end.chain));
         }
-        if (kind === 'alias' && attributes.aliasTarget !== undefined) this.aliasTargets.set(id, String(attributes.aliasTarget));
+        if (kind === 'alias' && dto.aliasTargetId) this.aliasTargets.set(id, dto.aliasTargetId);
         for (const child of dto.children ?? []) this.add(child, element, element.isVariation, pending);
     }
 
-    /** Aliases by the element they name, resolved where each alias is declared. */
+    /** Aliases by the element they name, as the language server resolves it (`aliasTargetId`). */
     private collectAliases(): void {
         for (const [id, target] of this.aliasTargets) {
-            const alias = this.require(id);
-            const named = this.resolveName(target, alias.ownerId);
+            const named = this.bySymbolId(target);
             if (named) this.aliasIds.set(named.id, [...this.aliasIds.get(named.id) ?? [], id]);
         }
     }
 
     private resolveRefs(element: Mutable<ModelElement>, dto: SysMLElementDTO): void {
-        const previous = (type: string): readonly ModelRef[] => type === 'typing' ? element.types
-            : type === 'specializes' ? element.specializes : type === 'subsetting' ? element.subsets
-                : type === 'redefinition' ? element.redefines : element.references;
         const refs = (type: string): ModelRef[] => (dto.relationships ?? [])
             .filter(relationship => relationship.type === type)
-            .map((relationship, index) => previous(type)[index]?.id
-                ? previous(type)[index]
-                : this.toRef(relationship, element));
+            .map(relationship => this.toRef(relationship));
         const typings = refs('typing');
         element.conjugated ||= typings.some(ref => ref.text.startsWith('~'));
         element.types = typings.map(ref => ref.text.startsWith('~') ? { ...ref, text: ref.text.slice(1) } : ref);
@@ -558,14 +518,12 @@ export class ModelIndex {
         element.references = refs('referenceSubsetting');
     }
 
-    private toRef(relationship: Pick<RelationshipDTO, 'target' | 'targetId' | 'type' | 'notation'>, from: ModelElement): ModelRef {
+    /** A specialization's target as written, and the element the language server resolves it to (`targetId`). */
+    private toRef(relationship: Pick<RelationshipDTO, 'target' | 'targetId' | 'notation'>): ModelRef {
         const text = relationship.target;
         const notation = relationship.notation || undefined;
         const byId = relationship.targetId ? this.bySymbol.get(relationship.targetId) : undefined;
-        // Resolve relative to the owner, so a feature does not find itself when
-        // it redefines an inherited feature of the same name.
-        const id = byId ?? this.resolveName(text, from.ownerId)?.id;
-        return { text, ...(id ? { id } : {}), ...(notation ? { notation } : {}) };
+        return { text, ...(byId ? { id: byId } : {}), ...(notation ? { notation } : {}) };
     }
 
     private addImport(relationship: RelationshipDTO): void {
@@ -576,7 +534,7 @@ export class ModelIndex {
         const kind = importKind === 'membership-deep' || importKind === 'namespace-shallow'
             || importKind === 'namespace-deep' ? importKind : 'membership';
         const visibility = relationship.visibility === 'public' || relationship.visibility === 'protected' ? relationship.visibility : 'private';
-        const id = this.resolveName(relationship.target, owner.ownerId)?.id;
+        const id = this.bySymbolId(relationship.targetId)?.id;
         this.importList.push({ ownerId: owner.id, target: { text: relationship.target, ...(id ? { id } : {}) }, kind, visibility });
     }
 
@@ -589,8 +547,15 @@ export class ModelIndex {
                             : relationship.type === 'allocation' ? 'allocation'
                                 : relationship.type === 'entryTransition' ? 'entryTransition'
                                     : undefined;
+        const sourceChain = this.chainIds(relationship.sourceChain);
+        const targetChain = this.chainIds(relationship.targetChain);
+        const chains = { ...(sourceChain ? { sourceChain } : {}), ...(targetChain ? { targetChain } : {}) };
+        // A flow's ends come with its element (`collectFlows`); its relationship gives them resolved.
+        const flow = relationship.type === 'flow' || relationship.type === 'succession' ? this.bySymbolId(relationship.symbolId) : undefined;
+        if (flow && this.flowEnds.has(flow.id)) this.flowChains.set(flow.id, chains);
         if (!kind || !relationship.source) return;
         const details = {
+            ...chains,
             ...(relationship.trigger ? { trigger: relationship.trigger } : {}),
             ...(relationship.guard ? { guard: relationship.guard } : {}),
             ...(relationship.effect ? { effect: relationship.effect } : {}),
@@ -632,9 +597,12 @@ export class ModelIndex {
         for (const [id, ends] of this.naryEnds) {
             const element = this.require(id);
             if (!element.ownerId) continue;
+            const chains = (this.naryChains.get(id) ?? []).map(chain => this.chainIds(chain));
+            const resolved = ends.map((end, i) => chains[i] ? { ...end, chain: chains[i] } : end);
             this.connectionList.push({
                 kind: element.kind === 'interface' ? 'interface' : 'connection', elementId: id, contextId: element.ownerId,
-                name: element.name, source: ends[0].path, target: ends[1].path, ends,
+                name: element.name, source: ends[0].path, target: ends[1].path, ends: resolved,
+                ...(chains[0] ? { sourceChain: chains[0] } : {}), ...(chains[1] ? { targetChain: chains[1] } : {}),
             });
         }
     }
@@ -648,6 +616,7 @@ export class ModelIndex {
                 kind: 'flow', elementId: id, contextId: element.ownerId,
                 name: element.name, source: ends.source, target: ends.target, itemType: ends.itemType,
                 ...(ends.isMessage ? { isMessage: true } : {}),
+                ...this.flowChains.get(id),
             });
         }
     }

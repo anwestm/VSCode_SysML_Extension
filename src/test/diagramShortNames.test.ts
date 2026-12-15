@@ -55,17 +55,18 @@ suite('Diagram short names (sysml.diagrams.qualifiedNames)', () => {
             element('package', 'Library', {
                 children: [element('package', 'Powertrain', {
                     children: [element('part def', 'Engine'), element('part def', 'Motor', {
-                        relationships: [rel({ type: 'specializes', source: 'Motor', target: 'Library::Powertrain::Engine' })],
+                        relationships: [rel({ type: 'specializes', source: 'Motor', target: 'Library::Powertrain::Engine', targetId: 'sym-Engine' })],
                     })],
                 })],
             }),
             element('package', 'Vehicles', {
                 children: [
                     element('part def', 'Car', {
-                        children: [element('part', 'engine', { relationships: [rel({ type: 'typing', source: 'engine', target: 'Library::Powertrain::Engine' })] })],
+                        children: [element('part', 'engine', { relationships: [rel({ type: 'typing', source: 'engine', target: 'Library::Powertrain::Engine', targetId: 'sym-Engine' })] })],
                     }),
                     element('view', 'overview', {
                         attributes: { exposeTargets: 'Vehicles::Car, Library::Powertrain::Motor' },
+                        exposeTargetIds: ['sym-Car', 'sym-Motor'],
                         relationships: [rel({ type: 'typing', source: 'overview', target: 'StandardViewDefinitions::GeneralView' })],
                     }),
                 ],

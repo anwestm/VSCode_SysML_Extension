@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Scene",
      "declaredShortName": null,
      "displayName": "Scene",
+     "qualifiedName": "Fixture::Scene",
      "symbolId": "7c866b09-96b6-5464-871d-38a449784024",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "camera",
      "declaredShortName": null,
      "displayName": "camera",
+     "qualifiedName": "Fixture::camera",
      "symbolId": "f9a15577-cd65-5ba5-aed0-479ded6e9675",
      "range": {
       "start": {
@@ -68,6 +71,7 @@
        "declaredName": "viewPort",
        "declaredShortName": null,
        "displayName": "viewPort",
+       "qualifiedName": "Fixture::camera::viewPort",
        "symbolId": "9f880522-140d-5874-816d-1482f579a809",
        "range": {
         "start": {
@@ -90,6 +94,7 @@
        "declaredName": "displayPort",
        "declaredShortName": null,
        "displayName": "displayPort",
+       "qualifiedName": "Fixture::camera::displayPort",
        "symbolId": "91328107-04d6-5e67-95ca-e4bd78f0ba89",
        "range": {
         "start": {
@@ -112,6 +117,7 @@
        "declaredName": "takePicture",
        "declaredShortName": null,
        "displayName": "takePicture",
+       "qualifiedName": "Fixture::camera::takePicture",
        "symbolId": "85dbe5b8-c07a-5399-9ca9-3503f8d6ae3f",
        "range": {
         "start": {
@@ -131,6 +137,7 @@
          "declaredName": "trigger",
          "declaredShortName": null,
          "displayName": "trigger",
+         "qualifiedName": "Fixture::camera::takePicture::trigger",
          "symbolId": "13fc4e22-e042-5f45-b48c-eb02c0491314",
          "range": {
           "start": {
@@ -150,6 +157,7 @@
            "declaredName": null,
            "declaredShortName": null,
            "displayName": "receiver",
+           "qualifiedName": "Fixture::camera::takePicture::trigger::receiver",
            "symbolId": "49261856-20a1-5d32-a4c6-4f037efced8d",
            "range": {
             "start": {
@@ -176,6 +184,9 @@
              "target": "receiver",
              "notation": ":>>"
             }
+           ],
+           "valueChain": [
+            "9f880522-140d-5874-816d-1482f579a809"
            ]
           }
          ],
@@ -191,6 +202,7 @@
          "declaredName": "focus",
          "declaredShortName": null,
          "displayName": "focus",
+         "qualifiedName": "Fixture::camera::takePicture::focus",
          "symbolId": "42303838-50f2-5aa0-8413-368879e4cd30",
          "range": {
           "start": {
@@ -210,6 +222,7 @@
            "declaredName": "scene",
            "declaredShortName": null,
            "displayName": "scene",
+           "qualifiedName": "Fixture::camera::takePicture::focus::scene",
            "symbolId": "733ca798-f2ad-5fc1-87de-54abf307e742",
            "range": {
             "start": {
@@ -226,7 +239,11 @@
             "direction": "in",
             "value": "trigger.scene"
            },
-           "relationships": []
+           "relationships": [],
+           "valueChain": [
+            "13fc4e22-e042-5f45-b48c-eb02c0491314",
+            null
+           ]
           },
           {
            "type": "item",
@@ -235,6 +252,7 @@
            "declaredName": "image",
            "declaredShortName": null,
            "displayName": "image",
+           "qualifiedName": "Fixture::camera::takePicture::focus::image",
            "symbolId": "e89992e3-750e-57ef-981a-41833cd5e575",
            "range": {
             "start": {
@@ -286,6 +304,14 @@
            "language": "sysml",
            "source": "focus.image",
            "target": "shoot.image",
+           "sourceChain": [
+            "42303838-50f2-5aa0-8413-368879e4cd30",
+            "e89992e3-750e-57ef-981a-41833cd5e575"
+           ],
+           "targetChain": [
+            "06c1e989-c272-532c-9609-857279e6dbcc",
+            "1a60cd9c-f38c-5872-8cac-dd30969c1395"
+           ],
            "symbolId": "38bdeaa9-864e-5305-a68a-604ea3fc9b72"
           }
          ]
@@ -297,6 +323,7 @@
          "declaredName": "shoot",
          "declaredShortName": null,
          "displayName": "shoot",
+         "qualifiedName": "Fixture::camera::takePicture::shoot",
          "symbolId": "06c1e989-c272-532c-9609-857279e6dbcc",
          "range": {
           "start": {
@@ -316,6 +343,7 @@
            "declaredName": "image",
            "declaredShortName": null,
            "displayName": "image",
+           "qualifiedName": "Fixture::camera::takePicture::shoot::image",
            "symbolId": "1a60cd9c-f38c-5872-8cac-dd30969c1395",
            "range": {
             "start": {
@@ -340,6 +368,7 @@
            "declaredName": "picture",
            "declaredShortName": null,
            "displayName": "picture",
+           "qualifiedName": "Fixture::camera::takePicture::shoot::picture",
            "symbolId": "0e8aa438-ffd8-5485-bc7c-b67b7739fa1d",
            "range": {
             "start": {
@@ -368,6 +397,7 @@
          "declaredName": "sendPicture",
          "declaredShortName": null,
          "displayName": "sendPicture",
+         "qualifiedName": "Fixture::camera::takePicture::sendPicture",
          "symbolId": "17cc3b98-cd96-547c-be64-ae7edd96d19c",
          "range": {
           "start": {
@@ -387,6 +417,7 @@
            "declaredName": "picture",
            "declaredShortName": null,
            "displayName": "picture",
+           "qualifiedName": "Fixture::camera::takePicture::sendPicture::picture",
            "symbolId": "6a2540af-47d3-53be-9028-2624aca7bbae",
            "range": {
             "start": {
@@ -413,6 +444,10 @@
              "target": "payload",
              "notation": ":>>"
             }
+           ],
+           "valueChain": [
+            "06c1e989-c272-532c-9609-857279e6dbcc",
+            "0e8aa438-ffd8-5485-bc7c-b67b7739fa1d"
            ]
           },
           {
@@ -422,6 +457,7 @@
            "declaredName": null,
            "declaredShortName": null,
            "displayName": "sender",
+           "qualifiedName": "Fixture::camera::takePicture::sendPicture::sender",
            "symbolId": "d7abc315-6d11-5041-a70d-13fa6210918b",
            "range": {
             "start": {
@@ -448,6 +484,10 @@
              "target": "sender",
              "notation": ":>>"
             }
+           ],
+           "valueChain": [
+            "1064e9aa-d31b-5564-bbf5-c8e43cb2b341",
+            "1db53940-2d67-5d34-81c9-aaff8c720a78"
            ]
           }
          ],
@@ -462,6 +502,12 @@
          "language": "sysml",
          "source": "trigger",
          "target": "focus",
+         "sourceChain": [
+          "13fc4e22-e042-5f45-b48c-eb02c0491314"
+         ],
+         "targetChain": [
+          "42303838-50f2-5aa0-8413-368879e4cd30"
+         ],
          "ownerId": "85dbe5b8-c07a-5399-9ca9-3503f8d6ae3f"
         },
         {
@@ -469,6 +515,12 @@
          "language": "sysml",
          "source": "shoot",
          "target": "sendPicture",
+         "sourceChain": [
+          "06c1e989-c272-532c-9609-857279e6dbcc"
+         ],
+         "targetChain": [
+          "17cc3b98-cd96-547c-be64-ae7edd96d19c"
+         ],
          "ownerId": "85dbe5b8-c07a-5399-9ca9-3503f8d6ae3f"
         }
        ]
@@ -484,6 +536,7 @@
      "declaredName": "screen",
      "declaredShortName": null,
      "displayName": "screen",
+     "qualifiedName": "Fixture::screen",
      "symbolId": "1064e9aa-d31b-5564-bbf5-c8e43cb2b341",
      "range": {
       "start": {
@@ -503,6 +556,7 @@
        "declaredName": "displayPort",
        "declaredShortName": null,
        "displayName": "displayPort",
+       "qualifiedName": "Fixture::screen::displayPort",
        "symbolId": "1db53940-2d67-5d34-81c9-aaff8c720a78",
        "range": {
         "start": {
@@ -529,6 +583,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -553,6 +608,11 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::ActionFlowView"
       }
+     ],
+     "exposeTargetIds": [
+      "f9a15577-cd65-5ba5-aed0-479ded6e9675",
+      "85dbe5b8-c07a-5399-9ca9-3503f8d6ae3f",
+      "1064e9aa-d31b-5564-bbf5-c8e43cb2b341"
      ]
     }
    ],
@@ -566,6 +626,12 @@
    "language": "sysml",
    "source": "trigger",
    "target": "focus",
+   "sourceChain": [
+    "13fc4e22-e042-5f45-b48c-eb02c0491314"
+   ],
+   "targetChain": [
+    "42303838-50f2-5aa0-8413-368879e4cd30"
+   ],
    "ownerId": "85dbe5b8-c07a-5399-9ca9-3503f8d6ae3f"
   },
   {
@@ -573,6 +639,12 @@
    "language": "sysml",
    "source": "shoot",
    "target": "sendPicture",
+   "sourceChain": [
+    "06c1e989-c272-532c-9609-857279e6dbcc"
+   ],
+   "targetChain": [
+    "17cc3b98-cd96-547c-be64-ae7edd96d19c"
+   ],
    "ownerId": "85dbe5b8-c07a-5399-9ca9-3503f8d6ae3f"
   },
   {
@@ -588,6 +660,14 @@
    "language": "sysml",
    "source": "focus.image",
    "target": "shoot.image",
+   "sourceChain": [
+    "42303838-50f2-5aa0-8413-368879e4cd30",
+    "e89992e3-750e-57ef-981a-41833cd5e575"
+   ],
+   "targetChain": [
+    "06c1e989-c272-532c-9609-857279e6dbcc",
+    "1a60cd9c-f38c-5872-8cac-dd30969c1395"
+   ],
    "symbolId": "38bdeaa9-864e-5305-a68a-604ea3fc9b72"
   },
   {

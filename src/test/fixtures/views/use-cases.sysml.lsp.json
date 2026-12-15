@@ -8,6 +8,7 @@
    "declaredName": "UseCases",
    "declaredShortName": null,
    "displayName": "UseCases",
+   "qualifiedName": "UseCases",
    "symbolId": "0b4dab1a-bb61-54f5-8d8a-6c896ccd9cde",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Vehicle",
      "declaredShortName": null,
      "displayName": "Vehicle",
+     "qualifiedName": "UseCases::Vehicle",
      "symbolId": "28aca427-7b3e-5727-a923-bd9b47576fa3",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Person",
      "declaredShortName": null,
      "displayName": "Person",
+     "qualifiedName": "UseCases::Person",
      "symbolId": "ef66aba9-b0a4-5a09-b8b5-6645d044694b",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "StartEngine",
      "declaredShortName": null,
      "displayName": "StartEngine",
+     "qualifiedName": "UseCases::StartEngine",
      "symbolId": "040ff4f7-c998-5872-be4d-73703d155fb1",
      "range": {
       "start": {
@@ -93,6 +97,7 @@
      "declaredName": "Drive",
      "declaredShortName": null,
      "displayName": "Drive",
+     "qualifiedName": "UseCases::Drive",
      "symbolId": "24a1824b-9a55-5368-aae3-a7a1d6ef6dc8",
      "range": {
       "start": {
@@ -112,6 +117,7 @@
        "declaredName": "vehicle",
        "declaredShortName": null,
        "displayName": "vehicle",
+       "qualifiedName": "UseCases::Drive::vehicle",
        "symbolId": "d20e6609-65fb-5044-9020-f50db1817613",
        "range": {
         "start": {
@@ -145,6 +151,7 @@
        "declaredName": "driver",
        "declaredShortName": null,
        "displayName": "driver",
+       "qualifiedName": "UseCases::Drive::driver",
        "symbolId": "bd7bbe6d-56aa-5f82-9642-cfdbeefe2045",
        "range": {
         "start": {
@@ -178,6 +185,7 @@
        "declaredName": "passenger",
        "declaredShortName": null,
        "displayName": "passenger",
+       "qualifiedName": "UseCases::Drive::passenger",
        "symbolId": "52497b24-01ff-54d6-8a85-4a0316b76a94",
        "range": {
         "start": {
@@ -211,6 +219,7 @@
        "declaredName": "start",
        "declaredShortName": null,
        "displayName": "start",
+       "qualifiedName": "UseCases::Drive::start",
        "symbolId": "8f18554c-5c21-58ba-8627-e14e67298f08",
        "range": {
         "start": {
@@ -248,6 +257,7 @@
      "declaredName": "overview",
      "declaredShortName": null,
      "displayName": "overview",
+     "qualifiedName": "UseCases::overview",
      "symbolId": "760be6bf-24bb-5997-9c40-f37cb8c1c554",
      "range": {
       "start": {
@@ -272,6 +282,9 @@
        "sourceId": "760be6bf-24bb-5997-9c40-f37cb8c1c554",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "0b4dab1a-bb61-54f5-8d8a-6c896ccd9cde"
      ]
     }
    ],

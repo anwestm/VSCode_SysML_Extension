@@ -24,13 +24,19 @@ function element(type: string, name: string, extra: Partial<SysMLElementDTO> = {
     return { ...declared(name), type, name, symbolId: `sym-${name}`, range: RANGE, children: [], relationships: [], attributes: {}, ...extra };
 }
 
+/** The `symbolId` the language server would resolve a name to here: the element's of that (last) name. */
+function idOf(name: string): string {
+    return `sym-${name.replace(/^~/, '').replace(/::\*(?:::\*\*)?$|::\*\*$/, '').split('::').pop()}`;
+}
+
 function typedBy(source: string, target: string): SysMLElementDTO['relationships'][number] {
-    return rel({ type: 'typing', source, target });
+    return rel({ type: 'typing', source, target, targetId: idOf(target) });
 }
 
 function view(name: string, exposes: string, filters?: string): SysMLElementDTO {
     return element('view', name, {
         attributes: { exposeTargets: exposes, ...(filters ? { viewFilters: filters } : {}) },
+        exposeTargetIds: exposes.split(',').map(idOf),
         relationships: [typedBy(name, 'StandardViewDefinitions::GeneralView')],
     });
 }
@@ -154,10 +160,14 @@ suite('Diagram views: port direction glyph (Table 9 "Part with Ports")', () => {
         elements: [element('package', 'P', {
             children: [
                 element('port def', 'In', { children: [element('item', 'x', { attributes: { direction: 'in' } })] }),
-                element('port def', 'Both', { children: [element('item', 'x', { attributes: { direction: 'in' } }), element('item', 'y', { attributes: { direction: 'out' } })] }),
-                element('port', 'plain', { relationships: [typedBy('plain', 'In')] }),
-                element('port', 'conj', { relationships: [typedBy('conj', '~In')] }),
-                element('port', 'both', { relationships: [typedBy('both', 'Both')] }),
+                element('port def', 'Both', { children: [element('item', 'x', { symbolId: 'sym-Both-x', attributes: { direction: 'in' } }), element('item', 'y', { attributes: { direction: 'out' } })] }),
+                // The language server gives what each port inherits from its definition, a conjugated one's too.
+                element('port', 'plain', { relationships: [typedBy('plain', 'In')], inheritedMembers: [{ id: 'sym-x', visibility: 'public' }] }),
+                element('port', 'conj', { relationships: [typedBy('conj', '~In')], inheritedMembers: [{ id: 'sym-x', visibility: 'public' }] }),
+                element('port', 'both', {
+                    relationships: [typedBy('both', 'Both')],
+                    inheritedMembers: [{ id: 'sym-Both-x', visibility: 'public' }, { id: 'sym-y', visibility: 'public' }],
+                }),
                 element('port', 'own', { attributes: { direction: 'out' } }),
             ],
         })],

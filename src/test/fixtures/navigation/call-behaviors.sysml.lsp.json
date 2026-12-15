@@ -8,6 +8,7 @@
    "declaredName": "CallTest",
    "declaredShortName": null,
    "displayName": "CallTest",
+   "qualifiedName": "CallTest",
    "symbolId": "9614b28d-68ed-55eb-ad1f-9f6fa3ca1b21",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Brake",
      "declaredShortName": null,
      "displayName": "Brake",
+     "qualifiedName": "CallTest::Brake",
      "symbolId": "ba20075e-18ff-5c87-8b07-5c5d3cdd7b8f",
      "range": {
       "start": {
@@ -46,6 +48,7 @@
        "declaredName": "pedal",
        "declaredShortName": null,
        "displayName": "pedal",
+       "qualifiedName": "CallTest::Brake::pedal",
        "symbolId": "5995d2fd-033c-5b3f-bfdc-bc94238b81e0",
        "range": {
         "start": {
@@ -70,6 +73,7 @@
        "declaredName": "torque",
        "declaredShortName": null,
        "displayName": "torque",
+       "qualifiedName": "CallTest::Brake::torque",
        "symbolId": "8df48ecc-b2a7-5d80-bba7-edd96d73ad07",
        "range": {
         "start": {
@@ -94,6 +98,7 @@
        "declaredName": "sense",
        "declaredShortName": null,
        "displayName": "sense",
+       "qualifiedName": "CallTest::Brake::sense",
        "symbolId": "872aead4-59f0-52f4-b794-bc55cc25b642",
        "range": {
         "start": {
@@ -116,6 +121,7 @@
        "declaredName": "compute",
        "declaredShortName": null,
        "displayName": "compute",
+       "qualifiedName": "CallTest::Brake::compute",
        "symbolId": "7cfe1c89-435e-52d6-ae33-6c8bd9b26d48",
        "range": {
         "start": {
@@ -138,6 +144,7 @@
        "declaredName": "apply",
        "declaredShortName": null,
        "displayName": "apply",
+       "qualifiedName": "CallTest::Brake::apply",
        "symbolId": "d548647b-1e9e-58fe-9b95-dc0c7fd5c2a4",
        "range": {
         "start": {
@@ -161,6 +168,9 @@
        "language": "sysml",
        "source": "start",
        "target": "sense",
+       "targetChain": [
+        "872aead4-59f0-52f4-b794-bc55cc25b642"
+       ],
        "ownerId": "ba20075e-18ff-5c87-8b07-5c5d3cdd7b8f"
       },
       {
@@ -168,6 +178,12 @@
        "language": "sysml",
        "source": "sense",
        "target": "compute",
+       "sourceChain": [
+        "872aead4-59f0-52f4-b794-bc55cc25b642"
+       ],
+       "targetChain": [
+        "7cfe1c89-435e-52d6-ae33-6c8bd9b26d48"
+       ],
        "ownerId": "ba20075e-18ff-5c87-8b07-5c5d3cdd7b8f"
       },
       {
@@ -175,6 +191,12 @@
        "language": "sysml",
        "source": "compute",
        "target": "apply",
+       "sourceChain": [
+        "7cfe1c89-435e-52d6-ae33-6c8bd9b26d48"
+       ],
+       "targetChain": [
+        "d548647b-1e9e-58fe-9b95-dc0c7fd5c2a4"
+       ],
        "ownerId": "ba20075e-18ff-5c87-8b07-5c5d3cdd7b8f"
       }
      ]
@@ -186,6 +208,7 @@
      "declaredName": "Steer",
      "declaredShortName": null,
      "displayName": "Steer",
+     "qualifiedName": "CallTest::Steer",
      "symbolId": "b6ad6818-aa71-55d6-b86b-8250b6fcf23f",
      "range": {
       "start": {
@@ -208,6 +231,7 @@
      "declaredName": "Drive",
      "declaredShortName": null,
      "displayName": "Drive",
+     "qualifiedName": "CallTest::Drive",
      "symbolId": "381b3989-bb4b-5175-af08-0456ab2e6e3f",
      "range": {
       "start": {
@@ -227,6 +251,7 @@
        "declaredName": "accelerate",
        "declaredShortName": null,
        "displayName": "accelerate",
+       "qualifiedName": "CallTest::Drive::accelerate",
        "symbolId": "4e517807-ce44-50f0-9fac-f6993c35da30",
        "range": {
         "start": {
@@ -249,6 +274,7 @@
        "declaredName": "brake",
        "declaredShortName": null,
        "displayName": "brake",
+       "qualifiedName": "CallTest::Drive::brake",
        "symbolId": "5f70f035-faa1-5eb7-abf4-4fa8fd763ffd",
        "range": {
         "start": {
@@ -273,6 +299,28 @@
          "target": "Brake",
          "targetId": "ba20075e-18ff-5c87-8b07-5c5d3cdd7b8f"
         }
+       ],
+       "inheritedMembers": [
+        {
+         "id": "5995d2fd-033c-5b3f-bfdc-bc94238b81e0",
+         "visibility": "public"
+        },
+        {
+         "id": "8df48ecc-b2a7-5d80-bba7-edd96d73ad07",
+         "visibility": "public"
+        },
+        {
+         "id": "872aead4-59f0-52f4-b794-bc55cc25b642",
+         "visibility": "public"
+        },
+        {
+         "id": "7cfe1c89-435e-52d6-ae33-6c8bd9b26d48",
+         "visibility": "public"
+        },
+        {
+         "id": "d548647b-1e9e-58fe-9b95-dc0c7fd5c2a4",
+         "visibility": "public"
+        }
        ]
       },
       {
@@ -282,6 +330,7 @@
        "declaredName": "emergency",
        "declaredShortName": null,
        "displayName": "emergency",
+       "qualifiedName": "CallTest::Drive::emergency",
        "symbolId": "41627ed8-ff8f-5e88-b8f3-05c0544dec1e",
        "range": {
         "start": {
@@ -301,6 +350,7 @@
          "declaredName": "alarm",
          "declaredShortName": null,
          "displayName": "alarm",
+         "qualifiedName": "CallTest::Drive::emergency::alarm",
          "symbolId": "e5fde58d-bf9e-54e7-983b-bd9ec525c33c",
          "range": {
           "start": {
@@ -329,6 +379,28 @@
          "target": "Brake",
          "targetId": "ba20075e-18ff-5c87-8b07-5c5d3cdd7b8f"
         }
+       ],
+       "inheritedMembers": [
+        {
+         "id": "5995d2fd-033c-5b3f-bfdc-bc94238b81e0",
+         "visibility": "public"
+        },
+        {
+         "id": "8df48ecc-b2a7-5d80-bba7-edd96d73ad07",
+         "visibility": "public"
+        },
+        {
+         "id": "872aead4-59f0-52f4-b794-bc55cc25b642",
+         "visibility": "public"
+        },
+        {
+         "id": "7cfe1c89-435e-52d6-ae33-6c8bd9b26d48",
+         "visibility": "public"
+        },
+        {
+         "id": "d548647b-1e9e-58fe-9b95-dc0c7fd5c2a4",
+         "visibility": "public"
+        }
        ]
       },
       {
@@ -338,6 +410,7 @@
        "declaredName": "steer",
        "declaredShortName": null,
        "displayName": "steer",
+       "qualifiedName": "CallTest::Drive::steer",
        "symbolId": "c6723741-7233-5411-8794-610bba968df3",
        "range": {
         "start": {
@@ -372,6 +445,9 @@
        "language": "sysml",
        "source": "start",
        "target": "accelerate",
+       "targetChain": [
+        "4e517807-ce44-50f0-9fac-f6993c35da30"
+       ],
        "ownerId": "381b3989-bb4b-5175-af08-0456ab2e6e3f"
       },
       {
@@ -379,6 +455,12 @@
        "language": "sysml",
        "source": "accelerate",
        "target": "brake",
+       "sourceChain": [
+        "4e517807-ce44-50f0-9fac-f6993c35da30"
+       ],
+       "targetChain": [
+        "5f70f035-faa1-5eb7-abf4-4fa8fd763ffd"
+       ],
        "ownerId": "381b3989-bb4b-5175-af08-0456ab2e6e3f"
       },
       {
@@ -386,6 +468,9 @@
        "language": "sysml",
        "source": "brake",
        "target": "done",
+       "sourceChain": [
+        "5f70f035-faa1-5eb7-abf4-4fa8fd763ffd"
+       ],
        "ownerId": "381b3989-bb4b-5175-af08-0456ab2e6e3f"
       }
      ]
@@ -397,6 +482,7 @@
      "declaredName": "Park",
      "declaredShortName": null,
      "displayName": "Park",
+     "qualifiedName": "CallTest::Park",
      "symbolId": "4bc32f7a-c4c2-50e4-8522-3e7fc01888d6",
      "range": {
       "start": {
@@ -416,6 +502,7 @@
        "declaredName": "hold",
        "declaredShortName": null,
        "displayName": "hold",
+       "qualifiedName": "CallTest::Park::hold",
        "symbolId": "ff30907b-2be3-54ab-b0bb-3d54381c6453",
        "range": {
         "start": {
@@ -440,6 +527,28 @@
          "target": "Brake",
          "targetId": "ba20075e-18ff-5c87-8b07-5c5d3cdd7b8f"
         }
+       ],
+       "inheritedMembers": [
+        {
+         "id": "5995d2fd-033c-5b3f-bfdc-bc94238b81e0",
+         "visibility": "public"
+        },
+        {
+         "id": "8df48ecc-b2a7-5d80-bba7-edd96d73ad07",
+         "visibility": "public"
+        },
+        {
+         "id": "872aead4-59f0-52f4-b794-bc55cc25b642",
+         "visibility": "public"
+        },
+        {
+         "id": "7cfe1c89-435e-52d6-ae33-6c8bd9b26d48",
+         "visibility": "public"
+        },
+        {
+         "id": "d548647b-1e9e-58fe-9b95-dc0c7fd5c2a4",
+         "visibility": "public"
+        }
        ]
       }
      ],
@@ -457,6 +566,7 @@
    "declaredName": "Views",
    "declaredShortName": null,
    "displayName": "Views",
+   "qualifiedName": "Views",
    "symbolId": "ff105d8b-29d5-5e89-8d34-0124d769ca17",
    "range": {
     "start": {
@@ -476,6 +586,7 @@
      "declaredName": "overview",
      "declaredShortName": null,
      "displayName": "overview",
+     "qualifiedName": "Views::overview",
      "symbolId": "1440dfba-a89a-5f91-8af8-837d28d1a875",
      "range": {
       "start": {
@@ -500,6 +611,9 @@
        "sourceId": "1440dfba-a89a-5f91-8af8-837d28d1a875",
        "target": "GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "9614b28d-68ed-55eb-ad1f-9f6fa3ca1b21"
      ]
     }
    ],
@@ -513,6 +627,9 @@
    "language": "sysml",
    "source": "start",
    "target": "sense",
+   "targetChain": [
+    "872aead4-59f0-52f4-b794-bc55cc25b642"
+   ],
    "ownerId": "ba20075e-18ff-5c87-8b07-5c5d3cdd7b8f"
   },
   {
@@ -520,6 +637,12 @@
    "language": "sysml",
    "source": "sense",
    "target": "compute",
+   "sourceChain": [
+    "872aead4-59f0-52f4-b794-bc55cc25b642"
+   ],
+   "targetChain": [
+    "7cfe1c89-435e-52d6-ae33-6c8bd9b26d48"
+   ],
    "ownerId": "ba20075e-18ff-5c87-8b07-5c5d3cdd7b8f"
   },
   {
@@ -527,6 +650,12 @@
    "language": "sysml",
    "source": "compute",
    "target": "apply",
+   "sourceChain": [
+    "7cfe1c89-435e-52d6-ae33-6c8bd9b26d48"
+   ],
+   "targetChain": [
+    "d548647b-1e9e-58fe-9b95-dc0c7fd5c2a4"
+   ],
    "ownerId": "ba20075e-18ff-5c87-8b07-5c5d3cdd7b8f"
   },
   {
@@ -534,6 +663,9 @@
    "language": "sysml",
    "source": "start",
    "target": "accelerate",
+   "targetChain": [
+    "4e517807-ce44-50f0-9fac-f6993c35da30"
+   ],
    "ownerId": "381b3989-bb4b-5175-af08-0456ab2e6e3f"
   },
   {
@@ -541,6 +673,12 @@
    "language": "sysml",
    "source": "accelerate",
    "target": "brake",
+   "sourceChain": [
+    "4e517807-ce44-50f0-9fac-f6993c35da30"
+   ],
+   "targetChain": [
+    "5f70f035-faa1-5eb7-abf4-4fa8fd763ffd"
+   ],
    "ownerId": "381b3989-bb4b-5175-af08-0456ab2e6e3f"
   },
   {
@@ -548,6 +686,9 @@
    "language": "sysml",
    "source": "brake",
    "target": "done",
+   "sourceChain": [
+    "5f70f035-faa1-5eb7-abf4-4fa8fd763ffd"
+   ],
    "ownerId": "381b3989-bb4b-5175-af08-0456ab2e6e3f"
   },
   {

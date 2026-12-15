@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "CalcDef1",
      "declaredShortName": null,
      "displayName": "CalcDef1",
+     "qualifiedName": "Fixture::CalcDef1",
      "symbolId": "5a8095dc-0a27-55e4-99d8-525901904333",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "calc1",
      "declaredShortName": null,
      "displayName": "calc1",
+     "qualifiedName": "Fixture::calc1",
      "symbolId": "dc51aabb-b810-531d-b3b7-1e409d8cb634",
      "range": {
       "start": {
@@ -82,6 +85,7 @@
      "declaredName": "Container",
      "declaredShortName": null,
      "displayName": "Container",
+     "qualifiedName": "Fixture::Container",
      "symbolId": "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef",
      "range": {
       "start": {
@@ -101,6 +105,7 @@
        "declaredName": "calc2",
        "declaredShortName": null,
        "displayName": "calc2",
+       "qualifiedName": "Fixture::Container::calc2",
        "symbolId": "19aad606-0c53-5c93-8cd2-e2aff3dffaa7",
        "range": {
         "start": {
@@ -138,6 +143,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -162,6 +168,11 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "5a8095dc-0a27-55e4-99d8-525901904333",
+      "dc51aabb-b810-531d-b3b7-1e409d8cb634",
+      "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef"
      ]
     }
    ],

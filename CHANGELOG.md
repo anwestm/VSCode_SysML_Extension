@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [0.69.0]
+
+### Changed
+
+- Language server 0.50.0-anwestm.8. Names and ends are resolved by the language server, not the extension: a
+  relationship's target (`targetId`), connection, flow, binding, succession and transition ends (`sourceChain`,
+  `targetChain`), a view's exposed elements, imports, aliases and what each element inherits. The diagrams follow
+  that resolution; the extension's own name lookup and inherited-feature computation are gone.
+- Impact Analysis and the Model Workbench take satisfy, verify and dependency relationships, their ends and where
+  they are declared from the language server. They no longer scan the source text with their own patterns. A
+  `verify` outside a verification case's objective is no longer counted, and `dependency a, b to c` gives one link
+  per client and supplier.
+- Rows and nodes use the language server's qualified names.
+
+### Fixed
+
+- A transition to or from a state whose quoted name has a dot in it (`'state1.1'`) is drawn.
+
 ## [0.68.0]
 
 ### Fixed

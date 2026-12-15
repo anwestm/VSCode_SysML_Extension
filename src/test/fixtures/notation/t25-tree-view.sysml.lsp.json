@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Vehicle",
      "declaredShortName": null,
      "displayName": "Vehicle",
+     "qualifiedName": "Fixture::Vehicle",
      "symbolId": "b03150b1-c0a1-5363-9123-fcdf54e22cd8",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Axle",
      "declaredShortName": null,
      "displayName": "Axle",
+     "qualifiedName": "Fixture::Axle",
      "symbolId": "0e0cd159-d2b0-5935-9924-f42cf6da397e",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "Wheel",
      "declaredShortName": null,
      "displayName": "Wheel",
+     "qualifiedName": "Fixture::Wheel",
      "symbolId": "4ea7200f-bfa2-59c0-bbb5-0f4a6ec59e78",
      "range": {
       "start": {
@@ -93,6 +97,7 @@
      "declaredName": "vehicle_b",
      "declaredShortName": null,
      "displayName": "vehicle_b",
+     "qualifiedName": "Fixture::vehicle_b",
      "symbolId": "64db6668-90a2-5b44-bd5d-71aa0d681ae1",
      "range": {
       "start": {
@@ -112,6 +117,7 @@
        "declaredName": "frontAxleAssembly",
        "declaredShortName": null,
        "displayName": "frontAxleAssembly",
+       "qualifiedName": "Fixture::vehicle_b::frontAxleAssembly",
        "symbolId": "7c88f92a-2157-5322-960b-43b8d40c2298",
        "range": {
         "start": {
@@ -131,6 +137,7 @@
          "declaredName": "frontAxle",
          "declaredShortName": null,
          "displayName": "frontAxle",
+         "qualifiedName": "Fixture::vehicle_b::frontAxleAssembly::frontAxle",
          "symbolId": "6275f0e4-6457-53d1-949d-609472a2daa9",
          "range": {
           "start": {
@@ -164,6 +171,7 @@
          "declaredName": "frontWheel",
          "declaredShortName": null,
          "displayName": "frontWheel",
+         "qualifiedName": "Fixture::vehicle_b::frontAxleAssembly::frontWheel",
          "symbolId": "7ca6f70b-f2e1-5924-8968-a9dc45cbd54f",
          "range": {
           "start": {
@@ -202,6 +210,7 @@
        "declaredName": "rearAxleAssembly",
        "declaredShortName": null,
        "displayName": "rearAxleAssembly",
+       "qualifiedName": "Fixture::vehicle_b::rearAxleAssembly",
        "symbolId": "8abd685a-6c42-5974-9993-f34492b23ccd",
        "range": {
         "start": {
@@ -221,6 +230,7 @@
          "declaredName": "rearAxle",
          "declaredShortName": null,
          "displayName": "rearAxle",
+         "qualifiedName": "Fixture::vehicle_b::rearAxleAssembly::rearAxle",
          "symbolId": "be2ad4d4-ac37-5fd1-b17e-56e133b2cd7c",
          "range": {
           "start": {
@@ -254,6 +264,7 @@
          "declaredName": "rearWheel",
          "declaredShortName": null,
          "displayName": "rearWheel",
+         "qualifiedName": "Fixture::vehicle_b::rearAxleAssembly::rearWheel",
          "symbolId": "198b5c03-e98e-53b5-8e1b-d8f151adffd2",
          "range": {
           "start": {
@@ -307,6 +318,7 @@
      "declaredName": "PartsTree",
      "declaredShortName": null,
      "displayName": "PartsTree",
+     "qualifiedName": "Fixture::PartsTree",
      "symbolId": "600e1469-3581-59f3-aad2-9c17b11a89db",
      "range": {
       "start": {
@@ -374,6 +386,7 @@
      "declaredName": "vehiclePartsTree",
      "declaredShortName": null,
      "displayName": "vehiclePartsTree",
+     "qualifiedName": "Fixture::vehiclePartsTree",
      "symbolId": "28e2caab-3bf5-5e7b-9f17-bac24539c706",
      "range": {
       "start": {
@@ -400,6 +413,9 @@
        "target": "PartsTree",
        "targetId": "600e1469-3581-59f3-aad2-9c17b11a89db"
       }
+     ],
+     "exposeTargetIds": [
+      "64db6668-90a2-5b44-bd5d-71aa0d681ae1"
      ]
     }
    ],

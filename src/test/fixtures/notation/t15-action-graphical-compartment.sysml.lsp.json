@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Action1",
      "declaredShortName": null,
      "displayName": "Action1",
+     "qualifiedName": "Fixture::Action1",
      "symbolId": "2001deb4-304a-55e1-b13a-5d6e03a34a44",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Action2",
      "declaredShortName": null,
      "displayName": "Action2",
+     "qualifiedName": "Fixture::Action2",
      "symbolId": "389a8df0-ecf5-572b-b934-82ed7a11262a",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "Action3",
      "declaredShortName": null,
      "displayName": "Action3",
+     "qualifiedName": "Fixture::Action3",
      "symbolId": "1aefcde1-19d6-5343-8964-e7d03bf09f91",
      "range": {
       "start": {
@@ -93,6 +97,7 @@
      "declaredName": "action1",
      "declaredShortName": null,
      "displayName": "action1",
+     "qualifiedName": "Fixture::action1",
      "symbolId": "7ca5c7ac-5f50-5b0a-a9f7-120593ad37ad",
      "range": {
       "start": {
@@ -112,6 +117,7 @@
        "declaredName": "input1",
        "declaredShortName": null,
        "displayName": "input1",
+       "qualifiedName": "Fixture::action1::input1",
        "symbolId": "548355c4-751f-5bb9-964d-860f5d3e30a8",
        "range": {
         "start": {
@@ -136,6 +142,7 @@
        "declaredName": "action2",
        "declaredShortName": null,
        "displayName": "action2",
+       "qualifiedName": "Fixture::action1::action2",
        "symbolId": "f3dc5709-b3ee-5a1d-ac94-3199c5bb3a3a",
        "range": {
         "start": {
@@ -155,6 +162,7 @@
          "declaredName": "input2",
          "declaredShortName": null,
          "displayName": "input2",
+         "qualifiedName": "Fixture::action1::action2::input2",
          "symbolId": "07d45b11-239e-541f-8547-f3bf69ca66a8",
          "range": {
           "start": {
@@ -179,6 +187,7 @@
          "declaredName": "output2",
          "declaredShortName": null,
          "displayName": "output2",
+         "qualifiedName": "Fixture::action1::action2::output2",
          "symbolId": "1ba9dd7d-5255-5122-b395-aff0dadc6259",
          "range": {
           "start": {
@@ -241,6 +250,14 @@
          "language": "sysml",
          "source": "action2.output2",
          "target": "action3.input3",
+         "sourceChain": [
+          "f3dc5709-b3ee-5a1d-ac94-3199c5bb3a3a",
+          "1ba9dd7d-5255-5122-b395-aff0dadc6259"
+         ],
+         "targetChain": [
+          "146728da-a829-5c0c-a14c-5fcd5749c8f9",
+          "46dacfe5-a3e9-5909-ba4c-e40e7b6e8cad"
+         ],
          "name": "",
          "symbolId": "b6ebeef1-8fa7-5746-9f58-1573a6cd6802"
         }
@@ -253,6 +270,7 @@
        "declaredName": "action3",
        "declaredShortName": null,
        "displayName": "action3",
+       "qualifiedName": "Fixture::action1::action3",
        "symbolId": "146728da-a829-5c0c-a14c-5fcd5749c8f9",
        "range": {
         "start": {
@@ -272,6 +290,7 @@
          "declaredName": "input3",
          "declaredShortName": null,
          "displayName": "input3",
+         "qualifiedName": "Fixture::action1::action3::input3",
          "symbolId": "46dacfe5-a3e9-5909-ba4c-e40e7b6e8cad",
          "range": {
           "start": {
@@ -296,6 +315,7 @@
          "declaredName": "output3",
          "declaredShortName": null,
          "displayName": "output3",
+         "qualifiedName": "Fixture::action1::action3::output3",
          "symbolId": "54833503-4e30-5db9-b13d-84ad28ef459c",
          "range": {
           "start": {
@@ -335,6 +355,7 @@
        "declaredName": "output1",
        "declaredShortName": null,
        "displayName": "output1",
+       "qualifiedName": "Fixture::action1::output1",
        "symbolId": "77b401d2-f236-52c3-ad61-cb3f9d7eafaa",
        "range": {
         "start": {
@@ -370,6 +391,13 @@
        "language": "sysml",
        "source": "input1",
        "target": "action2.input2",
+       "sourceChain": [
+        "548355c4-751f-5bb9-964d-860f5d3e30a8"
+       ],
+       "targetChain": [
+        "f3dc5709-b3ee-5a1d-ac94-3199c5bb3a3a",
+        "07d45b11-239e-541f-8547-f3bf69ca66a8"
+       ],
        "ownerId": "7ca5c7ac-5f50-5b0a-a9f7-120593ad37ad"
       },
       {
@@ -377,6 +405,13 @@
        "language": "sysml",
        "source": "action3.output3",
        "target": "output1",
+       "sourceChain": [
+        "146728da-a829-5c0c-a14c-5fcd5749c8f9",
+        "54833503-4e30-5db9-b13d-84ad28ef459c"
+       ],
+       "targetChain": [
+        "77b401d2-f236-52c3-ad61-cb3f9d7eafaa"
+       ],
        "ownerId": "7ca5c7ac-5f50-5b0a-a9f7-120593ad37ad"
       }
      ]
@@ -388,6 +423,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -412,6 +448,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::ActionFlowView"
       }
+     ],
+     "exposeTargetIds": [
+      "7ca5c7ac-5f50-5b0a-a9f7-120593ad37ad"
      ]
     }
    ],
@@ -433,6 +472,13 @@
    "language": "sysml",
    "source": "input1",
    "target": "action2.input2",
+   "sourceChain": [
+    "548355c4-751f-5bb9-964d-860f5d3e30a8"
+   ],
+   "targetChain": [
+    "f3dc5709-b3ee-5a1d-ac94-3199c5bb3a3a",
+    "07d45b11-239e-541f-8547-f3bf69ca66a8"
+   ],
    "ownerId": "7ca5c7ac-5f50-5b0a-a9f7-120593ad37ad"
   },
   {
@@ -440,6 +486,13 @@
    "language": "sysml",
    "source": "action3.output3",
    "target": "output1",
+   "sourceChain": [
+    "146728da-a829-5c0c-a14c-5fcd5749c8f9",
+    "54833503-4e30-5db9-b13d-84ad28ef459c"
+   ],
+   "targetChain": [
+    "77b401d2-f236-52c3-ad61-cb3f9d7eafaa"
+   ],
    "ownerId": "7ca5c7ac-5f50-5b0a-a9f7-120593ad37ad"
   },
   {
@@ -455,6 +508,14 @@
    "language": "sysml",
    "source": "action2.output2",
    "target": "action3.input3",
+   "sourceChain": [
+    "f3dc5709-b3ee-5a1d-ac94-3199c5bb3a3a",
+    "1ba9dd7d-5255-5122-b395-aff0dadc6259"
+   ],
+   "targetChain": [
+    "146728da-a829-5c0c-a14c-5fcd5749c8f9",
+    "46dacfe5-a3e9-5909-ba4c-e40e7b6e8cad"
+   ],
    "name": "",
    "symbolId": "b6ebeef1-8fa7-5746-9f58-1573a6cd6802"
   },

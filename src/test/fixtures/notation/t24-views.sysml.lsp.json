@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -51,6 +53,12 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "017af21b-0f42-57da-b051-94e55d8286c8",
+      "9bb13eee-2291-512d-b429-8ffb758888b0",
+      "428af9c2-5e18-5275-9d04-919c40061afa",
+      "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef"
      ]
     },
     {
@@ -60,6 +68,7 @@
      "declaredName": "ViewDef1",
      "declaredShortName": null,
      "displayName": "ViewDef1",
+     "qualifiedName": "Fixture::ViewDef1",
      "symbolId": "017af21b-0f42-57da-b051-94e55d8286c8",
      "range": {
       "start": {
@@ -82,6 +91,7 @@
      "declaredName": "ViewpointDef1",
      "declaredShortName": null,
      "displayName": "ViewpointDef1",
+     "qualifiedName": "Fixture::ViewpointDef1",
      "symbolId": "9bb13eee-2291-512d-b429-8ffb758888b0",
      "range": {
       "start": {
@@ -104,6 +114,7 @@
      "declaredName": "viewpoint1",
      "declaredShortName": null,
      "displayName": "viewpoint1",
+     "qualifiedName": "Fixture::viewpoint1",
      "symbolId": "428af9c2-5e18-5275-9d04-919c40061afa",
      "range": {
       "start": {
@@ -137,6 +148,7 @@
      "declaredName": "Container",
      "declaredShortName": null,
      "displayName": "Container",
+     "qualifiedName": "Fixture::Container",
      "symbolId": "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef",
      "range": {
       "start": {
@@ -156,6 +168,7 @@
        "declaredName": "view2",
        "declaredShortName": null,
        "displayName": "view2",
+       "qualifiedName": "Fixture::Container::view2",
        "symbolId": "a413e760-699d-5462-b2df-424bd44edcd1",
        "range": {
         "start": {

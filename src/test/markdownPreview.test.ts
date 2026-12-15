@@ -241,9 +241,11 @@ suite('Markdown diagram fences', () => {
         const a = 'file:///work/a.sysml';
         const b = 'file:///work/b.sysml';
         const modelA: SysMLModelResult = { version: 1, elements: [{ ...element('A', 'package'), children: [
-            { ...element('car'), relationships: [rel({ type: 'typing', source: 'car', target: 'B::Car' })] }] }] };
+            // As the language server resolves it, in the workspace: to Car in the other file, whose engine car inherits.
+            { ...element('car'), relationships: [rel({ type: 'typing', source: 'car', target: 'B::Car', targetId: 'sym-Car' })],
+                inheritedMembers: [{ id: 'sym-engine', visibility: 'public' }] }] }] };
         const modelB: SysMLModelResult = { version: 1, elements: [{ ...element('B', 'package'), children: [
-            { ...element('Car', 'part def'), children: [element('engine')] }] }] };
+            { ...element('Car', 'part def'), symbolId: 'sym-Car', children: [{ ...element('engine'), symbolId: 'sym-engine' }] }] }] };
         const workspace = new ModelIndex([modelA, modelB], [a, b]);
         assert.strictEqual(fenceIndex(workspace, modelA, a), workspace, 'the workspace model when it has the file');
         const drawn = JSON.stringify(markdownGraph(fenceIndex(workspace, modelA, a), a, 'car').graph);

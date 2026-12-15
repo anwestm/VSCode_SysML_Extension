@@ -120,9 +120,8 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
      * connection with an end that cannot be shown leaves no dot behind.
      */
     interface End { readonly id: string; readonly proxyOf?: string; readonly label?: string }
-    const endOf = (nodeId: string, element: ModelElement, path: string): End | undefined => {
-        // Feature chains are written `a.b`, sometimes `a::b`: both step into a's features.
-        const chain = index.resolvePath(path.replace(/::/g, '.'), element.id) ?? index.resolvePath(path, element.id);
+    const endOf = (nodeId: string, chain: readonly ModelElement[] | undefined): End | undefined => {
+        // The features the end's path names, as the language server resolves them.
         if (!chain?.length) return undefined;
         let shown = nodeId;
         let shownAt = -1;
@@ -178,13 +177,13 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
         const connectionElement = index.get(connection.elementId);
         if (connectionElement && !passesFilters(connectionElement, view.filters)) return;
         if (connection.ends) {
-            const found = connection.ends.map(end => endOf(nodeId, element, end.path));
+            const found = connection.ends.map(end => endOf(nodeId, index.chain(end.chain)));
             const ends = found.filter(Boolean).length >= 2 ? found.map(end => end && placeEnd(end)) : [];
             naryConnection(nodes.get(nodeId)?.children, nodeId, connection, connectionElement, ends);
             return;
         }
-        const sourceEnd = endOf(nodeId, element, connection.source);
-        const targetEnd = endOf(nodeId, element, connection.target);
+        const sourceEnd = endOf(nodeId, index.chain(connection.sourceChain));
+        const targetEnd = endOf(nodeId, index.chain(connection.targetChain));
         if (!sourceEnd || !targetEnd || sourceEnd.id === targetEnd.id) return;
         const source = placeEnd(sourceEnd);
         const target = placeEnd(targetEnd);
@@ -258,33 +257,21 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
         for (const connection of byContext.get(namespaceId) ?? []) {
             const element = index.get(namespaceId);
             if (!element) continue;
-            const rootOf = (path: string): string | undefined => {
-                const first = index.resolvePath(path.replace(/::/g, '.'), namespaceId)?.[0];
-                return first && nodes.has(first.id) ? first.id : undefined;
+            // An end whose first feature is drawn: that node, else the node or proxy its rest reaches.
+            const end = (ids: readonly string[] | undefined): End | undefined => {
+                const chain = index.chain(ids);
+                const root = chain && nodes.has(chain[0].id) ? chain[0].id : undefined;
+                if (!chain || !root) return undefined;
+                return chain.length === 1 ? { id: root } : endOf(root, chain.slice(1));
             };
             if (connection.ends) {
-                const found = connection.ends.map((end): End | undefined => {
-                    const root = rootOf(end.path);
-                    const rest = end.path.replace(/::/g, '.').split('.').slice(1).join('.');
-                    const rootDraft = root ? nodes.get(root) : undefined;
-                    return !root ? undefined : !rest ? { id: root } : rootDraft ? endOf(root, rootDraft.element, rest) : undefined;
-                });
+                const found = connection.ends.map(connectionEnd => end(connectionEnd.chain));
                 const ends = found.filter(Boolean).length >= 2 ? found.map(end => end && placeEnd(end)) : [];
                 naryConnection(drafts, namespaceId, connection, index.get(connection.elementId), ends);
                 continue;
             }
-            const source = rootOf(connection.source);
-            const target = rootOf(connection.target);
-            if (!source || !target) continue;
-            const strip = (path: string): string => path.replace(/::/g, '.').split('.').slice(1).join('.');
-            const end = (rootId: string, path: string): End | undefined => {
-                const rest = strip(path);
-                if (!rest) return { id: rootId };
-                const root = nodes.get(rootId);
-                return root ? endOf(rootId, root.element, rest) : undefined;
-            };
-            const sourceEnd = end(source, connection.source);
-            const targetEnd = end(target, connection.target);
+            const sourceEnd = end(connection.sourceChain);
+            const targetEnd = end(connection.targetChain);
             if (!sourceEnd || !targetEnd || sourceEnd.id === targetEnd.id) continue;
             const production = connectionProduction(index, connection);
             if (!production) continue;

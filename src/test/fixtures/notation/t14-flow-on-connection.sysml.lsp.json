@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Fuel",
      "declaredShortName": null,
      "displayName": "Fuel",
+     "qualifiedName": "Fixture::Fuel",
      "symbolId": "408173ed-baec-599b-8945-188935faa66a",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Heat",
      "declaredShortName": null,
      "displayName": "Heat",
+     "qualifiedName": "Fixture::Heat",
      "symbolId": "d4a773fd-2653-543d-8217-0a2307fb0918",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "FuelPort",
      "declaredShortName": null,
      "displayName": "FuelPort",
+     "qualifiedName": "Fixture::FuelPort",
      "symbolId": "f689301a-58cb-5072-9c1a-9b9e67d719ea",
      "range": {
       "start": {
@@ -90,6 +94,7 @@
        "declaredName": "fuel",
        "declaredShortName": null,
        "displayName": "fuel",
+       "qualifiedName": "Fixture::FuelPort::fuel",
        "symbolId": "51601f3a-9647-5394-b351-6b290910453d",
        "range": {
         "start": {
@@ -128,6 +133,7 @@
      "declaredName": "Tank",
      "declaredShortName": null,
      "displayName": "Tank",
+     "qualifiedName": "Fixture::Tank",
      "symbolId": "1f7372a8-38f0-58e0-8942-08f6b4ab7cdb",
      "range": {
       "start": {
@@ -147,6 +153,7 @@
        "declaredName": "supply",
        "declaredShortName": null,
        "displayName": "supply",
+       "qualifiedName": "Fixture::Tank::supply",
        "symbolId": "bc151e26-913f-59c8-b8f7-18588b9d23a3",
        "range": {
         "start": {
@@ -171,6 +178,12 @@
          "target": "FuelPort",
          "targetId": "f689301a-58cb-5072-9c1a-9b9e67d719ea"
         }
+       ],
+       "inheritedMembers": [
+        {
+         "id": "51601f3a-9647-5394-b351-6b290910453d",
+         "visibility": "public"
+        }
        ]
       }
      ],
@@ -184,6 +197,7 @@
      "declaredName": "Engine",
      "declaredShortName": null,
      "displayName": "Engine",
+     "qualifiedName": "Fixture::Engine",
      "symbolId": "bb770b40-c035-5c22-b2c6-8dcfe8c96d7f",
      "range": {
       "start": {
@@ -203,6 +217,7 @@
        "declaredName": "intake",
        "declaredShortName": null,
        "displayName": "intake",
+       "qualifiedName": "Fixture::Engine::intake",
        "symbolId": "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb",
        "range": {
         "start": {
@@ -224,7 +239,14 @@
          "language": "sysml",
          "source": "intake",
          "sourceId": "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb",
-         "target": "~FuelPort"
+         "target": "~FuelPort",
+         "targetId": "f689301a-58cb-5072-9c1a-9b9e67d719ea"
+        }
+       ],
+       "inheritedMembers": [
+        {
+         "id": "51601f3a-9647-5394-b351-6b290910453d",
+         "visibility": "public"
         }
        ]
       }
@@ -239,6 +261,7 @@
      "declaredName": "context",
      "declaredShortName": null,
      "displayName": "context",
+     "qualifiedName": "Fixture::context",
      "symbolId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
      "range": {
       "start": {
@@ -258,6 +281,7 @@
        "declaredName": "tank",
        "declaredShortName": null,
        "displayName": "tank",
+       "qualifiedName": "Fixture::context::tank",
        "symbolId": "a2dbd1a3-4187-5c8a-bcb1-4e13ca571a13",
        "range": {
         "start": {
@@ -282,6 +306,12 @@
          "target": "Tank",
          "targetId": "1f7372a8-38f0-58e0-8942-08f6b4ab7cdb"
         }
+       ],
+       "inheritedMembers": [
+        {
+         "id": "bc151e26-913f-59c8-b8f7-18588b9d23a3",
+         "visibility": "public"
+        }
        ]
       },
       {
@@ -291,6 +321,7 @@
        "declaredName": "engine",
        "declaredShortName": null,
        "displayName": "engine",
+       "qualifiedName": "Fixture::context::engine",
        "symbolId": "28763a91-1478-510f-bf79-f6639c04e134",
        "range": {
         "start": {
@@ -314,6 +345,12 @@
          "sourceId": "28763a91-1478-510f-bf79-f6639c04e134",
          "target": "Engine",
          "targetId": "bb770b40-c035-5c22-b2c6-8dcfe8c96d7f"
+        }
+       ],
+       "inheritedMembers": [
+        {
+         "id": "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb",
+         "visibility": "public"
         }
        ]
       },
@@ -342,10 +379,18 @@
        "relationships": [],
        "ends": [
         {
-         "path": "tank.supply"
+         "path": "tank.supply",
+         "chain": [
+          "a2dbd1a3-4187-5c8a-bcb1-4e13ca571a13",
+          "bc151e26-913f-59c8-b8f7-18588b9d23a3"
+         ]
         },
         {
-         "path": "engine.intake"
+         "path": "engine.intake",
+         "chain": [
+          "28763a91-1478-510f-bf79-f6639c04e134",
+          "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb"
+         ]
         }
        ]
       },
@@ -380,6 +425,14 @@
          "language": "sysml",
          "source": "tank.supply",
          "target": "engine.intake",
+         "sourceChain": [
+          "a2dbd1a3-4187-5c8a-bcb1-4e13ca571a13",
+          "bc151e26-913f-59c8-b8f7-18588b9d23a3"
+         ],
+         "targetChain": [
+          "28763a91-1478-510f-bf79-f6639c04e134",
+          "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb"
+         ],
          "name": "Fuel",
          "symbolId": "c681aece-1e01-5f04-bd1f-b176c7618368"
         }
@@ -416,6 +469,14 @@
          "language": "sysml",
          "source": "engine.intake",
          "target": "tank.supply",
+         "sourceChain": [
+          "28763a91-1478-510f-bf79-f6639c04e134",
+          "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb"
+         ],
+         "targetChain": [
+          "a2dbd1a3-4187-5c8a-bcb1-4e13ca571a13",
+          "bc151e26-913f-59c8-b8f7-18588b9d23a3"
+         ],
          "name": "Heat",
          "symbolId": "298c81c4-c87c-56ee-812f-deb24b6a2805"
         }
@@ -432,6 +493,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -456,6 +518,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::InterconnectionView"
       }
+     ],
+     "exposeTargetIds": [
+      "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
      ]
     }
    ],
@@ -485,7 +550,8 @@
    "language": "sysml",
    "source": "intake",
    "sourceId": "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb",
-   "target": "~FuelPort"
+   "target": "~FuelPort",
+   "targetId": "f689301a-58cb-5072-9c1a-9b9e67d719ea"
   },
   {
    "type": "typing",
@@ -508,6 +574,14 @@
    "language": "sysml",
    "source": "tank.supply",
    "target": "engine.intake",
+   "sourceChain": [
+    "a2dbd1a3-4187-5c8a-bcb1-4e13ca571a13",
+    "bc151e26-913f-59c8-b8f7-18588b9d23a3"
+   ],
+   "targetChain": [
+    "28763a91-1478-510f-bf79-f6639c04e134",
+    "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb"
+   ],
    "name": "",
    "symbolId": "6cc258e0-2c62-5326-b607-cc2382b0e23f"
   },
@@ -516,6 +590,14 @@
    "language": "sysml",
    "source": "tank.supply",
    "target": "engine.intake",
+   "sourceChain": [
+    "a2dbd1a3-4187-5c8a-bcb1-4e13ca571a13",
+    "bc151e26-913f-59c8-b8f7-18588b9d23a3"
+   ],
+   "targetChain": [
+    "28763a91-1478-510f-bf79-f6639c04e134",
+    "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb"
+   ],
    "name": "Fuel",
    "symbolId": "c681aece-1e01-5f04-bd1f-b176c7618368"
   },
@@ -524,6 +606,14 @@
    "language": "sysml",
    "source": "engine.intake",
    "target": "tank.supply",
+   "sourceChain": [
+    "28763a91-1478-510f-bf79-f6639c04e134",
+    "7e23ffb2-c18c-5879-b5e6-1ef9fed0e6eb"
+   ],
+   "targetChain": [
+    "a2dbd1a3-4187-5c8a-bcb1-4e13ca571a13",
+    "bc151e26-913f-59c8-b8f7-18588b9d23a3"
+   ],
    "name": "Heat",
    "symbolId": "298c81c4-c87c-56ee-812f-deb24b6a2805"
   },

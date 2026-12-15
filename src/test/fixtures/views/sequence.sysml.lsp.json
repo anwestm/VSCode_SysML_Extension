@@ -8,6 +8,7 @@
    "declaredName": "Seq",
    "declaredShortName": null,
    "displayName": "Seq",
+   "qualifiedName": "Seq",
    "symbolId": "80deb7ff-4751-5156-ba13-d1b120abed9b",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Request",
      "declaredShortName": null,
      "displayName": "Request",
+     "qualifiedName": "Seq::Request",
      "symbolId": "169667d2-3db8-53ed-9083-e17972ec6719",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Response",
      "declaredShortName": null,
      "displayName": "Response",
+     "qualifiedName": "Seq::Response",
      "symbolId": "befa3916-3e62-515c-bb92-949f3272f0ee",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "Client",
      "declaredShortName": null,
      "displayName": "Client",
+     "qualifiedName": "Seq::Client",
      "symbolId": "78ba43e7-b6fb-56ca-8723-afa956e41ff9",
      "range": {
       "start": {
@@ -93,6 +97,7 @@
      "declaredName": "Server",
      "declaredShortName": null,
      "displayName": "Server",
+     "qualifiedName": "Seq::Server",
      "symbolId": "4b2f8c5f-5da4-5109-bd59-d5c2006a4a6c",
      "range": {
       "start": {
@@ -115,6 +120,7 @@
      "declaredName": "Logger",
      "declaredShortName": null,
      "displayName": "Logger",
+     "qualifiedName": "Seq::Logger",
      "symbolId": "c244dc52-249c-5e12-ae52-a0975586d72b",
      "range": {
       "start": {
@@ -137,6 +143,7 @@
      "declaredName": "Handshake",
      "declaredShortName": null,
      "displayName": "Handshake",
+     "qualifiedName": "Seq::Handshake",
      "symbolId": "1e6415b7-170c-5bb2-af1b-d20e1fab1df6",
      "range": {
       "start": {
@@ -156,6 +163,7 @@
        "declaredName": "client",
        "declaredShortName": null,
        "displayName": "client",
+       "qualifiedName": "Seq::Handshake::client",
        "symbolId": "fe8d53a9-f0dd-5244-aaee-0ab9743265e1",
        "range": {
         "start": {
@@ -175,6 +183,7 @@
          "declaredName": "sendRequest",
          "declaredShortName": null,
          "displayName": "sendRequest",
+         "qualifiedName": "Seq::Handshake::client::sendRequest",
          "symbolId": "efbeedc2-3ed8-5bf9-81fd-86cf2022ede6",
          "range": {
           "start": {
@@ -197,6 +206,7 @@
          "declaredName": "receiveResponse",
          "declaredShortName": null,
          "displayName": "receiveResponse",
+         "qualifiedName": "Seq::Handshake::client::receiveResponse",
          "symbolId": "55f5673c-6871-51a0-a45a-2e52f4ad943b",
          "range": {
           "start": {
@@ -234,6 +244,7 @@
        "declaredName": "server",
        "declaredShortName": null,
        "displayName": "server",
+       "qualifiedName": "Seq::Handshake::server",
        "symbolId": "639e1d0a-5eeb-5c4a-913b-60607a7251a2",
        "range": {
         "start": {
@@ -253,6 +264,7 @@
          "declaredName": "receiveRequest",
          "declaredShortName": null,
          "displayName": "receiveRequest",
+         "qualifiedName": "Seq::Handshake::server::receiveRequest",
          "symbolId": "304402b7-15d2-5748-b68d-27eaf02639b7",
          "range": {
           "start": {
@@ -275,6 +287,7 @@
          "declaredName": "sendResponse",
          "declaredShortName": null,
          "displayName": "sendResponse",
+         "qualifiedName": "Seq::Handshake::server::sendResponse",
          "symbolId": "d811f9d7-c285-52b6-8f1b-61842e99f9fe",
          "range": {
           "start": {
@@ -312,6 +325,7 @@
        "declaredName": "logger",
        "declaredShortName": null,
        "displayName": "logger",
+       "qualifiedName": "Seq::Handshake::logger",
        "symbolId": "a3c2570f-0d2b-5caf-88fd-0e34cd867ba5",
        "range": {
         "start": {
@@ -345,6 +359,7 @@
        "declaredName": "response",
        "declaredShortName": null,
        "displayName": "response",
+       "qualifiedName": "Seq::Handshake::response",
        "symbolId": "b2ea13a0-146b-56b4-ab95-dcc74645ff6a",
        "range": {
         "start": {
@@ -369,6 +384,14 @@
          "language": "sysml",
          "source": "server.sendResponse",
          "target": "client.receiveResponse",
+         "sourceChain": [
+          "639e1d0a-5eeb-5c4a-913b-60607a7251a2",
+          "d811f9d7-c285-52b6-8f1b-61842e99f9fe"
+         ],
+         "targetChain": [
+          "fe8d53a9-f0dd-5244-aaee-0ab9743265e1",
+          "55f5673c-6871-51a0-a45a-2e52f4ad943b"
+         ],
          "name": "Response",
          "symbolId": "b2ea13a0-146b-56b4-ab95-dcc74645ff6a"
         }
@@ -381,6 +404,7 @@
        "declaredName": "request",
        "declaredShortName": null,
        "displayName": "request",
+       "qualifiedName": "Seq::Handshake::request",
        "symbolId": "d919380c-36a1-5cb5-b6cc-90f79d3030f0",
        "range": {
         "start": {
@@ -405,6 +429,14 @@
          "language": "sysml",
          "source": "client.sendRequest",
          "target": "server.receiveRequest",
+         "sourceChain": [
+          "fe8d53a9-f0dd-5244-aaee-0ab9743265e1",
+          "efbeedc2-3ed8-5bf9-81fd-86cf2022ede6"
+         ],
+         "targetChain": [
+          "639e1d0a-5eeb-5c4a-913b-60607a7251a2",
+          "304402b7-15d2-5748-b68d-27eaf02639b7"
+         ],
          "name": "Request",
          "symbolId": "d919380c-36a1-5cb5-b6cc-90f79d3030f0"
         }
@@ -417,6 +449,7 @@
        "declaredName": "audit",
        "declaredShortName": null,
        "displayName": "audit",
+       "qualifiedName": "Seq::Handshake::audit",
        "symbolId": "26010259-7b28-56c5-b2f4-39b9aa2462a7",
        "range": {
         "start": {
@@ -440,6 +473,12 @@
          "language": "sysml",
          "source": "server",
          "target": "logger",
+         "sourceChain": [
+          "639e1d0a-5eeb-5c4a-913b-60607a7251a2"
+         ],
+         "targetChain": [
+          "a3c2570f-0d2b-5caf-88fd-0e34cd867ba5"
+         ],
          "name": "audit",
          "symbolId": "26010259-7b28-56c5-b2f4-39b9aa2462a7"
         }
@@ -452,6 +491,7 @@
        "declaredName": "retry",
        "declaredShortName": null,
        "displayName": "retry",
+       "qualifiedName": "Seq::Handshake::retry",
        "symbolId": "6eccad1e-d859-527e-a431-602ab5559c12",
        "range": {
         "start": {
@@ -475,6 +515,12 @@
          "language": "sysml",
          "source": "client",
          "target": "client",
+         "sourceChain": [
+          "fe8d53a9-f0dd-5244-aaee-0ab9743265e1"
+         ],
+         "targetChain": [
+          "fe8d53a9-f0dd-5244-aaee-0ab9743265e1"
+         ],
          "name": "retry",
          "symbolId": "6eccad1e-d859-527e-a431-602ab5559c12"
         }
@@ -488,6 +534,14 @@
        "language": "sysml",
        "source": "client.sendRequest",
        "target": "client.receiveResponse",
+       "sourceChain": [
+        "fe8d53a9-f0dd-5244-aaee-0ab9743265e1",
+        "efbeedc2-3ed8-5bf9-81fd-86cf2022ede6"
+       ],
+       "targetChain": [
+        "fe8d53a9-f0dd-5244-aaee-0ab9743265e1",
+        "55f5673c-6871-51a0-a45a-2e52f4ad943b"
+       ],
        "ownerId": "1e6415b7-170c-5bb2-af1b-d20e1fab1df6"
       },
       {
@@ -495,6 +549,14 @@
        "language": "sysml",
        "source": "server.receiveRequest",
        "target": "server.sendResponse",
+       "sourceChain": [
+        "639e1d0a-5eeb-5c4a-913b-60607a7251a2",
+        "304402b7-15d2-5748-b68d-27eaf02639b7"
+       ],
+       "targetChain": [
+        "639e1d0a-5eeb-5c4a-913b-60607a7251a2",
+        "d811f9d7-c285-52b6-8f1b-61842e99f9fe"
+       ],
        "ownerId": "1e6415b7-170c-5bb2-af1b-d20e1fab1df6"
       }
      ]
@@ -506,6 +568,7 @@
      "declaredName": "handshake",
      "declaredShortName": null,
      "displayName": "handshake",
+     "qualifiedName": "Seq::handshake",
      "symbolId": "c08fe353-5745-5389-9138-adb633f707cc",
      "range": {
       "start": {
@@ -530,6 +593,9 @@
        "sourceId": "c08fe353-5745-5389-9138-adb633f707cc",
        "target": "StandardViewDefinitions::SequenceView"
       }
+     ],
+     "exposeTargetIds": [
+      "1e6415b7-170c-5bb2-af1b-d20e1fab1df6"
      ]
     }
    ],
@@ -543,6 +609,14 @@
    "language": "sysml",
    "source": "client.sendRequest",
    "target": "client.receiveResponse",
+   "sourceChain": [
+    "fe8d53a9-f0dd-5244-aaee-0ab9743265e1",
+    "efbeedc2-3ed8-5bf9-81fd-86cf2022ede6"
+   ],
+   "targetChain": [
+    "fe8d53a9-f0dd-5244-aaee-0ab9743265e1",
+    "55f5673c-6871-51a0-a45a-2e52f4ad943b"
+   ],
    "ownerId": "1e6415b7-170c-5bb2-af1b-d20e1fab1df6"
   },
   {
@@ -550,6 +624,14 @@
    "language": "sysml",
    "source": "server.receiveRequest",
    "target": "server.sendResponse",
+   "sourceChain": [
+    "639e1d0a-5eeb-5c4a-913b-60607a7251a2",
+    "304402b7-15d2-5748-b68d-27eaf02639b7"
+   ],
+   "targetChain": [
+    "639e1d0a-5eeb-5c4a-913b-60607a7251a2",
+    "d811f9d7-c285-52b6-8f1b-61842e99f9fe"
+   ],
    "ownerId": "1e6415b7-170c-5bb2-af1b-d20e1fab1df6"
   },
   {
@@ -581,6 +663,14 @@
    "language": "sysml",
    "source": "server.sendResponse",
    "target": "client.receiveResponse",
+   "sourceChain": [
+    "639e1d0a-5eeb-5c4a-913b-60607a7251a2",
+    "d811f9d7-c285-52b6-8f1b-61842e99f9fe"
+   ],
+   "targetChain": [
+    "fe8d53a9-f0dd-5244-aaee-0ab9743265e1",
+    "55f5673c-6871-51a0-a45a-2e52f4ad943b"
+   ],
    "name": "Response",
    "symbolId": "b2ea13a0-146b-56b4-ab95-dcc74645ff6a"
   },
@@ -589,6 +679,14 @@
    "language": "sysml",
    "source": "client.sendRequest",
    "target": "server.receiveRequest",
+   "sourceChain": [
+    "fe8d53a9-f0dd-5244-aaee-0ab9743265e1",
+    "efbeedc2-3ed8-5bf9-81fd-86cf2022ede6"
+   ],
+   "targetChain": [
+    "639e1d0a-5eeb-5c4a-913b-60607a7251a2",
+    "304402b7-15d2-5748-b68d-27eaf02639b7"
+   ],
    "name": "Request",
    "symbolId": "d919380c-36a1-5cb5-b6cc-90f79d3030f0"
   },
@@ -597,6 +695,12 @@
    "language": "sysml",
    "source": "server",
    "target": "logger",
+   "sourceChain": [
+    "639e1d0a-5eeb-5c4a-913b-60607a7251a2"
+   ],
+   "targetChain": [
+    "a3c2570f-0d2b-5caf-88fd-0e34cd867ba5"
+   ],
    "name": "audit",
    "symbolId": "26010259-7b28-56c5-b2f4-39b9aa2462a7"
   },
@@ -605,6 +709,12 @@
    "language": "sysml",
    "source": "client",
    "target": "client",
+   "sourceChain": [
+    "fe8d53a9-f0dd-5244-aaee-0ab9743265e1"
+   ],
+   "targetChain": [
+    "fe8d53a9-f0dd-5244-aaee-0ab9743265e1"
+   ],
    "name": "retry",
    "symbolId": "6eccad1e-d859-527e-a431-602ab5559c12"
   },

@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Action1",
      "declaredShortName": null,
      "displayName": "Action1",
+     "qualifiedName": "Fixture::Action1",
      "symbolId": "2001deb4-304a-55e1-b13a-5d6e03a34a44",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Action2",
      "declaredShortName": null,
      "displayName": "Action2",
+     "qualifiedName": "Fixture::Action2",
      "symbolId": "389a8df0-ecf5-572b-b934-82ed7a11262a",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "context",
      "declaredShortName": null,
      "displayName": "context",
+     "qualifiedName": "Fixture::context",
      "symbolId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
      "range": {
       "start": {
@@ -90,6 +94,7 @@
        "declaredName": "guard1",
        "declaredShortName": null,
        "displayName": "guard1",
+       "qualifiedName": "Fixture::context::guard1",
        "symbolId": "22b12eba-9afb-52ac-b288-4c1e86036f76",
        "range": {
         "start": {
@@ -122,6 +127,7 @@
        "declaredName": "action1",
        "declaredShortName": null,
        "displayName": "action1",
+       "qualifiedName": "Fixture::context::action1",
        "symbolId": "0aa7e3a5-2d37-5462-ad73-ee6195f9a507",
        "range": {
         "start": {
@@ -155,6 +161,7 @@
        "declaredName": "action2",
        "declaredShortName": null,
        "displayName": "action2",
+       "qualifiedName": "Fixture::context::action2",
        "symbolId": "87c35029-1578-5a23-b42a-1b81528457e7",
        "range": {
         "start": {
@@ -188,6 +195,7 @@
        "declaredName": "action3",
        "declaredShortName": null,
        "displayName": "action3",
+       "qualifiedName": "Fixture::context::action3",
        "symbolId": "019514aa-b15a-547d-a2ad-c577f5e8b82e",
        "range": {
         "start": {
@@ -221,6 +229,7 @@
        "declaredName": "action4",
        "declaredShortName": null,
        "displayName": "action4",
+       "qualifiedName": "Fixture::context::action4",
        "symbolId": "369ec54a-9fd8-58f3-aad6-d532c135be8d",
        "range": {
         "start": {
@@ -255,6 +264,12 @@
        "language": "sysml",
        "source": "action1",
        "target": "action2",
+       "sourceChain": [
+        "0aa7e3a5-2d37-5462-ad73-ee6195f9a507"
+       ],
+       "targetChain": [
+        "87c35029-1578-5a23-b42a-1b81528457e7"
+       ],
        "guard": "guard1",
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
@@ -263,6 +278,12 @@
        "language": "sysml",
        "source": "action3",
        "target": "action4",
+       "sourceChain": [
+        "019514aa-b15a-547d-a2ad-c577f5e8b82e"
+       ],
+       "targetChain": [
+        "369ec54a-9fd8-58f3-aad6-d532c135be8d"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       }
      ]
@@ -274,6 +295,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -298,6 +320,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::ActionFlowView"
       }
+     ],
+     "exposeTargetIds": [
+      "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
      ]
     }
    ],
@@ -311,6 +336,12 @@
    "language": "sysml",
    "source": "action1",
    "target": "action2",
+   "sourceChain": [
+    "0aa7e3a5-2d37-5462-ad73-ee6195f9a507"
+   ],
+   "targetChain": [
+    "87c35029-1578-5a23-b42a-1b81528457e7"
+   ],
    "guard": "guard1",
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
@@ -319,6 +350,12 @@
    "language": "sysml",
    "source": "action3",
    "target": "action4",
+   "sourceChain": [
+    "019514aa-b15a-547d-a2ad-c577f5e8b82e"
+   ],
+   "targetChain": [
+    "369ec54a-9fd8-58f3-aad6-d532c135be8d"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {

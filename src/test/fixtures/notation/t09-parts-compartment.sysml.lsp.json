@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "PartDef1",
      "declaredShortName": null,
      "displayName": "PartDef1",
+     "qualifiedName": "Fixture::PartDef1",
      "symbolId": "0307f488-f59f-50c7-9aed-f1cb568e7a30",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "PartDef2",
      "declaredShortName": null,
      "displayName": "PartDef2",
+     "qualifiedName": "Fixture::PartDef2",
      "symbolId": "ac377328-c1f6-5d1f-8e74-28c9b75f2d61",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "PartDef3R",
      "declaredShortName": null,
      "displayName": "PartDef3R",
+     "qualifiedName": "Fixture::PartDef3R",
      "symbolId": "b8ac674e-c860-548d-a847-5ba6a56f15f9",
      "range": {
       "start": {
@@ -93,6 +97,7 @@
      "declaredName": "PartDef9",
      "declaredShortName": null,
      "displayName": "PartDef9",
+     "qualifiedName": "Fixture::PartDef9",
      "symbolId": "31583f65-fd48-5f7b-a6df-b7bee03827f0",
      "range": {
       "start": {
@@ -115,6 +120,7 @@
      "declaredName": "Base",
      "declaredShortName": null,
      "displayName": "Base",
+     "qualifiedName": "Fixture::Base",
      "symbolId": "43dc80fa-a071-5a0e-a7f3-73b19b31ad0d",
      "range": {
       "start": {
@@ -134,6 +140,7 @@
        "declaredName": "part2",
        "declaredShortName": null,
        "displayName": "part2",
+       "qualifiedName": "Fixture::Base::part2",
        "symbolId": "4d421dfb-3985-5ac7-bda9-b1c31a08e0c6",
        "range": {
         "start": {
@@ -167,6 +174,7 @@
        "declaredName": "part3",
        "declaredShortName": null,
        "displayName": "part3",
+       "qualifiedName": "Fixture::Base::part3",
        "symbolId": "71f44f93-edf3-523b-90e9-842b08596654",
        "range": {
         "start": {
@@ -189,6 +197,7 @@
        "declaredName": "part8",
        "declaredShortName": null,
        "displayName": "part8",
+       "qualifiedName": "Fixture::Base::part8",
        "symbolId": "49d4c489-b8ae-50fd-9b3e-6e58d2494432",
        "range": {
         "start": {
@@ -215,6 +224,7 @@
      "declaredName": "Container",
      "declaredShortName": null,
      "displayName": "Container",
+     "qualifiedName": "Fixture::Container",
      "symbolId": "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef",
      "range": {
       "start": {
@@ -234,6 +244,7 @@
        "declaredName": "part1",
        "declaredShortName": null,
        "displayName": "part1",
+       "qualifiedName": "Fixture::Container::part1",
        "symbolId": "af75f4da-8f32-5d22-8176-784773c6eb4b",
        "range": {
         "start": {
@@ -270,6 +281,7 @@
        "declaredName": "part3R",
        "declaredShortName": null,
        "displayName": "part3R",
+       "qualifiedName": "Fixture::Container::part3R",
        "symbolId": "09338827-1c26-56ad-98d9-693b13a2de6a",
        "range": {
         "start": {
@@ -312,6 +324,7 @@
        "declaredName": "part9",
        "declaredShortName": null,
        "displayName": "part9",
+       "qualifiedName": "Fixture::Container::part9",
        "symbolId": "021bdf22-a5b6-5da7-8d59-739cf43710af",
        "range": {
         "start": {
@@ -346,6 +359,7 @@
        "declaredName": "part10",
        "declaredShortName": null,
        "displayName": "part10",
+       "qualifiedName": "Fixture::Container::part10",
        "symbolId": "c584d615-f04b-566e-8c99-0fe7b99df275",
        "range": {
         "start": {
@@ -375,6 +389,16 @@
        "targetId": "43dc80fa-a071-5a0e-a7f3-73b19b31ad0d",
        "notation": ":>"
       }
+     ],
+     "inheritedMembers": [
+      {
+       "id": "4d421dfb-3985-5ac7-bda9-b1c31a08e0c6",
+       "visibility": "public"
+      },
+      {
+       "id": "49d4c489-b8ae-50fd-9b3e-6e58d2494432",
+       "visibility": "public"
+      }
      ]
     },
     {
@@ -384,6 +408,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -408,6 +433,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::GeneralView"
       }
+     ],
+     "exposeTargetIds": [
+      "5e36f6a7-a0d0-5fd3-9183-b6a1bc6728ef"
      ]
     }
    ],

@@ -12,7 +12,6 @@ import {
     insertMembers, insertVerification, parsePaste,
     relationshipDeclaration,
     requirementDeclaration,
-    sourceLinks,
 } from '../modelEditing/modelEdits';
 import type { ModelSnapshot, PlannedDocument } from '../modelEditing/workbenchModel';
 import { buildSnapshot, planOperation, previewChanges, resolveRow } from '../modelEditing/workbenchModel';
@@ -79,14 +78,7 @@ suite('Model editing', () => {
             'requirement range {\r\n    doc /* New */\r\n}');
     });
 
-    test('finds precise explicit links but never links in comments or strings', () => {
-        const source = 'package Test { doc /* satisfy ghost by car; */\n'
-            + 'satisfy Test::range by Test::car; dependency Test::car to Test::range;\n'
-            + 'verification test { objective { verify Test::range; } } }';
-        const links = sourceLinks(source);
-        assert.deepStrictEqual(links.map(link => link.kind), ['satisfy', 'dependency', 'verify']);
-        assert.strictEqual(source.slice(links[0].start, links[0].end),
-            'satisfy Test::range by Test::car;');
+    test('generates relationship statements', () => {
         assert.strictEqual(relationshipDeclaration('verify', 'Test::test', 'Test::range'),
             'verify Test::range;');
         assert.throws(() => relationshipDeclaration('satisfy', 'Test::car', 'Test::car'));
@@ -200,8 +192,15 @@ suite('Workbench with published LSP', function () {
 
     suiteTeardown(() => { connection?.dispose(); child?.kill(); });
 
-    async function snapshotFor(text: string) {
+    /** The files `snapshotFor` has open: each test's names would otherwise be declared in many files. */
+    const open: string[] = [];
+    /** A snapshot of `text` in a new file, the files opened before closed unless `alongside` them. */
+    async function snapshotFor(text: string, alongside = false) {
+        if (!alongside) {
+            for (const uri of open.splice(0)) await connection.sendNotification('textDocument/didClose', { textDocument: { uri } });
+        }
         const uri = `file:///workbench-test-${++sequence}.sysml`;
+        open.push(uri);
         const published = new Promise<PublishedDiagnostic[]>(resolve => publications.set(uri, resolve));
         await connection.sendNotification('textDocument/didOpen', {
             textDocument: { uri, languageId: 'sysml', version: 1, text },
@@ -280,7 +279,7 @@ suite('Workbench with published LSP', function () {
         const text = readFileSync(join(__dirname, '../../samples/architecture-explorer.sysml'), 'utf8');
         const source = (await snapshotFor(text)).documents[0];
         const graph = buildArchitectureGraph([{ uri: source.uri, label: source.label,
-            version: source.version, text, elements: source.model.elements ?? [],
+            version: source.version, elements: source.model.elements ?? [],
             relationships: source.model.relationships ?? [] }]);
         const find = (name: string) => {
             const node = graph.nodes.find(candidate => candidate.name === name);
@@ -336,7 +335,7 @@ suite('Workbench with published LSP', function () {
         const plans = planOperation(snapshot, { kind: 'deleteElement', id: container.id });
         assert.strictEqual(applySourceEdits(snapshot.documents[0].text, 1, 1, plans[0].edits), '');
         const consumer = await snapshotFor('package Consumer { part vehicle;'
-            + ' satisfy Test::target by Consumer::vehicle; }');
+            + ' satisfy Test::target by Consumer::vehicle; }', true);
         const combined = buildSnapshot([...snapshot.documents, ...consumer.documents]);
         assert.throws(() => planOperation(combined, { kind: 'deleteElement', id: container.id }),
             /Remove relationships/);

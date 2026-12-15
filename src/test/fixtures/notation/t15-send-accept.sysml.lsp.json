@@ -8,6 +8,7 @@
    "declaredName": "Fixture",
    "declaredShortName": null,
    "displayName": "Fixture",
+   "qualifiedName": "Fixture",
    "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
    "range": {
     "start": {
@@ -27,6 +28,7 @@
      "declaredName": "Request",
      "declaredShortName": null,
      "displayName": "Request",
+     "qualifiedName": "Fixture::Request",
      "symbolId": "e65d9a26-7648-54a0-8d8c-6fab06b39bf8",
      "range": {
       "start": {
@@ -49,6 +51,7 @@
      "declaredName": "Reply",
      "declaredShortName": null,
      "displayName": "Reply",
+     "qualifiedName": "Fixture::Reply",
      "symbolId": "8f7fd571-167a-5b74-aa01-89a04535d97b",
      "range": {
       "start": {
@@ -71,6 +74,7 @@
      "declaredName": "Server",
      "declaredShortName": null,
      "displayName": "Server",
+     "qualifiedName": "Fixture::Server",
      "symbolId": "c95f2583-d46e-59c1-b533-db1607cafc99",
      "range": {
       "start": {
@@ -93,6 +97,7 @@
      "declaredName": "context",
      "declaredShortName": null,
      "displayName": "context",
+     "qualifiedName": "Fixture::context",
      "symbolId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
      "range": {
       "start": {
@@ -112,6 +117,7 @@
        "declaredName": "req",
        "declaredShortName": null,
        "displayName": "req",
+       "qualifiedName": "Fixture::context::req",
        "symbolId": "60c52858-4028-5276-a720-0a0f60b97801",
        "range": {
         "start": {
@@ -146,6 +152,7 @@
        "declaredName": "server",
        "declaredShortName": null,
        "displayName": "server",
+       "qualifiedName": "Fixture::context::server",
        "symbolId": "e93f3eaf-11da-5f8c-91c8-881c3da9fd63",
        "range": {
         "start": {
@@ -179,6 +186,7 @@
        "declaredName": "limit",
        "declaredShortName": null,
        "displayName": "limit",
+       "qualifiedName": "Fixture::context::limit",
        "symbolId": "5d2c6e5f-1d5d-506b-be83-e3f5db6c7b79",
        "range": {
         "start": {
@@ -226,6 +234,7 @@
        "declaredName": "reply",
        "declaredShortName": null,
        "displayName": "reply",
+       "qualifiedName": "Fixture::context::reply",
        "symbolId": "5f7ee4de-74f3-5404-816f-cf4705ff570c",
        "range": {
         "start": {
@@ -250,6 +259,7 @@
        "declaredName": "notify",
        "declaredShortName": null,
        "displayName": "notify",
+       "qualifiedName": "Fixture::context::notify",
        "symbolId": "5ea053f4-8a31-5d5d-96a6-41dff60a2b82",
        "range": {
         "start": {
@@ -300,6 +310,9 @@
        "language": "sysml",
        "source": "start",
        "target": "send#1",
+       "targetChain": [
+        "599c4aeb-a52c-5027-bfeb-7ba907b04a9a"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
       {
@@ -307,6 +320,12 @@
        "language": "sysml",
        "source": "send#1",
        "target": "reply",
+       "targetChain": [
+        "5f7ee4de-74f3-5404-816f-cf4705ff570c"
+       ],
+       "sourceChain": [
+        "599c4aeb-a52c-5027-bfeb-7ba907b04a9a"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
       {
@@ -314,6 +333,12 @@
        "language": "sysml",
        "source": "reply",
        "target": "notify",
+       "sourceChain": [
+        "5f7ee4de-74f3-5404-816f-cf4705ff570c"
+       ],
+       "targetChain": [
+        "5ea053f4-8a31-5d5d-96a6-41dff60a2b82"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
       {
@@ -321,6 +346,12 @@
        "language": "sysml",
        "source": "notify",
        "target": "accept#1",
+       "sourceChain": [
+        "5ea053f4-8a31-5d5d-96a6-41dff60a2b82"
+       ],
+       "targetChain": [
+        "64de1d61-4174-5f72-81b5-847204ab86ff"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       },
       {
@@ -328,6 +359,9 @@
        "language": "sysml",
        "source": "accept#1",
        "target": "done",
+       "sourceChain": [
+        "64de1d61-4174-5f72-81b5-847204ab86ff"
+       ],
        "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
       }
      ]
@@ -339,6 +373,7 @@
      "declaredName": "fig",
      "declaredShortName": null,
      "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
      "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
      "range": {
       "start": {
@@ -363,6 +398,9 @@
        "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
        "target": "StandardViewDefinitions::ActionFlowView"
       }
+     ],
+     "exposeTargetIds": [
+      "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
      ]
     }
    ],
@@ -376,6 +414,9 @@
    "language": "sysml",
    "source": "start",
    "target": "send#1",
+   "targetChain": [
+    "599c4aeb-a52c-5027-bfeb-7ba907b04a9a"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
@@ -383,6 +424,12 @@
    "language": "sysml",
    "source": "send#1",
    "target": "reply",
+   "targetChain": [
+    "5f7ee4de-74f3-5404-816f-cf4705ff570c"
+   ],
+   "sourceChain": [
+    "599c4aeb-a52c-5027-bfeb-7ba907b04a9a"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
@@ -390,6 +437,12 @@
    "language": "sysml",
    "source": "reply",
    "target": "notify",
+   "sourceChain": [
+    "5f7ee4de-74f3-5404-816f-cf4705ff570c"
+   ],
+   "targetChain": [
+    "5ea053f4-8a31-5d5d-96a6-41dff60a2b82"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
@@ -397,6 +450,12 @@
    "language": "sysml",
    "source": "notify",
    "target": "accept#1",
+   "sourceChain": [
+    "5ea053f4-8a31-5d5d-96a6-41dff60a2b82"
+   ],
+   "targetChain": [
+    "64de1d61-4174-5f72-81b5-847204ab86ff"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
@@ -404,6 +463,9 @@
    "language": "sysml",
    "source": "accept#1",
    "target": "done",
+   "sourceChain": [
+    "64de1d61-4174-5f72-81b5-847204ab86ff"
+   ],
    "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
   },
   {
