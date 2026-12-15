@@ -14,6 +14,22 @@ import type { SysMLModelResult } from 'sysml-v2-lsp';
 import { ModelIndex } from '../model/modelIndex';
 
 const MAX_FILES = 500;
+
+/** The language server's statistics of a file's model (`sysml/model` `stats`). */
+export type ModelStats = NonNullable<SysMLModelResult['stats']>;
+
+/** `stats` summed over files. */
+export function sumStats(all: readonly ModelStats[]): ModelStats | undefined {
+    if (!all.length) return undefined;
+    const sum = (pick: (stats: ModelStats) => number | undefined) => all.reduce((total, stats) => total + (pick(stats) ?? 0), 0);
+    const totalElements = sum(stats => stats.totalElements);
+    const resolvedElements = sum(stats => stats.resolvedElements);
+    return {
+        totalElements, resolvedElements, unresolvedElements: totalElements - resolvedElements,
+        parseTimeMs: sum(stats => stats.parseTimeMs), lexTimeMs: sum(stats => stats.lexTimeMs),
+        parseOnlyTimeMs: sum(stats => stats.parseOnlyTimeMs), modelBuildTimeMs: sum(stats => stats.modelBuildTimeMs),
+    };
+}
 const DEBOUNCE_MS = 300;
 
 export class WorkspaceModel implements vscode.Disposable {
@@ -21,17 +37,38 @@ export class WorkspaceModel implements vscode.Disposable {
     /** Fires (debounced) when a model file changed and the index should be rebuilt. */
     readonly onDidChange = this.changed.event;
     private index: Promise<ModelIndex> | undefined;
+    /** Each file's statistics, from the last load. */
+    private fileStats = new Map<string, ModelStats>();
+    /** The files the language server had no model of yet at the last load (still starting up). */
+    private notReady: string[] = [];
     private timer: ReturnType<typeof setTimeout> | undefined;
 
     constructor(private readonly provider: () => LspModelProvider | undefined) {}
 
     /** The merged model index, loaded on first use and after changes. */
     load(): Promise<ModelIndex> {
-        this.index ??= this.build().catch(error => {
+        const index = this.index ??= this.build().then(built => {
+            // A model missing files the server has not parsed yet is not kept: the next load asks again.
+            if (this.notReady.length && this.index === index) this.index = undefined;
+            return built;
+        }, error => {
             this.index = undefined;
             throw error;
         });
-        return this.index;
+        return index;
+    }
+
+    /** The files the language server had not parsed yet at the last load. */
+    unavailable(): readonly string[] {
+        return this.notReady;
+    }
+
+    /**
+     * The language server's statistics of the last load: of one file, or
+     * summed over the model's files (Model Explorer, Dashboard, status bar).
+     */
+    stats(uri?: string): ModelStats | undefined {
+        return uri === undefined ? sumStats([...this.fileStats.values()]) : this.fileStats.get(uri);
     }
 
     /** A model file changed (called after the language server re-parsed it). */
@@ -69,12 +106,18 @@ export class WorkspaceModel implements vscode.Disposable {
         }));
         const models: SysMLModelResult[] = [];
         const sources: string[] = [];
+        const stats = new Map<string, ModelStats>();
+        const notReady: string[] = [];
         results.forEach((result, i) => {
+            if (result && (result.version < 0 || (!result.stats && !result.elements?.length))) notReady.push(uris[i]);
             if (result) {
                 models.push(result);
                 sources.push(uris[i]);
+                if (result.stats) stats.set(uris[i], result.stats);
             }
         });
+        this.fileStats = stats;
+        this.notReady = notReady;
         return new ModelIndex(models, sources);
     }
 

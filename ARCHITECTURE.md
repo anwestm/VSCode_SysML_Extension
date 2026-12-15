@@ -91,7 +91,7 @@ A VS Code extension for code-first SysML v2 modelling with standard-conforming, 
 
 ### 4. Model view (`src/explorer/`)
 
-- `modelExplorerProvider.ts` — the Model tree of the SysML side bar, grouped by file or by package
+- `modelExplorerProvider.ts` — the Model tree of the SysML side bar: the model the diagrams use (`ModelSource`), as one model, by file, or one document's elements; items in `modelTreeItem.ts`
 - Uses the `sysml/model` request with `['elements', 'relationships']` scope
 - Supports refresh, navigation to source and opening an element's diagram
 
@@ -160,13 +160,12 @@ src/
 │   ├── host/                    # Panels, live diagram, Diagrams tree, Properties, export
 │   └── webview/                 # Browser side of the diagram panels and Markdown preview
 ├── explorer/
-│   └── modelExplorerProvider.ts # Model view
+│   ├── modelExplorerProvider.ts # Model view, on the diagrams' model
+│   └── modelTreeItem.ts         # Its element, file, property and relationship items
 ├── panels/                      # Model Workbench, Impact Analysis, Model Metrics
 ├── architecture/                # Impact Analysis graph, questions and drawing
 ├── modelEditing/                # Workbench source edits
 ├── markdown/                    # Markdown preview plugin and SVG export
-├── types/
-│   └── sysml-v2-lsp.d.ts       # Type declarations for LSP package
 ├── web/
 │   └── test/suite/             # Browser integration tests (@vscode/test-web)
 └── test/

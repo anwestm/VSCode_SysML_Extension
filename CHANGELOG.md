@@ -19,6 +19,16 @@
   up only where it is typed or pasted (`elementNamed`), and a relationship to an element declared twice under the same
   qualified name is refused, as before. A relationship whose end the language server does not resolve is no longer
   listed; it remains in the source.
+- The Model tree shows the model the diagrams use (`WorkspaceModel`) instead of requesting and merging each file's
+  model itself. A package declared in several files is one element with the members of every file (and, by file, the
+  members each file declares); a usage lists what it inherits (`^name`, from the language server's `inheritedMembers`)
+  instead of its type's members found by name; a relationship opens the element it names. Its properties are the
+  element's short name, multiplicity, direction, value and documentation, not every attribute the server reports.
+  `SysMLElement`, `dtosToSysMLElements`, the package merging and `findTypeDefinition` are gone; the items are in
+  `explorer/modelTreeItem.ts`.
+- `WorkspaceModel` keeps the language server's statistics of each file (`stats`, summed over all files without a URI),
+  which the Model tree and the status bar read, and the files the server has not parsed yet (`unavailable`). A model
+  missing such files is requested again on the next load.
 - Language server 0.50.0-anwestm.9.
 
 ### Fixed

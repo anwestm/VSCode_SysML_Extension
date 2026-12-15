@@ -1,19 +1,14 @@
 /**
- * Unit tests for ModelExplorerProvider.
- *
- * Covers:
- * 1. loadDocument — single-file invocation (command palette, auto-parse)
- * 2. loadWorkspaceModel — multi-file workspace mode
- * 3. getChildren — root-level items and child expansion
- * 4. mergeElements — same-named package merging
- * 5. Tree item construction (ModelTreeItem, FileTreeItem, PropertyTreeItem, RelationshipTreeItem)
- * 6. Workspace view modes (byFile vs bySemantic)
- * 7. Clear / refresh lifecycle
+ * The Model tree over the model the diagrams use (`ModelSource`): one
+ * document, the whole model or the model by file, a package split over files
+ * as one element, the items' labels, members, inherited features, properties
+ * and relationships, view modes and lifecycle.
  */
 
 import * as assert from 'assert';
 import * as vscode from 'vscode';
-import { declared } from './helpers/dtos';
+import type { SysMLElementDTO, SysMLModelResult } from 'sysml-v2-lsp';
+import { ModelIndex } from '../diagram/model/modelIndex';
 import {
     FileTreeItem,
     ModelExplorerProvider,
@@ -21,561 +16,207 @@ import {
     PropertyTreeItem,
     RelationshipTreeItem,
 } from '../explorer/modelExplorerProvider';
+import type { ModelSource } from '../panels/modelSource';
+import { declared, rel } from './helpers/dtos';
 
-// ── Helpers ──────────────────────────────────────────────────────
+const RANGE = { start: { line: 0, character: 0 }, end: { line: 0, character: 10 } };
 
-function makeRange(startLine = 0, startChar = 0, endLine = 0, endChar = 10) {
-    return new vscode.Range(startLine, startChar, endLine, endChar);
+function element(type: string, name: string, extra: Partial<SysMLElementDTO> = {}): SysMLElementDTO {
+    return { ...declared(name), type, name, symbolId: name, range: RANGE, children: [], attributes: {}, relationships: [], ...extra };
 }
 
-function makeSysMLElement(overrides: Partial<{
-    type: string;
-    name: string;
-    children: any[];
-    attributes: Map<string, string | number | boolean>;
-    relationships: any[];
-    errors: string[];
-}> = {}) {
-    return {
-        type: overrides.type ?? 'part',
-        name: overrides.name ?? 'TestPart',
-        range: makeRange(),
-        children: overrides.children ?? [],
-        attributes: overrides.attributes ?? new Map(),
-        relationships: overrides.relationships ?? [],
-        errors: overrides.errors,
+function model(elements: SysMLElementDTO[], stats?: Partial<NonNullable<SysMLModelResult['stats']>>): SysMLModelResult {
+    return { version: 1, elements, relationships: [],
+        stats: { totalElements: elements.length, resolvedElements: elements.length, unresolvedElements: 0, parseTimeMs: 5, modelBuildTimeMs: 3, ...stats } };
+}
+
+/** A model source over these files' models, which can change. */
+function source(files: Record<string, SysMLModelResult>, unavailable: string[] = []) {
+    const changed = new vscode.EventEmitter<void>();
+    let current = files;
+    let notReady = unavailable;
+    const fake: ModelSource & { set(files: Record<string, SysMLModelResult>, unavailable?: string[]): void } = {
+        files: async () => Object.keys(current).map(uri => vscode.Uri.parse(uri)),
+        index: async () => new ModelIndex(Object.values(current), Object.keys(current)),
+        stats: uri => uri === undefined
+            ? Object.values(current).reduce((sum, m) => ({ ...sum, totalElements: sum.totalElements + (m.stats?.totalElements ?? 0) }),
+                { totalElements: 0, resolvedElements: 0, unresolvedElements: 0, parseTimeMs: 0, modelBuildTimeMs: 0 })
+            : current[uri]?.stats,
+        unavailable: () => notReady,
+        onDidChange: changed.event,
+        set(next, unavailableNext = []) { current = next; notReady = unavailableNext; changed.fire(); },
     };
+    return fake;
 }
 
-/** Recursively convert raw element objects to DTO shape with proper range. */
-function toDTO(el: any): any {
-    return {
-        ...declared(el.name ?? ''),
-        type: el.type,
-        name: el.name,
-        range: el.range ?? { start: { line: 0, character: 0 }, end: { line: 0, character: 10 } },
-        children: (el.children ?? []).map(toDTO),
-        attributes: el.attributes
-            ? Object.fromEntries(el.attributes instanceof Map ? el.attributes : Object.entries(el.attributes))
-            : {},
-        relationships: el.relationships ?? [],
-        errors: el.errors,
-    };
+function document(uri: string) {
+    return { uri: vscode.Uri.parse(uri), languageId: 'sysml', fileName: uri.split('/').pop(), isClosed: false } as unknown as vscode.TextDocument;
 }
 
-/** Minimal mock that returns DTO-shaped elements. */
-function createMockLspProvider(elements: any[] = [], stats?: Record<string, unknown>) {
-    return {
-        getModel: async (_uri: string, _scopes?: string[], _token?: any) => ({
-            version: 1,
-            elements: elements.map(toDTO),
-            relationships: [],
-            stats: {
-                totalElements: elements.length,
-                resolvedElements: elements.length,
-                unresolvedElements: 0,
-                parseTimeMs: 5,
-                modelBuildTimeMs: 3,
-                ...(stats ?? {}),
-            },
-        }),
-    } as any;
-}
-
-/** Fake TextDocument */
-function createFakeDocument(uri: string) {
-    return {
-        uri: vscode.Uri.parse(uri),
-        languageId: 'sysml',
-        fileName: uri.split('/').pop() ?? 'test.sysml',
-        isClosed: false,
-        getText: () => 'package Pkg {}',
-    } as any;
-}
-
-// ── Tests ────────────────────────────────────────────────────────
+const labels = (items: vscode.TreeItem[]) => items.map(item => item.label);
 
 suite('ModelExplorerProvider', () => {
 
-    // ── loadDocument (single-file mode) ─────────────────────────
-
-    suite('loadDocument', () => {
-
-        test('loads elements from LSP and fires tree change event', async () => {
-            const elements = [
-                { type: 'package', name: 'VehicleModel', children: [] },
-                { type: 'part def', name: 'Vehicle', children: [] },
-            ];
-            const provider = new ModelExplorerProvider(createMockLspProvider(elements));
-            const doc = createFakeDocument('file:///workspace/vehicle.sysml');
-
-            let changeEventFired = false;
-            provider.onDidChangeTreeData(() => { changeEventFired = true; });
-
-            await provider.loadDocument(doc);
-
-            assert.ok(changeEventFired, 'Should fire tree change event after load');
-            assert.strictEqual(provider.isWorkspaceMode(), false, 'Should be in single-file mode');
+    suite('one document', () => {
+        test('shows what the document declares and fires a tree change', async () => {
+            const provider = new ModelExplorerProvider(source({
+                'file:///a.sysml': model([element('package', 'VehicleModel'), element('part def', 'Vehicle')]),
+                'file:///b.sysml': model([element('package', 'Other')]),
+            }));
+            let fired = false;
+            provider.onDidChangeTreeData(() => { fired = true; });
+            await provider.loadDocument(document('file:///a.sysml'));
+            assert.ok(fired);
+            assert.strictEqual(provider.isWorkspaceMode(), false);
+            assert.deepStrictEqual(labels(provider.getChildren()), ['VehicleModel', 'Vehicle']);
+            assert.ok(provider.getChildren().every(item => item instanceof ModelTreeItem));
         });
 
-        test('getChildren returns root elements after loadDocument', async () => {
-            const elements = [
-                { type: 'package', name: 'Pkg', children: [] },
-            ];
-            const provider = new ModelExplorerProvider(createMockLspProvider(elements));
-            await provider.loadDocument(createFakeDocument('file:///workspace/test.sysml'));
-
-            const items = await provider.getChildren();
-            assert.strictEqual(items.length, 1, 'Should have 1 root element');
-            assert.ok(items[0] instanceof ModelTreeItem, 'Root item should be ModelTreeItem');
-            assert.strictEqual(items[0].label, 'Pkg', 'Should have correct label');
-        });
-
-        test('stores LSP stats', async () => {
-            const provider = new ModelExplorerProvider(createMockLspProvider(
-                [{ type: 'part', name: 'A', children: [] }],
-                { totalElements: 10, parseTimeMs: 42, modelBuildTimeMs: 8 }
-            ));
-            await provider.loadDocument(createFakeDocument('file:///workspace/test.sysml'));
-
-            const stats = provider.getLastStats();
-            assert.ok(stats, 'Stats should be available');
-            assert.strictEqual(stats?.totalElements, 10);
-            assert.strictEqual(stats?.parseTimeMs, 42);
+        test('gives the document\'s statistics', async () => {
+            const provider = new ModelExplorerProvider(source({ 'file:///a.sysml': model([element('part', 'A')], { totalElements: 10, parseTimeMs: 42 }) }));
+            await provider.loadDocument(document('file:///a.sysml'));
+            assert.strictEqual(provider.getLastStats()?.totalElements, 10);
+            assert.strictEqual(provider.getLastStats()?.parseTimeMs, 42);
         });
     });
 
-    // ── loadWorkspaceModel (multi-file mode) ────────────────────
-
-    suite('loadWorkspaceModel', () => {
-
-        test('unavailable models remain incomplete while parsed empty models can be reused', async () => {
-            const lsp = createMockLspProvider();
-            const parsedEmpty = lsp.getModel;
-            lsp.getModel = async () => ({ version: -1 });
-            const provider = new ModelExplorerProvider(lsp);
-            const uris = [vscode.Uri.parse('file:///workspace/pending.sysml')];
-            await provider.loadWorkspaceModel(uris);
-            assert.strictEqual(provider.hasWorkspaceModel(), false);
-            lsp.getModel = parsedEmpty;
-            await provider.loadWorkspaceModel(uris);
-            assert.strictEqual(provider.hasWorkspaceModel(), true);
-            assert.strictEqual(provider.getLastStats()?.totalElements, 0);
+    suite('the whole model', () => {
+        const files = () => ({
+            'file:///a.sysml': model([element('package', 'P', { declarations: [{ uri: 'file:///a.sysml', range: RANGE }, { uri: 'file:///b.sysml', range: RANGE }],
+                children: [element('part', 'A')] })]),
+            'file:///b.sysml': model([element('package', 'P', { declarations: [{ uri: 'file:///a.sysml', range: RANGE }, { uri: 'file:///b.sysml', range: RANGE }],
+                children: [element('part', 'B')] }), element('part def', 'Engine')]),
         });
 
-        test('switches to workspace mode', async () => {
-            const provider = new ModelExplorerProvider(createMockLspProvider([
-                { type: 'package', name: 'Pkg', children: [] },
-            ]));
-            const uris = [vscode.Uri.parse('file:///workspace/file1.sysml')];
-
-            await provider.loadWorkspaceModel(uris);
-
-            assert.ok(provider.isWorkspaceMode(), 'Should be in workspace mode');
-            assert.ok(provider.hasWorkspaceModel(), 'Completed workspace tree should be reusable');
-        });
-
-        test('cancelled reloads and replaced trees cannot be reused as completed workspace models', async () => {
-            const provider = new ModelExplorerProvider(createMockLspProvider([
-                { type: 'package', name: 'Pkg', children: [] },
-            ]));
-            const uris = [vscode.Uri.parse('file:///workspace/file1.sysml')];
-            await provider.loadWorkspaceModel(uris);
+        test('shows a package split over files once, with the members of every file', async () => {
+            const provider = new ModelExplorerProvider(source(files()));
+            await provider.loadWorkspaceModel([]);
+            assert.ok(provider.isWorkspaceMode());
             assert.ok(provider.hasWorkspaceModel());
+            const roots = provider.getChildren();
+            assert.deepStrictEqual(labels(roots), ['P', 'Engine']);
+            assert.deepStrictEqual(labels(provider.getChildren(roots[0]).filter(item => item instanceof ModelTreeItem)), ['A', 'B']);
+        });
+
+        test('by file, shows each file with what it declares', async () => {
+            const provider = new ModelExplorerProvider(source(files()));
+            await provider.loadWorkspaceModel([]);
+            provider.setWorkspaceViewMode('byFile');
+            const fileItems = provider.getChildren();
+            assert.ok(fileItems.every(item => item instanceof FileTreeItem));
+            assert.deepStrictEqual(labels(fileItems), ['a.sysml', 'b.sysml']);
+            const inB = provider.getChildren(fileItems[1]);
+            assert.deepStrictEqual(labels(inB), ['P', 'Engine']);
+            assert.deepStrictEqual(labels(provider.getChildren(inB[0]).filter(item => item instanceof ModelTreeItem)), ['B'],
+                'the package in b.sysml shows the members declared there');
+        });
+
+        test('sums the statistics of the files', async () => {
+            const provider = new ModelExplorerProvider(source(files()));
+            await provider.loadWorkspaceModel([]);
+            assert.strictEqual(provider.getLastStats()?.totalElements, 3);
+        });
+
+        test('is incomplete while the language server has not parsed every file', async () => {
+            const models = source(files(), ['file:///b.sysml']);
+            const provider = new ModelExplorerProvider(models);
+            await provider.loadWorkspaceModel([]);
+            assert.ok(provider.hasUnavailableWorkspaceFiles());
+            assert.ok(!provider.hasWorkspaceModel());
+            models.set(files());
+            await provider.loadWorkspaceModel([]);
+            assert.ok(provider.hasWorkspaceModel());
+        });
+
+        test('cancelled loads and replaced trees are not reused as a completed workspace model', async () => {
+            const provider = new ModelExplorerProvider(source(files()));
+            await provider.loadWorkspaceModel([]);
             const cancellation = new vscode.CancellationTokenSource();
-            try {
-                cancellation.cancel();
-                await provider.loadWorkspaceModel(uris, cancellation.token);
-                assert.ok(!provider.hasWorkspaceModel());
-                await provider.loadWorkspaceModel(uris);
-                assert.ok(provider.hasWorkspaceModel());
-                await provider.loadDocument(createFakeDocument('file:///workspace/file1.sysml'));
-                assert.ok(!provider.hasWorkspaceModel());
-                await provider.loadWorkspaceModel(uris);
-                provider.clear();
-                assert.ok(!provider.hasWorkspaceModel());
-            } finally {
-                cancellation.dispose();
-            }
-        });
-
-        test('byFile view shows FileTreeItems', async () => {
-            const provider = new ModelExplorerProvider(createMockLspProvider([
-                { type: 'part', name: 'A', children: [] },
-            ]));
-            const uris = [
-                vscode.Uri.parse('file:///workspace/file1.sysml'),
-                vscode.Uri.parse('file:///workspace/file2.sysml'),
-            ];
-
-            await provider.loadWorkspaceModel(uris);
-            provider.setWorkspaceViewMode('byFile');
-
-            const items = await provider.getChildren();
-            assert.strictEqual(items.length, 2, 'Should have 2 file items');
-            assert.ok(items[0] instanceof FileTreeItem, 'Items should be FileTreeItem');
-        });
-
-        test('bySemantic view merges same-named packages', async () => {
-            // Both files return a 'package TestPkg'
-            const provider = new ModelExplorerProvider(createMockLspProvider([
-                { type: 'package', name: 'TestPkg', children: [
-                    { type: 'part', name: 'PartA', children: [], attributes: {}, relationships: [] }
-                ] },
-            ]));
-            const uris = [
-                vscode.Uri.parse('file:///workspace/a.sysml'),
-                vscode.Uri.parse('file:///workspace/b.sysml'),
-            ];
-
-            await provider.loadWorkspaceModel(uris);
-            provider.setWorkspaceViewMode('bySemantic');
-
-            const items = await provider.getChildren();
-            // Since both files return the same package name, they should be merged into one
-            assert.ok(items.length >= 1, 'Merged semantic view should have at least 1 root');
-        });
-    });
-
-    // ── mergeElements (static) ──────────────────────────────────
-
-    suite('mergeElements', () => {
-
-        test('merges same-named packages', () => {
-            const pkgA = makeSysMLElement({
-                type: 'package',
-                name: 'SharedPkg',
-                children: [makeSysMLElement({ type: 'part', name: 'PartA' })],
-            });
-            const pkgB = makeSysMLElement({
-                type: 'package',
-                name: 'SharedPkg',
-                children: [makeSysMLElement({ type: 'part', name: 'PartB' })],
-            });
-
-            const merged = ModelExplorerProvider.mergeElements([pkgA, pkgB]);
-
-            assert.strictEqual(merged.length, 1, 'Should merge into one package');
-            assert.strictEqual(merged[0].name, 'SharedPkg');
-            assert.strictEqual(merged[0].children.length, 2, 'Should have children from both');
-        });
-
-        test('does not merge non-package elements with same name', () => {
-            const partA = makeSysMLElement({ type: 'part', name: 'SameName' });
-            const partB = makeSysMLElement({ type: 'part', name: 'SameName' });
-
-            const merged = ModelExplorerProvider.mergeElements([partA, partB]);
-
-            assert.strictEqual(merged.length, 2, 'Non-packages should not be merged');
-        });
-
-        test('de-duplicates children by name+type during merge', () => {
-            const child = makeSysMLElement({ type: 'part', name: 'Engine' });
-            const pkgA = makeSysMLElement({
-                type: 'package',
-                name: 'Pkg',
-                children: [child],
-            });
-            const pkgB = makeSysMLElement({
-                type: 'package',
-                name: 'Pkg',
-                children: [makeSysMLElement({ type: 'part', name: 'Engine' })],
-            });
-
-            const merged = ModelExplorerProvider.mergeElements([pkgA, pkgB]);
-
-            assert.strictEqual(merged[0].children.length, 1, 'Duplicate children should be de-duplicated');
-        });
-
-        test('keeps unique children from both packages', () => {
-            const pkgA = makeSysMLElement({
-                type: 'package',
-                name: 'P',
-                children: [makeSysMLElement({ type: 'part', name: 'A' })],
-            });
-            const pkgB = makeSysMLElement({
-                type: 'package',
-                name: 'P',
-                children: [makeSysMLElement({ type: 'part', name: 'B' })],
-            });
-
-            const merged = ModelExplorerProvider.mergeElements([pkgA, pkgB]);
-
-            const names = merged[0].children.map(c => c.name).sort();
-            assert.deepStrictEqual(names, ['A', 'B'], 'Should have both unique children');
-        });
-
-        test('merges attributes from both packages', () => {
-            const pkgA = makeSysMLElement({
-                type: 'package',
-                name: 'P',
-                attributes: new Map([['version', '1.0']]),
-            });
-            const pkgB = makeSysMLElement({
-                type: 'package',
-                name: 'P',
-                attributes: new Map([['author', 'test']]),
-            });
-
-            const merged = ModelExplorerProvider.mergeElements([pkgA, pkgB]);
-
-            assert.ok(merged[0].attributes.has('version'), 'Should have attribute from A');
-            assert.ok(merged[0].attributes.has('author'), 'Should have attribute from B');
-        });
-
-        test('preserves non-package elements in order', () => {
-            const part1 = makeSysMLElement({ type: 'part', name: 'X' });
-            const pkg = makeSysMLElement({ type: 'package', name: 'Pkg', children: [] });
-            const part2 = makeSysMLElement({ type: 'part', name: 'Y' });
-
-            const merged = ModelExplorerProvider.mergeElements([part1, pkg, part2]);
-
-            assert.strictEqual(merged.length, 3);
-            assert.strictEqual(merged[0].name, 'X');
-            assert.strictEqual(merged[1].name, 'Pkg');
-            assert.strictEqual(merged[2].name, 'Y');
-        });
-
-        test('handles empty input', () => {
-            const merged = ModelExplorerProvider.mergeElements([]);
-            assert.strictEqual(merged.length, 0);
-        });
-    });
-
-    // ── Tree item construction ──────────────────────────────────
-
-    suite('ModelTreeItem', () => {
-
-        test('sets label from element name with type annotation', () => {
-            const el = makeSysMLElement({
-                type: 'part',
-                name: 'Engine',
-                attributes: new Map([['partType', 'EngineType']]),
-            });
-            const uri = vscode.Uri.parse('file:///test.sysml');
-            const item = new ModelTreeItem(el, uri);
-
-            assert.ok(item.label?.toString().includes('Engine'), 'Should contain element name');
-            assert.ok(item.label?.toString().includes('EngineType'), 'Should contain type annotation');
-        });
-
-        test('shows multiplicity in label', () => {
-            const el = makeSysMLElement({
-                type: 'part',
-                name: 'Wheels',
-                attributes: new Map([['multiplicity', '4']]),
-            });
-            const item = new ModelTreeItem(el, vscode.Uri.parse('file:///test.sysml'));
-
-            assert.ok(item.label?.toString().includes('[4]'), 'Should show multiplicity');
-        });
-
-        test('element with children is collapsible', () => {
-            const child = makeSysMLElement({ type: 'attribute', name: 'speed' });
-            const el = makeSysMLElement({ type: 'part', name: 'Vehicle', children: [child] });
-            const item = new ModelTreeItem(el, vscode.Uri.parse('file:///test.sysml'));
-
-            assert.strictEqual(
-                item.collapsibleState,
-                vscode.TreeItemCollapsibleState.Collapsed,
-                'Should be collapsible'
-            );
-        });
-
-        test('leaf element with no attributes/relationships is not collapsible', () => {
-            const el = {
-                type: 'attribute',
-                name: 'color',
-                range: makeRange(),
-                children: [],
-                attributes: new Map<string, string | number | boolean>(),
-                relationships: [],
-            };
-            const item = new ModelTreeItem(el, vscode.Uri.parse('file:///test.sysml'));
-
-            assert.strictEqual(
-                item.collapsibleState,
-                vscode.TreeItemCollapsibleState.None,
-                'Leaf should not be collapsible'
-            );
-        });
-
-        test('element with errors shows warning icon', () => {
-            const el = makeSysMLElement({
-                type: 'part',
-                name: 'Broken',
-                errors: ['Missing type', 'Invalid syntax'],
-            });
-            const item = new ModelTreeItem(el, vscode.Uri.parse('file:///test.sysml'));
-
-            assert.ok(item.iconPath, 'Should have an icon');
-            assert.strictEqual((item.iconPath as any).id, 'warning', 'Should use warning icon');
-        });
-
-        test('has jump-to-definition command', () => {
-            const el = makeSysMLElement({ type: 'part', name: 'X' });
-            const uri = vscode.Uri.parse('file:///test.sysml');
-            const item = new ModelTreeItem(el, uri);
-
-            assert.ok(item.command, 'Should have a command');
-            assert.strictEqual(item.command?.command, 'sysml.jumpToDefinition');
-        });
-    });
-
-    suite('FileTreeItem', () => {
-
-        test('shows filename and element count', () => {
-            const uri = vscode.Uri.parse('file:///workspace/vehicle.sysml');
-            const item = new FileTreeItem(uri, 5);
-
-            assert.ok(item.label?.toString().includes('vehicle.sysml'), 'Should show filename');
-            assert.ok(item.description?.toString().includes('5'), 'Should show element count');
-            assert.strictEqual(item.itemType, 'file-node');
-        });
-
-        test('is collapsible', () => {
-            const item = new FileTreeItem(vscode.Uri.parse('file:///test.sysml'), 1);
-            assert.strictEqual(item.collapsibleState, vscode.TreeItemCollapsibleState.Collapsed);
-        });
-    });
-
-    suite('PropertyTreeItem', () => {
-
-        test('displays key-value pair', () => {
-            const el = makeSysMLElement({ type: 'part', name: 'X' });
-            const item = new PropertyTreeItem('speed', 100, el, vscode.Uri.parse('file:///test.sysml'));
-
-            assert.ok(item.label?.toString().includes('speed'), 'Should show key');
-            assert.ok(item.label?.toString().includes('100'), 'Should show value');
-        });
-    });
-
-    suite('RelationshipTreeItem', () => {
-
-        test('displays relationship type and target', () => {
-            const el = makeSysMLElement({ type: 'part', name: 'Vehicle' });
-            const rel = { type: 'specializes', source: 'Vehicle', target: 'BaseVehicle', name: undefined };
-            const item = new RelationshipTreeItem(rel as any, el, vscode.Uri.parse('file:///test.sysml'));
-
-            assert.strictEqual(item.label, 'specializes: BaseVehicle');
-            assert.strictEqual(item.description, 'specializes');
-        });
-    });
-
-    // ── View mode toggling ──────────────────────────────────────
-
-    suite('View mode', () => {
-
-        test('default workspace view mode is bySemantic', () => {
-            const provider = new ModelExplorerProvider(createMockLspProvider());
-            assert.strictEqual(provider.getWorkspaceViewMode(), 'bySemantic');
-        });
-
-        test('toggleWorkspaceViewMode switches between modes', () => {
-            const provider = new ModelExplorerProvider(createMockLspProvider());
-
-            provider.toggleWorkspaceViewMode();
-            assert.strictEqual(provider.getWorkspaceViewMode(), 'byFile');
-
-            provider.toggleWorkspaceViewMode();
-            assert.strictEqual(provider.getWorkspaceViewMode(), 'bySemantic');
-        });
-
-        test('setWorkspaceViewMode sets the mode directly', () => {
-            const provider = new ModelExplorerProvider(createMockLspProvider());
-
-            provider.setWorkspaceViewMode('byFile');
-            assert.strictEqual(provider.getWorkspaceViewMode(), 'byFile');
-
-            provider.setWorkspaceViewMode('bySemantic');
-            assert.strictEqual(provider.getWorkspaceViewMode(), 'bySemantic');
-        });
-    });
-
-    // ── Clear / lifecycle ───────────────────────────────────────
-
-    suite('Clear', () => {
-
-        test('clear removes all elements and fires change event', async () => {
-            const provider = new ModelExplorerProvider(createMockLspProvider([
-                { type: 'part', name: 'A', children: [] },
-            ]));
-            await provider.loadDocument(createFakeDocument('file:///test.sysml'));
-
-            let changeCount = 0;
-            provider.onDidChangeTreeData(() => { changeCount++; });
-
+            cancellation.cancel();
+            await provider.loadWorkspaceModel([], cancellation.token);
+            assert.ok(!provider.hasWorkspaceModel());
+            await provider.loadWorkspaceModel([]);
+            assert.ok(provider.hasWorkspaceModel());
+            await provider.loadDocument(document('file:///a.sysml'));
+            assert.ok(!provider.hasWorkspaceModel());
+            await provider.loadWorkspaceModel([]);
             provider.clear();
+            assert.ok(!provider.hasWorkspaceModel());
+            assert.deepStrictEqual(provider.getChildren(), []);
+        });
 
-            assert.ok(changeCount > 0, 'Should fire change event');
-            const items = await provider.getChildren();
-            assert.strictEqual(items.length, 0, 'Should have no items after clear');
+        test('shows the model again when it changes', async () => {
+            const models = source(files());
+            const provider = new ModelExplorerProvider(models);
+            await provider.loadWorkspaceModel([]);
+            const shown = new Promise<void>(resolve => provider.onDidChangeTreeData(() => resolve()));
+            models.set({ 'file:///c.sysml': model([element('package', 'Q')]) });
+            await shown;
+            assert.deepStrictEqual(labels(provider.getChildren()), ['Q']);
+            provider.dispose();
         });
     });
 
-    // ── getAllElements ───────────────────────────────────────────
+    suite('items', () => {
+        const index = new ModelIndex(model([
+            element('part def', 'Vehicle', { children: [element('attribute', 'speed')] }),
+            element('part', 'car', {
+                attributes: { multiplicity: '2', value: 'x' },
+                relationships: [rel({ type: 'typing', source: 'car', sourceId: 'car', target: 'Vehicle', targetId: 'Vehicle' })],
+                inheritedMembers: [{ id: 'speed', visibility: 'public' }],
+            }),
+            element('part', 'broken', { relationships: [rel({ type: 'specializes', source: 'broken', target: 'Missing' })] }),
+        ]), ['file:///test.sysml']);
+        const item = (id: string) => new ModelTreeItem(index.require(id), index);
 
-    suite('getAllElements', () => {
+        test('a usage is shown as "name : Type [mult]" with its kind', () => {
+            assert.strictEqual(item('car').label, 'car : Vehicle [2]');
+            assert.match(String(item('car').description), /^part/);
+        });
 
-        test('returns root elements in single-file mode', async () => {
-            const provider = new ModelExplorerProvider(createMockLspProvider([
-                { type: 'part', name: 'A', children: [] },
-                { type: 'part', name: 'B', children: [] },
-            ]));
-            await provider.loadDocument(createFakeDocument('file:///test.sysml'));
+        test('a member, an inherited feature, a property and a relationship are listed under it', () => {
+            const children = item('car').children(index);
+            assert.ok(children.some(child => child instanceof ModelTreeItem && child.inherited && child.label === '^speed'),
+                'its definition\'s features, as the language server reports what it inherits');
+            assert.ok(children.some(child => child instanceof PropertyTreeItem && child.label === 'multiplicity: 2'));
+            const typing = children.find(child => child instanceof RelationshipTreeItem) as RelationshipTreeItem;
+            assert.strictEqual(typing.label, 'typing: Vehicle');
+            assert.strictEqual(typing.description, undefined, 'resolved');
+            assert.deepStrictEqual(labels(item('Vehicle').children(index)), ['speed']);
+        });
 
-            const all = provider.getAllElements();
-            assert.strictEqual(all.length, 2);
+        test('a relationship the language server does not resolve says so, and opens its owner', () => {
+            const relationship = item('broken').children(index).find(child => child instanceof RelationshipTreeItem) as RelationshipTreeItem;
+            assert.strictEqual(relationship.description, 'unresolved');
+            assert.strictEqual(relationship.command?.title, 'Jump to Parent Definition');
+        });
+
+        test('an element opens its declaration, and a leaf does not expand', () => {
+            const speed = item('Vehicle::speed');
+            assert.strictEqual(speed.command?.command, 'sysml.jumpToDefinition');
+            assert.strictEqual(speed.elementUri.toString(), 'file:///test.sysml');
+            assert.strictEqual(speed.collapsibleState, vscode.TreeItemCollapsibleState.None);
+            assert.strictEqual(item('Vehicle').collapsibleState, vscode.TreeItemCollapsibleState.Collapsed);
+        });
+
+        test('a package is a package node; a file node shows its count', () => {
+            const packages = new ModelIndex(model([element('package', 'P')]), ['file:///p.sysml']);
+            assert.strictEqual(new ModelTreeItem(packages.roots[0], packages).contextValue, 'sysmlPackage');
+            const file = new FileTreeItem(vscode.Uri.parse('file:///workspace/model.sysml'), 5);
+            assert.strictEqual(file.label, 'model.sysml');
+            assert.strictEqual(file.description, '5 elements');
+            assert.strictEqual(file.collapsibleState, vscode.TreeItemCollapsibleState.Collapsed);
         });
     });
 
-    // ── getChildren child expansion ─────────────────────────────
-
-    suite('getChildren (child expansion)', () => {
-
-        test('expanding a ModelTreeItem shows child elements', async () => {
-            const childEl = makeSysMLElement({ type: 'attribute', name: 'speed' });
-            const parentEl = makeSysMLElement({ type: 'part', name: 'Vehicle', children: [childEl] });
-            const uri = vscode.Uri.parse('file:///test.sysml');
-            const parentItem = new ModelTreeItem(parentEl, uri);
-
-            const provider = new ModelExplorerProvider(createMockLspProvider());
-            const children = await provider.getChildren(parentItem);
-
-            // Should have at least the child element
-            assert.ok(children.length >= 1, 'Should have child items');
-            const childItem = children.find(c => c instanceof ModelTreeItem && (c as ModelTreeItem).element.name === 'speed');
-            assert.ok(childItem, 'Should include child element as ModelTreeItem');
-        });
-
-        test('expanding a ModelTreeItem shows attributes as PropertyTreeItems', async () => {
-            const el = makeSysMLElement({
-                type: 'part',
-                name: 'Engine',
-                attributes: new Map([['power', '200hp']]),
-            });
-            const item = new ModelTreeItem(el, vscode.Uri.parse('file:///test.sysml'));
-
-            const provider = new ModelExplorerProvider(createMockLspProvider());
-            const children = await provider.getChildren(item);
-
-            const propItem = children.find(c => c instanceof PropertyTreeItem);
-            assert.ok(propItem, 'Should include property child');
-        });
-
-        test('expanding a ModelTreeItem shows relationships as RelationshipTreeItems', async () => {
-            const el = makeSysMLElement({
-                type: 'part',
-                name: 'SportsCar',
-                relationships: [{ type: 'specializes', source: 'SportsCar', target: 'Vehicle' }],
-            });
-            const item = new ModelTreeItem(el, vscode.Uri.parse('file:///test.sysml'));
-
-            const provider = new ModelExplorerProvider(createMockLspProvider());
-            const children = await provider.getChildren(item);
-
-            const relItem = children.find(c => c instanceof RelationshipTreeItem);
-            assert.ok(relItem, 'Should include relationship child');
+    suite('view mode', () => {
+        test('is one model by default, and toggles or is set', () => {
+            const provider = new ModelExplorerProvider(source({}));
+            assert.strictEqual(provider.getWorkspaceViewMode(), 'bySemantic');
+            provider.toggleWorkspaceViewMode();
+            assert.strictEqual(provider.getWorkspaceViewMode(), 'byFile');
+            provider.setWorkspaceViewMode('bySemantic');
+            assert.strictEqual(provider.getWorkspaceViewMode(), 'bySemantic');
         });
     });
 });
