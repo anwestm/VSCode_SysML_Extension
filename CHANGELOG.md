@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- A diagram shows a feature once when a model declares it again without `:>>` (`part optics { … }` inside a part
+  typed by a definition that has `optics`) or when an action usage declares its definition's parameters again: each
+  was drawn twice, with the same id, since 0.69.0. The owned feature is shown.
 - CI and the release workflows build and test with the vendored language server (`vendor/sysml-v2-lsp-*.tgz`, by
   `npm ci`), as a local build and the VSIX packaging do. They replaced it with the original `sysml-v2-lsp` from npm,
   which has neither the fork's fields nor its type declarations.
