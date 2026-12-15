@@ -2,7 +2,21 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Language server 0.50.0-anwestm.9.
+
 ### Fixed
+
+- Action flow views draw each parameter pin of an action once. An action that redeclares its definition's parameters
+  (`action decode : DecodeSignal { in pwmSignal : Real; }`) showed each pin twice, inherited and owned, with the same
+  id: the language server now applies KerML's redefinition of parameters by position.
+- An interconnection view connects ends written through a part's qualified name (`connect camera::optics to
+  camera::imaging;`): the language server gave only the last feature of such an end, so the connection was dropped.
+- The camera sample redefines the parts and port it configures (`part :>> optics { … }`). Without `:>>` they are new
+  features beside the inherited ones, and the IBD drew each twice.
+- New test `sampleViews.test.ts`: builds every view of every sample with the vendored language server and checks
+  that each id in a diagram is unique and each edge ends on something drawn.
 
 - CI and the release workflows build and test with the vendored language server (`vendor/sysml-v2-lsp-*.tgz`, by
   `npm ci`), as a local build and the VSIX packaging do. They replaced it with the original `sysml-v2-lsp` from npm,

@@ -3,26 +3,26 @@ package CameraTestIBD {
 
     part def CameraSystemAssembly {
         part camera : CameraSystem {
-            port powerIn {
+            port :>> powerIn {
                 :>> voltage = 7.4;
                 :>> current = 2.0;
             }
 
-            part optics {
+            part :>> optics {
                 :>> focalLengthMm = 35.0;
                 :>> aperture = 1.8;
             }
 
-            part imaging {
+            part :>> imaging {
                 :>> pixelCount = 24000000;
                 :>> sensorType = "CMOS";
             }
 
-            part controller {
+            part :>> controller {
                 :>> firmwareVersion = "v2.1";
             }
 
-            part power {
+            part :>> power {
                 :>> capacityMah = 2000;
                 :>> healthPercent = 88.0;
             }
