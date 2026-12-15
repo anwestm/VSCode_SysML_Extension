@@ -117,7 +117,7 @@ export function buildScene(diagram: LaidOutDiagram, metrics: LayoutMetrics): Sce
     const nodeLayer: SceneItem[] = [];
     for (const node of diagram.nodes) nodeLayer.push(nodeGroup(node, metrics, nodes, ports));
     const drawnMarkers = new Set<string>();
-    const edgeLayer: SceneItem[] = diagram.edges.map(edge => edgeGroup(edge, metrics, edges, drawnMarkers));
+    const edgeLayer: SceneItem[] = diagram.edges.map(edge => edgeGroup(edge, metrics, edges, drawnMarkers, new Map(ports.map(p => [p.id, p.box]))));
     items.push(group(['sysml-layer-nodes'], {}, nodeLayer));
     items.push(group(['sysml-layer-edges'], {}, edgeLayer));
 
@@ -508,7 +508,27 @@ interface MarkerGeometry {
 const TRI_L = 12;
 const TRI_W = 12;
 
-function edgeGroup(laid: LaidOutEdge, metrics: LayoutMetrics, edges: SceneEdgeInfo[], drawnMarkers: Set<string>): SceneGroup {
+/** Moves the first (or last) point of a route out of a port box, along the route's first (or last) segment. */
+function clipToPortEdge(points: Point[], box: Box | undefined, atStart: boolean): Point[] {
+    if (!box || points.length < 2) return points;
+    const end = atStart ? points[0] : points[points.length - 1];
+    const next = atStart ? points[1] : points[points.length - 2];
+    const eps = 0.5;
+    const insideBox = end.x >= box.x - eps && end.x <= box.x + box.width + eps && end.y >= box.y - eps && end.y <= box.y + box.height + eps;
+    if (!insideBox) return points;
+    const clipped = { ...end };
+    // Along the route's direction, out through the far side of the port.
+    if (Math.abs(next.y - end.y) < eps) clipped.x = next.x > end.x ? box.x + box.width : next.x < end.x ? box.x : end.x;
+    else if (Math.abs(next.x - end.x) < eps) clipped.y = next.y > end.y ? box.y + box.height : next.y < end.y ? box.y : end.y;
+    else return points;
+    // Nothing to draw if the next point is within the port.
+    if (Math.abs(clipped.x - next.x) < eps && Math.abs(clipped.y - next.y) < eps) return points;
+    const result = [...points];
+    result[atStart ? 0 : result.length - 1] = clipped;
+    return result;
+}
+
+function edgeGroup(laid: LaidOutEdge, metrics: LayoutMetrics, edges: SceneEdgeInfo[], drawnMarkers: Set<string>, portBoxes: ReadonlyMap<string, Box>): SceneGroup {
     const { edge } = laid;
     const notation = CATALOGUE[edge.production] as EdgeNotation;
     let points = [...laid.points];
@@ -520,6 +540,10 @@ function edgeGroup(laid: LaidOutEdge, metrics: LayoutMetrics, edges: SceneEdgeIn
         target = marker(notation.targetMarker, points[points.length - 1], points[points.length - 2]);
         points = trimRoute(points, source.trim, target.trim);
     }
+    // A route that starts or ends at the outer edge of a port (straddling its node's border) and
+    // goes inwards would be drawn across the port symbol: it starts at the port's inner edge instead.
+    points = clipToPortEdge(points, portBoxes.get(edge.source), true);
+    points = clipToPortEdge(points, portBoxes.get(edge.target), false);
     const dash = notation.line === 'dashed' ? EDGE_DASH : undefined;
     eItems.push({ type: 'path', d: routePath(points, laid.jumps, metrics.lineJumpRadius), dash, classes: ['sysml-edge-line'] });
     // Edges that meet at a shared end (merged specializations) draw its marker once.
