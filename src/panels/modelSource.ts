@@ -5,6 +5,7 @@
  */
 
 import type * as vscode from 'vscode';
+import type { ModelStats } from '../diagram/host/workspaceModel';
 import type { ModelIndex } from '../diagram/model/modelIndex';
 
 export interface ModelSource {
@@ -12,6 +13,10 @@ export interface ModelSource {
     files(token?: vscode.CancellationToken): Promise<vscode.Uri[]>;
     /** The merged model the diagrams draw from. */
     index(): Promise<ModelIndex>;
+    /** The language server's statistics of the last load: of one file, or summed over all (`WorkspaceModel.stats`). */
+    stats?(uri?: string): ModelStats | undefined;
+    /** The files the language server had not parsed yet at the last load (`WorkspaceModel.unavailable`). */
+    unavailable?(): readonly string[];
     /** Fires (debounced) after the language server re-parsed a model file. */
     readonly onDidChange: vscode.Event<void>;
     /** The diagrams' stylesheets (base, theme, user) and theme class, for drawings in a panel. */

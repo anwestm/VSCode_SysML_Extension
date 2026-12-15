@@ -9,7 +9,8 @@ import {
     createMessageConnection, IPCMessageReader, IPCMessageWriter, MessageConnection,
 } from 'vscode-jsonrpc/node';
 import type { BaseLanguageClient } from 'vscode-languageclient';
-import { dtosToSysMLElements, ModelExplorerProvider, ModelTreeItem } from '../explorer/modelExplorerProvider';
+import { ModelIndex } from '../diagram/model/modelIndex';
+import { ModelExplorerProvider, ModelTreeItem } from '../explorer/modelExplorerProvider';
 import { LspModelProvider } from '../providers/lspModelProvider';
 import type { SysMLElementDTO, SysMLModelResult } from 'sysml-v2-lsp';
 
@@ -86,15 +87,23 @@ suite('Installed LSP model language compatibility', function () {
 
         await connection.sendNotification('textDocument/didClose', { textDocument: { uri } });
         await open(uri, 'kerml', kermlText.replace('x[0..*]', 'reopened[1]'));
-        const explorer = new ModelExplorerProvider(provider);
+        // The Model tree shows the model the diagrams build from the provider's answer.
+        const explorer = new ModelExplorerProvider({
+            files: async () => [vscode.Uri.parse(uri)],
+            index: async () => new ModelIndex(await provider.getModel(uri, ['elements', 'relationships']), [uri]),
+            onDidChange: new vscode.EventEmitter<void>().event,
+        });
         const modelDocument = {
             uri: vscode.Uri.parse(uri), languageId: 'kerml',
             fileName: 'language-compatibility.kerml', isClosed: false,
         } as vscode.TextDocument;
         await explorer.loadDocument(modelDocument);
-        const elements = flatten(explorer.getAllElements());
-        assert.ok(elements.some(e => e.name === 'T' && e.type === 'class'));
-        assert.strictEqual(elements.find(e => e.name === 'reopened')?.attributes.get('multiplicity'), '1');
+        const items = (parent?: vscode.TreeItem): ModelTreeItem[] => explorer.getChildren(parent)
+            .filter((item): item is ModelTreeItem => item instanceof ModelTreeItem && !item.inherited)
+            .flatMap(item => [item, ...items(item)]);
+        const elements = items().map(item => item.element);
+        assert.ok(elements.some(e => e.name === 'T' && e.kind === 'class'));
+        assert.strictEqual(elements.find(e => e.name === 'reopened')?.multiplicity, '1');
         assert.ok(!elements.some(e => e.name === 'changed'));
     });
 
@@ -110,20 +119,22 @@ suite('Installed LSP model language compatibility', function () {
         assert.ok(elements.every(e => Reflect.get(e, 'vscodeRange') instanceof vscode.Range));
     });
 
+    /** Every element reaches the model the diagrams and the Model tree use, with its kind, name and identity. */
     function checkConsumers(elements: SysMLElementDTO[], uri: string): void {
         const source = flatten(elements);
-        const explorer = flatten(dtosToSysMLElements(elements));
-        assert.strictEqual(explorer.length, source.length);
-        for (let index = 0; index < source.length; index++) {
-            const dto = source[index];
-            assert.strictEqual(explorer[index].type, dto.type);
-            assert.strictEqual(explorer[index].language, dto.language);
-            assert.strictEqual(explorer[index].declaredName, dto.declaredName);
-            assert.deepStrictEqual(Object.fromEntries(explorer[index].attributes), dto.attributes);
-            assert.ok(new ModelTreeItem(explorer[index], vscode.Uri.parse(uri)).label);
-            for (let edge = 0; edge < dto.relationships.length; edge++) {
-                for (const key of ['language', 'sourceId', 'targetId', 'symbolId', 'target', 'name'] as const) {
-                    assert.strictEqual(explorer[index].relationships[edge][key], dto.relationships[edge][key]);
+        const index = new ModelIndex({ version: 1, elements, relationships: [] }, [uri]);
+        for (const dto of source) {
+            const element = index.bySymbolId(dto.symbolId);
+            assert.ok(element, `${dto.type} ${dto.name || dto.displayName} is in the model`);
+            assert.strictEqual(element.kind, dto.type.toLowerCase());
+            assert.strictEqual(element.name, dto.name ?? '');
+            assert.strictEqual(element.hasDeclaredName, !!dto.declaredName);
+            assert.ok(new ModelTreeItem(element, index).label);
+            for (const relationship of dto.relationships) {
+                if (!relationship.targetId || !index.bySymbolId(relationship.targetId)) continue;
+                const refs: readonly { readonly id?: string }[] = [...element.types, ...element.specializes, ...element.subsets, ...element.redefines, ...element.references];
+                if (['typing', 'specializes', 'subsetting', 'redefinition', 'referenceSubsetting'].includes(relationship.type)) {
+                    assert.ok(refs.some(ref => ref.id === index.bySymbolId(relationship.targetId)?.id), `${relationship.type} ${relationship.target} resolves`);
                 }
             }
         }

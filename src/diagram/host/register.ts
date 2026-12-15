@@ -174,6 +174,7 @@ export function registerDocumentDiagrams(
         notifyFileChanged: uri => host.model.notifyFileChanged(uri),
         modelSource: {
             files: token => host.model.files(token), index: () => host.model.load(), onDidChange: host.model.onDidChange,
+            stats: uri => host.model.stats(uri), unavailable: () => host.model.unavailable(),
             styles: () => host.styles(),
         },
     };
@@ -391,18 +392,16 @@ function waitForView(host: DiagramHost, name: string, uri: string, timeoutMs: nu
     });
 }
 
-/** A Model tree item (explorer/modelExplorerProvider.ts ModelTreeItem). */
+/** A Model tree item (explorer/modelTreeItem.ts ModelTreeItem): an element of the model, by its id. */
 interface ModelTreeTarget {
-    readonly elementUri?: vscode.Uri;
-    readonly element?: { readonly symbolId?: string; readonly range?: vscode.Range };
+    readonly element?: { readonly id: string };
 }
 
 async function openForElement(host: DiagramHost, item: ModelTreeTarget | undefined): Promise<void> {
-    if (!item?.elementUri || !item.element) return;
+    if (!item?.element) return;
     const index = await loadIndex(host);
     if (!index) return;
-    const element = index.bySymbolId(item.element.symbolId)
-        ?? (item.element.range ? index.elementAt(item.elementUri.toString(), item.element.range.start) : undefined);
+    const element = index.get(item.element.id);
     if (!element) {
         vscode.window.showInformationMessage('This element is not in the diagram model yet: save the file and try again.');
         return;

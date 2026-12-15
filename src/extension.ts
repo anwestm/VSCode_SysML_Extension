@@ -232,7 +232,8 @@ function initializeSysML(context: vscode.ExtensionContext): void {
     documentDiagrams = registerDocumentDiagrams(context, () => lspModelProvider, outputChannel);
 
     // ─── Model Explorer ────────────────────────────────────────────
-    modelExplorerProvider = new ModelExplorerProvider(lspModelProvider);
+    modelExplorerProvider = new ModelExplorerProvider(documentDiagrams.modelSource);
+    context.subscriptions.push(modelExplorerProvider);
     const modelExplorerTreeView = vscode.window.createTreeView('sysmlModelExplorer', {
         treeDataProvider: modelExplorerProvider,
         showCollapseAll: true,
@@ -411,7 +412,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                 if (!source) return;
                 const uri = target instanceof vscode.Uri ? target : target?.elementUri;
                 await ArchitectureExplorerPanel.createOrShow(context.extensionUri, source, {
-                    uri, position: position ?? (target && !(target instanceof vscode.Uri) ? target.element?.range.start : undefined),
+                    uri, position: position ?? (target && !(target instanceof vscode.Uri) ? target.elementRange.start : undefined),
                 });
             }),
         // Analyze an element at once: from a diagram node, the Diagrams or Model tree, the Properties view or the editor.
@@ -425,8 +426,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                 if (target instanceof vscode.Uri) {
                     uri = target;
                 } else if (target && 'elementUri' in target) {
-                    uri = target.elementUri;
-                    position = target.element?.range.start;
+                    elementId = target.element.id;
                 } else if (target && 'elementId' in target && target.elementId) {
                     elementId = target.elementId;
                 }
@@ -449,7 +449,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
             async (target?: vscode.Uri | ModelTreeItem) => {
                 const uri = target instanceof vscode.Uri ? target : target?.elementUri;
                 const packageName = target && !(target instanceof vscode.Uri)
-                    && target.element?.type === 'package' ? target.element.name : undefined;
+                    && target.element.kind === 'package' ? target.element.name : undefined;
                 const source = modelSource();
                 if (!source) return;
                 await ModelWorkbenchPanel.createOrShow(context.extensionUri, source, uri, packageName);
@@ -468,7 +468,7 @@ function initializeSysML(context: vscode.ExtensionContext): void {
                 // Tree item from Model Explorer package nodes.
                 const treeItem = target as ModelTreeItem;
                 fileUri = treeItem.elementUri;
-                if (treeItem.element?.type === 'package') {
+                if (treeItem.element.kind === 'package') {
                     packageName = treeItem.element.name;
                 }
             }
