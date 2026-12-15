@@ -556,6 +556,27 @@ suite('Diagram notation conformance: Table 15 (Actions)', () => {
         assert.ok(!r.scene.nodes.some(node => node.id.endsWith('guard1')), 'attributes are not action flow nodes');
     });
 
+    test('fork and join bars lie across the flow, which enters and leaves them on their long sides', async () => {
+        for (const direction of ['right', 'down'] as const) {
+            const r = await renderFixture('t15-control-nodes', { direction });
+            for (const name of ['fork1', 'join1']) {
+                const bar = r.node(name).box;
+                const across = direction === 'down' ? bar.width > 4 * bar.height : bar.height > 4 * bar.width;
+                assert.ok(across, `${direction}: ${name} is a bar across the flow`);
+                // In a flow downwards the long sides are top and bottom; to the right, left and right.
+                const onLongSide = (point: { x: number; y: number }): boolean => direction === 'down'
+                    ? Math.abs(point.y - bar.y) < 1 || Math.abs(point.y - (bar.y + bar.height)) < 1
+                    : Math.abs(point.x - bar.x) < 1 || Math.abs(point.x - (bar.x + bar.width)) < 1;
+                const ends = r.scene.edges.flatMap(edge => [
+                    ...(edge.source.endsWith(name) ? [edge.points[0]] : []),
+                    ...(edge.target.endsWith(name) ? [edge.points[edge.points.length - 1]] : []),
+                ]);
+                assert.ok(ends.length >= 3, `${direction}: ${name} has its successions`);
+                for (const end of ends) assert.ok(onLongSide(end), `${direction}: a succession of ${name} ends on a long side, at ${JSON.stringify(end)} of ${JSON.stringify(bar)}`);
+            }
+        }
+    });
+
     test('Actions with Control Nodes, p. 92', async () => {
         const r = await renderFixture('t15-control-nodes');
         const symbols = Object.fromEntries(r.scene.nodes.filter(node => node.compartments.length === 0 && node.production.endsWith('-node'))

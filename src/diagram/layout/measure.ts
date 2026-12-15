@@ -86,8 +86,17 @@ export const ACTION_ICON_ROOM = 24;
 /** Width the decomposition mark takes from a node's bottom right corner (scene.ts `rake`). */
 export const DECOMPOSITION_MARK_ROOM = 22;
 
-export function measureNode(node: GraphNode, measurer: TextMeasurer, metrics: LayoutMetrics): NodeMeasure {
-    const symbol = symbolSize(node);
+/**
+ * Measures `node` for a layout whose flow runs `flow` (to the right unless
+ * given). A fork or join bar lies across the flow (8.2.3.17, Table 15), so the
+ * successions enter and leave it on its long sides: upright in a flow to the
+ * right, flat in a flow downwards.
+ */
+export function measureNode(node: GraphNode, measurer: TextMeasurer, metrics: LayoutMetrics, flow: 'DOWN' | 'RIGHT' = 'RIGHT'): NodeMeasure {
+    const upright = symbolSize(node);
+    const notation = CATALOGUE[node.production];
+    const flat = flow === 'DOWN' && notation.kind === 'node' && notation.shape === 'bar';
+    const symbol = upright && flat ? { width: upright.height, height: upright.width } : upright;
     if (symbol) {
         // The label is laid out outside the symbol; the header holds its lines.
         return { ...symbol, headerHeight: symbol.height, header: measureLines(measurer, node.header), compartments: [] };
