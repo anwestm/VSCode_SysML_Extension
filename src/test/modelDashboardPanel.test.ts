@@ -15,6 +15,9 @@ import * as vscode from 'vscode';
 
 // We need to access the panel through the public static API only.
 import { ModelDashboardPanel } from '../panels/modelDashboardPanel';
+import { ModelIndex } from '../diagram/model/modelIndex';
+import type { ModelSource } from '../panels/modelSource';
+import { declared } from './helpers/dtos';
 
 // ── Helpers ──────────────────────────────────────────────────────
 
@@ -196,49 +199,64 @@ suite('ModelDashboardPanel', () => {
         });
     }
 
-    test('package discovery reads unopened files without opening language-server documents', async function() {
+    /** A model source of two files that both declare package `Camera`, and `Other` in the second. */
+    function splitPackageSource(): ModelSource {
+        const range = { start: { line: 0, character: 0 }, end: { line: 0, character: 10 } };
+        const declarations = [{ uri: 'file:///a.sysml', range }, { uri: 'file:///b.sysml', range }];
+        const pkg = (name: string, extra = {}) => ({ ...declared(name), type: 'package', name, symbolId: name, range,
+            children: [], attributes: {}, relationships: [], ...extra });
+        return {
+            files: async () => [vscode.Uri.parse('file:///a.sysml'), vscode.Uri.parse('file:///b.sysml')],
+            index: async () => new ModelIndex([
+                { version: 1, elements: [pkg('Camera', { declarations })], relationships: [] },
+                { version: 1, elements: [pkg('Camera', { declarations }), pkg('Other')], relationships: [] },
+            ], ['file:///a.sysml', 'file:///b.sysml']),
+            onDidChange: new vscode.EventEmitter<void>().event,
+        };
+    }
+
+    test('packages to choose from come from the model, each with every file declaring it', async function() {
         if ((vscode as any)._isMock !== true) return this.skip();
-        const originalReadFile = vscode.workspace.fs.readFile;
-        const originalOpen = vscode.workspace.openTextDocument;
-        let reads = 0;
-        let opens = 0;
+        const originalFile = vscode.workspace.workspaceFile;
+        const originalFind = vscode.workspace.findFiles;
         try {
-            vscode.workspace.fs.readFile = async () => {
-                reads++;
-                return new globalThis.TextEncoder().encode('package Camera {} package Shared {}');
-            };
-            vscode.workspace.openTextDocument = (async () => {
-                opens++;
-                throw new Error('Package discovery must not open documents');
-            }) as typeof vscode.workspace.openTextDocument;
-            const panel = await ModelDashboardPanel.createOrShow(
-                vscode.Uri.parse('file:///ext'), createMockLspProvider());
-            const names = await (panel as any)._extractPackageNames(vscode.Uri.parse('file:///unopened.sysml'));
-            assert.deepStrictEqual(names, ['Camera', 'Shared']);
-            assert.strictEqual(reads, 1);
-            assert.strictEqual(opens, 0);
+            Object.assign(vscode.workspace, { workspaceFile: vscode.Uri.parse('file:///ws.code-workspace') });
+            vscode.workspace.findFiles = (async () => { throw new Error('files come from the model source'); }) as typeof originalFind;
+            const panel = await ModelDashboardPanel.createOrShow(vscode.Uri.parse('file:///ext'), createMockLspProvider(),
+                vscode.Uri.parse('file:///a.sysml'), undefined, splitPackageSource());
+            assert.deepStrictEqual([...(panel as any)._packageSources.entries()],
+                [['Camera', ['file:///a.sysml', 'file:///b.sysml']], ['Other', ['file:///b.sysml']]]);
+            assert.deepStrictEqual((panel as any)._fileOptions.map((option: { value: string }) => decodeURIComponent(option.value.slice(5))),
+                ['file:///a.sysml', 'file:///b.sysml']);
         } finally {
-            vscode.workspace.fs.readFile = originalReadFile;
-            vscode.workspace.openTextDocument = originalOpen;
+            Object.assign(vscode.workspace, { workspaceFile: originalFile });
+            vscode.workspace.findFiles = originalFind;
         }
     });
 
-    test('package discovery uses unsaved open-document text without disk reads', async function() {
+    test('a package split over files shows the statistics and types of every file declaring it', async function() {
         if ((vscode as any)._isMock !== true) return this.skip();
-        const originalDocuments = vscode.workspace.textDocuments;
-        const originalReadFile = vscode.workspace.fs.readFile;
-        const document = createFakeSysmlDocument('file:///unsaved.sysml');
-        document.getText = () => 'package Unsaved {}';
+        const originalFile = vscode.workspace.workspaceFile;
+        const requested: string[] = [];
         try {
-            Object.assign(vscode.workspace, { textDocuments: [document] });
-            vscode.workspace.fs.readFile = async () => { throw new Error('Must use unsaved text'); };
-            const panel = await ModelDashboardPanel.createOrShow(
-                vscode.Uri.parse('file:///ext'), createMockLspProvider());
-            const names = await (panel as any)._extractPackageNames(document.uri);
-            assert.deepStrictEqual(names, ['Unsaved']);
+            Object.assign(vscode.workspace, { workspaceFile: vscode.Uri.parse('file:///ws.code-workspace') });
+            const provider = createMockLspProvider();
+            const getModel = provider.getModel;
+            provider.getModel = async (uri: string, scopes: string[]) => {
+                requested.push(uri);
+                const result = await getModel(uri, scopes);
+                return { ...result, resolvedTypes: { [uri]: { ...result.resolvedTypes.Vehicle, qualifiedName: uri } } };
+            };
+            const panel = await ModelDashboardPanel.createOrShow(vscode.Uri.parse('file:///ext'), provider,
+                vscode.Uri.parse('file:///a.sysml'), 'Camera', splitPackageSource());
+            assert.deepStrictEqual(requested, ['file:///a.sysml', 'file:///b.sysml']);
+            const data = (panel as any)._lastData;
+            assert.strictEqual(data.stats.totalElements, 10, 'summed over both files');
+            assert.strictEqual(data.stats.complexity, undefined, 'the complexity report is of one file');
+            assert.strictEqual(Object.keys(data.resolvedTypes).length, 2);
+            assert.match(data.fileName, /Camera \(2 files\)/);
         } finally {
-            Object.assign(vscode.workspace, { textDocuments: originalDocuments });
-            vscode.workspace.fs.readFile = originalReadFile;
+            Object.assign(vscode.workspace, { workspaceFile: originalFile });
         }
     });
 

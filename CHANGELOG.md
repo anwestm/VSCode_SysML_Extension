@@ -29,6 +29,11 @@
 - `WorkspaceModel` keeps the language server's statistics of each file (`stats`, summed over all files without a URI),
   which the Model tree and the status bar read, and the files the server has not parsed yet (`unavailable`). A model
   missing such files is requested again on the next load.
+- Model Metrics offers the files and packages of the model the diagrams use (`sysml.scan.skipDirectories` honoured)
+  instead of searching the workspace and finding packages with a regular expression (`_extractPackageNames` is
+  gone). A package is identified by its qualified name, and one declared in several files shows the statistics,
+  types and problems of all of them, summed as `WorkspaceModel` sums statistics; the complexity report, which the
+  server gives per file, is shown for one file only.
 - Language server 0.50.0-anwestm.9.
 
 ### Fixed
