@@ -1053,7 +1053,10 @@
         },
         "sysml.diagrams.actionBodies": {
           "type": "string",
-          "enum": ["graphical", "textual"],
+          "enum": [
+            "graphical",
+            "textual"
+          ],
           "enumDescriptions": [
             "A loop's body is an action flow inside the loop: its actions and the successions between them.",
             "A loop's body is listed as text, its statements as written."
@@ -1063,7 +1066,10 @@
         },
         "sysml.diagrams.qualifiedNames": {
           "type": "string",
-          "enum": ["short", "full"],
+          "enum": [
+            "short",
+            "full"
+          ],
           "enumDescriptions": [
             "Names only: `Vehicles::Powertrain::Engine` is drawn as `Engine`, in names, types, specializations and compartment rows.",
             "Names outside the view's namespace are qualified, as in SysML v2 Table 4."
@@ -1073,7 +1079,11 @@
         },
         "sysml.diagrams.layoutDirection": {
           "type": "string",
-          "enum": ["auto", "down", "right"],
+          "enum": [
+            "auto",
+            "down",
+            "right"
+          ],
           "enumDescriptions": [
             "By kind of diagram: general views (trees, nesting) top to bottom, action flows, state machines and interconnections left to right.",
             "Top to bottom: narrow, tall diagrams that fit the width of a document page. Ports stay on the left and right of their boxes.",
@@ -1084,7 +1094,11 @@
         },
         "sysml.diagrams.spacing": {
           "type": "string",
-          "enum": ["compact", "normal", "spacious"],
+          "enum": [
+            "compact",
+            "normal",
+            "spacious"
+          ],
           "enumDescriptions": [
             "Less room between boxes and between layers: smaller diagrams for documents.",
             "The layout's own spacing.",
@@ -1314,7 +1328,7 @@
   "dependencies": {
     "markdown-it": "^15.0.3",
     "papaparse": "^5.7.1",
-    "sysml-v2-lsp": "file:vendor/sysml-v2-lsp-0.50.0-anwestm.8.tgz",
+    "sysml-v2-lsp": "file:vendor/sysml-v2-lsp-0.50.0-anwestm.9.tgz",
     "vscode-languageclient": "^11.0.0",
     "yaml": "^2.9.1"
   },
