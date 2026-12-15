@@ -331,7 +331,7 @@ class ActionFlow {
             if (!parameter.direction || !parameter.name || parameter.value === undefined) continue;
             const pinId = `${nodeId}.${parameter.name}`;
             if (!this.ports.has(pinId)) continue;
-            const path = parameter.value.trim();
+            const path = withinAction(parameter.value.trim(), root);
             if (!/^[A-Za-z_'][\w.' ]*$/.test(path)) continue;
             let target = this.ports.has(`${root.id}.${path}`) || path.includes('.') ? resolve(path, parameter.valueChain) : undefined;
             if (target && !this.ports.has(target)) target = undefined;
@@ -540,4 +540,16 @@ function structuredCompartments(element: ModelElement, nodeId: string): GraphCom
         ...body('loop-body', 'loop body', parts.body ?? []),
         ...text('until-condition', 'until condition', parts.untilCondition),
     ];
+}
+
+/**
+ * A value naming a feature of the action by a qualified name
+ * (`takePicture::scene`, `'Some Package'::takePicture::scene`) as a path
+ * within it (`scene`); other values as they are, with `::` read as `.`.
+ */
+function withinAction(value: string, root: ModelElement): string {
+    if (!value.includes('::')) return value;
+    const segments = value.split('::').map(segment => segment.trim());
+    const at = root.name ? segments.lastIndexOf(root.name) : -1;
+    return (at >= 0 ? segments.slice(at + 1) : segments).join('.');
 }

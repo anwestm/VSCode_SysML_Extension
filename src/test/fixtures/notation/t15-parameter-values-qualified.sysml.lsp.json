@@ -1,0 +1,1360 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "qualifiedName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 2,
+     "character": 0
+    },
+    "end": {
+     "line": 31,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Scene",
+     "declaredName": "Scene",
+     "declaredShortName": null,
+     "displayName": "Scene",
+     "qualifiedName": "Fixture::Scene",
+     "symbolId": "7c866b09-96b6-5464-871d-38a449784024",
+     "range": {
+      "start": {
+       "line": 3,
+       "character": 4
+      },
+      "end": {
+       "line": 3,
+       "character": 19
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Image",
+     "declaredName": "Image",
+     "declaredShortName": null,
+     "displayName": "Image",
+     "qualifiedName": "Fixture::Image",
+     "symbolId": "5768bd06-3067-545f-80a7-294a7b2b5480",
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 4
+      },
+      "end": {
+       "line": 4,
+       "character": 19
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "part def",
+     "language": "sysml",
+     "name": "Picture",
+     "declaredName": "Picture",
+     "declaredShortName": null,
+     "displayName": "Picture",
+     "qualifiedName": "Fixture::Picture",
+     "symbolId": "16200078-8751-517f-8b0f-94fab25abd8e",
+     "range": {
+      "start": {
+       "line": 5,
+       "character": 4
+      },
+      "end": {
+       "line": 5,
+       "character": 21
+      }
+     },
+     "children": [],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "action def",
+     "language": "sysml",
+     "name": "Focus",
+     "declaredName": "Focus",
+     "declaredShortName": null,
+     "displayName": "Focus",
+     "qualifiedName": "Fixture::Focus",
+     "symbolId": "2edd73b4-884b-5dd4-8219-17f1f2e882a7",
+     "range": {
+      "start": {
+       "line": 7,
+       "character": 4
+      },
+      "end": {
+       "line": 7,
+       "character": 61
+      }
+     },
+     "children": [
+      {
+       "type": "ref",
+       "language": "sysml",
+       "name": "scene",
+       "declaredName": "scene",
+       "declaredShortName": null,
+       "displayName": "scene",
+       "qualifiedName": "Fixture::Focus::scene",
+       "symbolId": "7617d092-7590-50ac-859c-ce4c6fdf16b3",
+       "range": {
+        "start": {
+         "line": 7,
+         "character": 23
+        },
+        "end": {
+         "line": 7,
+         "character": 40
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Scene",
+        "direction": "in"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "scene",
+         "sourceId": "7617d092-7590-50ac-859c-ce4c6fdf16b3",
+         "target": "Scene",
+         "targetId": "7c866b09-96b6-5464-871d-38a449784024"
+        }
+       ]
+      },
+      {
+       "type": "ref",
+       "language": "sysml",
+       "name": "image",
+       "declaredName": "image",
+       "declaredShortName": null,
+       "displayName": "image",
+       "qualifiedName": "Fixture::Focus::image",
+       "symbolId": "0ec6f763-363d-5869-b98a-575440775d29",
+       "range": {
+        "start": {
+         "line": 7,
+         "character": 41
+        },
+        "end": {
+         "line": 7,
+         "character": 59
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Image",
+        "direction": "out"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "image",
+         "sourceId": "0ec6f763-363d-5869-b98a-575440775d29",
+         "target": "Image",
+         "targetId": "5768bd06-3067-545f-80a7-294a7b2b5480"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "action def",
+     "language": "sysml",
+     "name": "Shoot",
+     "declaredName": "Shoot",
+     "declaredShortName": null,
+     "displayName": "Shoot",
+     "qualifiedName": "Fixture::Shoot",
+     "symbolId": "52c7355c-287f-5058-9d07-2a07a0d67bc3",
+     "range": {
+      "start": {
+       "line": 8,
+       "character": 4
+      },
+      "end": {
+       "line": 8,
+       "character": 65
+      }
+     },
+     "children": [
+      {
+       "type": "ref",
+       "language": "sysml",
+       "name": "image",
+       "declaredName": "image",
+       "declaredShortName": null,
+       "displayName": "image",
+       "qualifiedName": "Fixture::Shoot::image",
+       "symbolId": "fe5fb594-34c3-5785-9fe7-a4e412216209",
+       "range": {
+        "start": {
+         "line": 8,
+         "character": 23
+        },
+        "end": {
+         "line": 8,
+         "character": 40
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Image",
+        "direction": "in"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "image",
+         "sourceId": "fe5fb594-34c3-5785-9fe7-a4e412216209",
+         "target": "Image",
+         "targetId": "5768bd06-3067-545f-80a7-294a7b2b5480"
+        }
+       ]
+      },
+      {
+       "type": "ref",
+       "language": "sysml",
+       "name": "picture",
+       "declaredName": "picture",
+       "declaredShortName": null,
+       "displayName": "picture",
+       "qualifiedName": "Fixture::Shoot::picture",
+       "symbolId": "5a561849-b699-5351-a616-08e37efa3823",
+       "range": {
+        "start": {
+         "line": 8,
+         "character": 41
+        },
+        "end": {
+         "line": 8,
+         "character": 63
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Picture",
+        "direction": "out"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "picture",
+         "sourceId": "5a561849-b699-5351-a616-08e37efa3823",
+         "target": "Picture",
+         "targetId": "16200078-8751-517f-8b0f-94fab25abd8e"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "action def",
+     "language": "sysml",
+     "name": "TakePicture",
+     "declaredName": "TakePicture",
+     "declaredShortName": null,
+     "displayName": "TakePicture",
+     "qualifiedName": "Fixture::TakePicture",
+     "symbolId": "9b0f5096-cf57-5ff0-89b9-1ef81e64cc20",
+     "range": {
+      "start": {
+       "line": 9,
+       "character": 4
+      },
+      "end": {
+       "line": 9,
+       "character": 71
+      }
+     },
+     "children": [
+      {
+       "type": "ref",
+       "language": "sysml",
+       "name": "scene",
+       "declaredName": "scene",
+       "declaredShortName": null,
+       "displayName": "scene",
+       "qualifiedName": "Fixture::TakePicture::scene",
+       "symbolId": "414f4de5-d479-52b8-84ff-06fd54887e7b",
+       "range": {
+        "start": {
+         "line": 9,
+         "character": 29
+        },
+        "end": {
+         "line": 9,
+         "character": 46
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Scene",
+        "direction": "in"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "scene",
+         "sourceId": "414f4de5-d479-52b8-84ff-06fd54887e7b",
+         "target": "Scene",
+         "targetId": "7c866b09-96b6-5464-871d-38a449784024"
+        }
+       ]
+      },
+      {
+       "type": "ref",
+       "language": "sysml",
+       "name": "picture",
+       "declaredName": "picture",
+       "declaredShortName": null,
+       "displayName": "picture",
+       "qualifiedName": "Fixture::TakePicture::picture",
+       "symbolId": "67ea855a-52a8-531c-8ca7-603cd204ae14",
+       "range": {
+        "start": {
+         "line": 9,
+         "character": 47
+        },
+        "end": {
+         "line": 9,
+         "character": 69
+        }
+       },
+       "children": [],
+       "attributes": {
+        "partType": "Picture",
+        "direction": "out"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "picture",
+         "sourceId": "67ea855a-52a8-531c-8ca7-603cd204ae14",
+         "target": "Picture",
+         "targetId": "16200078-8751-517f-8b0f-94fab25abd8e"
+        }
+       ]
+      }
+     ],
+     "attributes": {},
+     "relationships": []
+    },
+    {
+     "type": "action",
+     "language": "sysml",
+     "name": "takePicture",
+     "declaredName": "takePicture",
+     "declaredShortName": null,
+     "displayName": "takePicture",
+     "qualifiedName": "Fixture::takePicture",
+     "symbolId": "4a8161d1-c5bf-50f0-98d8-ed629858130b",
+     "range": {
+      "start": {
+       "line": 11,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "item",
+       "language": "sysml",
+       "name": "scene",
+       "declaredName": "scene",
+       "declaredShortName": null,
+       "displayName": "scene",
+       "qualifiedName": "Fixture::takePicture::scene",
+       "symbolId": "a963cd00-3ed0-5836-86d6-8bac14b851c4",
+       "range": {
+        "start": {
+         "line": 12,
+         "character": 8
+        },
+        "end": {
+         "line": 12,
+         "character": 22
+        }
+       },
+       "children": [],
+       "attributes": {
+        "direction": "in"
+       },
+       "relationships": []
+      },
+      {
+       "type": "item",
+       "language": "sysml",
+       "name": "picture",
+       "declaredName": "picture",
+       "declaredShortName": null,
+       "displayName": "picture",
+       "qualifiedName": "Fixture::takePicture::picture",
+       "symbolId": "248a82ad-b5e2-5660-accb-28cc0123bf08",
+       "range": {
+        "start": {
+         "line": 13,
+         "character": 8
+        },
+        "end": {
+         "line": 13,
+         "character": 25
+        }
+       },
+       "children": [],
+       "attributes": {
+        "direction": "out"
+       },
+       "relationships": []
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "focus",
+       "declaredName": "focus",
+       "declaredShortName": null,
+       "displayName": "focus",
+       "qualifiedName": "Fixture::takePicture::focus",
+       "symbolId": "7ab55cfa-391b-5de8-894f-5e5e90698835",
+       "range": {
+        "start": {
+         "line": 15,
+         "character": 8
+        },
+        "end": {
+         "line": 18,
+         "character": 9
+        }
+       },
+       "children": [
+        {
+         "type": "item",
+         "language": "sysml",
+         "name": "scene",
+         "declaredName": "scene",
+         "declaredShortName": null,
+         "displayName": "scene",
+         "qualifiedName": "Fixture::takePicture::focus::scene",
+         "symbolId": "07a37c2a-458e-56b4-a033-44d9958f9115",
+         "range": {
+          "start": {
+           "line": 16,
+           "character": 12
+          },
+          "end": {
+           "line": 16,
+           "character": 47
+          }
+         },
+         "children": [],
+         "attributes": {
+          "direction": "in",
+          "value": "takePicture::scene"
+         },
+         "relationships": [],
+         "valueChain": [
+          "a963cd00-3ed0-5836-86d6-8bac14b851c4"
+         ]
+        },
+        {
+         "type": "item",
+         "language": "sysml",
+         "name": "image",
+         "declaredName": "image",
+         "declaredShortName": null,
+         "displayName": "image",
+         "qualifiedName": "Fixture::takePicture::focus::image",
+         "symbolId": "ff1aa7d1-d271-5664-bd2e-cd34a721773c",
+         "range": {
+          "start": {
+           "line": 17,
+           "character": 12
+          },
+          "end": {
+           "line": 17,
+           "character": 27
+          }
+         },
+         "children": [],
+         "attributes": {
+          "direction": "out"
+         },
+         "relationships": []
+        }
+       ],
+       "attributes": {
+        "partType": "Focus"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "focus",
+         "sourceId": "7ab55cfa-391b-5de8-894f-5e5e90698835",
+         "target": "Focus",
+         "targetId": "2edd73b4-884b-5dd4-8219-17f1f2e882a7"
+        }
+       ],
+       "inheritedMembers": [
+        {
+         "id": "7617d092-7590-50ac-859c-ce4c6fdf16b3",
+         "visibility": "public"
+        },
+        {
+         "id": "0ec6f763-363d-5869-b98a-575440775d29",
+         "visibility": "public"
+        }
+       ]
+      },
+      {
+       "type": "flow",
+       "language": "sysml",
+       "name": "",
+       "declaredName": null,
+       "declaredShortName": null,
+       "displayName": "focus.image→shoot.image",
+       "symbolId": "a8d1577e-2373-546f-a6f1-85651dc40e78",
+       "range": {
+        "start": {
+         "line": 20,
+         "character": 8
+        },
+        "end": {
+         "line": 20,
+         "character": 45
+        }
+       },
+       "children": [],
+       "attributes": {
+        "flowSource": "focus.image",
+        "flowTarget": "shoot.image",
+        "isAnonymous": true
+       },
+       "relationships": [
+        {
+         "type": "flow",
+         "language": "sysml",
+         "source": "focus.image",
+         "target": "shoot.image",
+         "sourceChain": [
+          "7ab55cfa-391b-5de8-894f-5e5e90698835",
+          "ff1aa7d1-d271-5664-bd2e-cd34a721773c"
+         ],
+         "targetChain": [
+          "a0f6f311-dee3-5ca8-a7a5-2c26a7af456c",
+          "fe5fb594-34c3-5785-9fe7-a4e412216209"
+         ],
+         "name": "",
+         "symbolId": "a8d1577e-2373-546f-a6f1-85651dc40e78"
+        }
+       ]
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "shoot",
+       "declaredName": "shoot",
+       "declaredShortName": null,
+       "displayName": "shoot",
+       "qualifiedName": "Fixture::takePicture::shoot",
+       "symbolId": "a0f6f311-dee3-5ca8-a7a5-2c26a7af456c",
+       "range": {
+        "start": {
+         "line": 22,
+         "character": 8
+        },
+        "end": {
+         "line": 25,
+         "character": 9
+        }
+       },
+       "children": [
+        {
+         "type": "item",
+         "language": "sysml",
+         "name": "",
+         "declaredName": null,
+         "declaredShortName": null,
+         "displayName": "in item",
+         "symbolId": "8b914a4a-ece8-5319-a85e-5e01962387fb",
+         "range": {
+          "start": {
+           "line": 23,
+           "character": 12
+          },
+          "end": {
+           "line": 23,
+           "character": 20
+          }
+         },
+         "children": [],
+         "attributes": {
+          "isAnonymous": true,
+          "direction": "in"
+         },
+         "relationships": []
+        },
+        {
+         "type": "item",
+         "language": "sysml",
+         "name": "picture",
+         "declaredName": "picture",
+         "declaredShortName": null,
+         "displayName": "picture",
+         "qualifiedName": "Fixture::takePicture::shoot::picture",
+         "symbolId": "9e88245a-8671-5e6e-9a28-28b11b03ecf8",
+         "range": {
+          "start": {
+           "line": 24,
+           "character": 12
+          },
+          "end": {
+           "line": 24,
+           "character": 52
+          }
+         },
+         "children": [],
+         "attributes": {
+          "direction": "out",
+          "value": "takePicture::picture"
+         },
+         "relationships": [],
+         "valueChain": [
+          "248a82ad-b5e2-5660-accb-28cc0123bf08"
+         ]
+        }
+       ],
+       "attributes": {
+        "partType": "Shoot"
+       },
+       "relationships": [
+        {
+         "type": "typing",
+         "language": "kerml",
+         "source": "shoot",
+         "sourceId": "a0f6f311-dee3-5ca8-a7a5-2c26a7af456c",
+         "target": "Shoot",
+         "targetId": "52c7355c-287f-5058-9d07-2a07a0d67bc3"
+        }
+       ],
+       "inheritedMembers": [
+        {
+         "id": "fe5fb594-34c3-5785-9fe7-a4e412216209",
+         "visibility": "public"
+        },
+        {
+         "id": "5a561849-b699-5351-a616-08e37efa3823",
+         "visibility": "public"
+        }
+       ]
+      }
+     ],
+     "attributes": {
+      "partType": "TakePicture"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "takePicture",
+       "sourceId": "4a8161d1-c5bf-50f0-98d8-ed629858130b",
+       "target": "TakePicture",
+       "targetId": "9b0f5096-cf57-5ff0-89b9-1ef81e64cc20"
+      }
+     ],
+     "inheritedMembers": [
+      {
+       "id": "414f4de5-d479-52b8-84ff-06fd54887e7b",
+       "visibility": "public"
+      },
+      {
+       "id": "67ea855a-52a8-531c-8ca7-603cd204ae14",
+       "visibility": "public"
+      }
+     ]
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 28,
+       "character": 4
+      },
+      "end": {
+       "line": 30,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::ActionFlowView",
+      "exposeTargets": "takePicture"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::ActionFlowView"
+      }
+     ],
+     "exposeTargetIds": [
+      "4a8161d1-c5bf-50f0-98d8-ed629858130b"
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "scene",
+   "sourceId": "7617d092-7590-50ac-859c-ce4c6fdf16b3",
+   "target": "Scene",
+   "targetId": "7c866b09-96b6-5464-871d-38a449784024"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "image",
+   "sourceId": "0ec6f763-363d-5869-b98a-575440775d29",
+   "target": "Image",
+   "targetId": "5768bd06-3067-545f-80a7-294a7b2b5480"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "image",
+   "sourceId": "fe5fb594-34c3-5785-9fe7-a4e412216209",
+   "target": "Image",
+   "targetId": "5768bd06-3067-545f-80a7-294a7b2b5480"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "picture",
+   "sourceId": "5a561849-b699-5351-a616-08e37efa3823",
+   "target": "Picture",
+   "targetId": "16200078-8751-517f-8b0f-94fab25abd8e"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "scene",
+   "sourceId": "414f4de5-d479-52b8-84ff-06fd54887e7b",
+   "target": "Scene",
+   "targetId": "7c866b09-96b6-5464-871d-38a449784024"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "picture",
+   "sourceId": "67ea855a-52a8-531c-8ca7-603cd204ae14",
+   "target": "Picture",
+   "targetId": "16200078-8751-517f-8b0f-94fab25abd8e"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "takePicture",
+   "sourceId": "4a8161d1-c5bf-50f0-98d8-ed629858130b",
+   "target": "TakePicture",
+   "targetId": "9b0f5096-cf57-5ff0-89b9-1ef81e64cc20"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "focus",
+   "sourceId": "7ab55cfa-391b-5de8-894f-5e5e90698835",
+   "target": "Focus",
+   "targetId": "2edd73b4-884b-5dd4-8219-17f1f2e882a7"
+  },
+  {
+   "type": "flow",
+   "language": "sysml",
+   "source": "focus.image",
+   "target": "shoot.image",
+   "sourceChain": [
+    "7ab55cfa-391b-5de8-894f-5e5e90698835",
+    "ff1aa7d1-d271-5664-bd2e-cd34a721773c"
+   ],
+   "targetChain": [
+    "a0f6f311-dee3-5ca8-a7a5-2c26a7af456c",
+    "fe5fb594-34c3-5785-9fe7-a4e412216209"
+   ],
+   "name": "",
+   "symbolId": "a8d1577e-2373-546f-a6f1-85651dc40e78"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "shoot",
+   "sourceId": "a0f6f311-dee3-5ca8-a7a5-2c26a7af456c",
+   "target": "Shoot",
+   "targetId": "52c7355c-287f-5058-9d07-2a07a0d67bc3"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::ActionFlowView"
+  }
+ ],
+ "sequenceDiagrams": [
+  {
+   "name": "takePicture",
+   "participants": [
+    {
+     "name": "scene",
+     "type": "item",
+     "range": {
+      "start": {
+       "line": 12,
+       "character": 8
+      },
+      "end": {
+       "line": 12,
+       "character": 22
+      }
+     }
+    },
+    {
+     "name": "picture",
+     "type": "item",
+     "range": {
+      "start": {
+       "line": 13,
+       "character": 8
+      },
+      "end": {
+       "line": 13,
+       "character": 25
+      }
+     }
+    }
+   ],
+   "messages": [],
+   "range": {
+    "start": {
+     "line": 11,
+     "character": 4
+    },
+    "end": {
+     "line": 26,
+     "character": 5
+    }
+   }
+  },
+  {
+   "name": "focus",
+   "participants": [
+    {
+     "name": "scene",
+     "type": "item",
+     "range": {
+      "start": {
+       "line": 16,
+       "character": 12
+      },
+      "end": {
+       "line": 16,
+       "character": 47
+      }
+     }
+    },
+    {
+     "name": "image",
+     "type": "item",
+     "range": {
+      "start": {
+       "line": 17,
+       "character": 12
+      },
+      "end": {
+       "line": 17,
+       "character": 27
+      }
+     }
+    }
+   ],
+   "messages": [],
+   "range": {
+    "start": {
+     "line": 15,
+     "character": 8
+    },
+    "end": {
+     "line": 18,
+     "character": 9
+    }
+   }
+  },
+  {
+   "name": "shoot",
+   "participants": [
+    {
+     "name": "",
+     "type": "item",
+     "range": {
+      "start": {
+       "line": 23,
+       "character": 12
+      },
+      "end": {
+       "line": 23,
+       "character": 20
+      }
+     }
+    },
+    {
+     "name": "picture",
+     "type": "item",
+     "range": {
+      "start": {
+       "line": 24,
+       "character": 12
+      },
+      "end": {
+       "line": 24,
+       "character": 52
+      }
+     }
+    }
+   ],
+   "messages": [],
+   "range": {
+    "start": {
+     "line": 22,
+     "character": 8
+    },
+    "end": {
+     "line": 25,
+     "character": 9
+    }
+   }
+  }
+ ],
+ "activityDiagrams": [
+  {
+   "name": "takePicture",
+   "actions": [
+    {
+     "name": "focus",
+     "type": "action",
+     "kind": "action",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 15,
+       "character": 8
+      },
+      "end": {
+       "line": 18,
+       "character": 9
+      }
+     },
+     "parent": "takePicture",
+     "parentId": "4a8161d1-c5bf-50f0-98d8-ed629858130b",
+     "children": []
+    },
+    {
+     "name": "shoot",
+     "type": "action",
+     "kind": "action",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 22,
+       "character": 8
+      },
+      "end": {
+       "line": 25,
+       "character": 9
+      }
+     },
+     "parent": "takePicture",
+     "parentId": "4a8161d1-c5bf-50f0-98d8-ed629858130b",
+     "children": []
+    }
+   ],
+   "decisions": [],
+   "flows": [],
+   "states": [],
+   "range": {
+    "start": {
+     "line": 11,
+     "character": 4
+    },
+    "end": {
+     "line": 26,
+     "character": 5
+    }
+   }
+  }
+ ],
+ "resolvedTypes": {
+  "Fixture::Scene": {
+   "qualifiedName": "Fixture::Scene",
+   "simpleName": "Scene",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::Image": {
+   "qualifiedName": "Fixture::Image",
+   "simpleName": "Image",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::Picture": {
+   "qualifiedName": "Fixture::Picture",
+   "simpleName": "Picture",
+   "kind": "part def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": []
+  },
+  "Fixture::Focus": {
+   "qualifiedName": "Fixture::Focus",
+   "simpleName": "Focus",
+   "kind": "action def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "scene",
+     "kind": "ReferenceUsage",
+     "type": "Scene",
+     "direction": "in",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "image",
+     "kind": "ReferenceUsage",
+     "type": "Image",
+     "direction": "out",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::Focus::scene": {
+   "qualifiedName": "Fixture::Focus::scene",
+   "simpleName": "scene",
+   "kind": "ref",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Scene"
+   ],
+   "specializes": [
+    "Scene"
+   ],
+   "features": []
+  },
+  "Fixture::Focus::image": {
+   "qualifiedName": "Fixture::Focus::image",
+   "simpleName": "image",
+   "kind": "ref",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Image"
+   ],
+   "specializes": [
+    "Image"
+   ],
+   "features": []
+  },
+  "Fixture::Shoot": {
+   "qualifiedName": "Fixture::Shoot",
+   "simpleName": "Shoot",
+   "kind": "action def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "image",
+     "kind": "ReferenceUsage",
+     "type": "Image",
+     "direction": "in",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "picture",
+     "kind": "ReferenceUsage",
+     "type": "Picture",
+     "direction": "out",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::Shoot::image": {
+   "qualifiedName": "Fixture::Shoot::image",
+   "simpleName": "image",
+   "kind": "ref",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Image"
+   ],
+   "specializes": [
+    "Image"
+   ],
+   "features": []
+  },
+  "Fixture::Shoot::picture": {
+   "qualifiedName": "Fixture::Shoot::picture",
+   "simpleName": "picture",
+   "kind": "ref",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Picture"
+   ],
+   "specializes": [
+    "Picture"
+   ],
+   "features": []
+  },
+  "Fixture::TakePicture": {
+   "qualifiedName": "Fixture::TakePicture",
+   "simpleName": "TakePicture",
+   "kind": "action def",
+   "isLibraryType": false,
+   "specializationChain": [],
+   "specializes": [],
+   "features": [
+    {
+     "name": "scene",
+     "kind": "ReferenceUsage",
+     "type": "Scene",
+     "direction": "in",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "picture",
+     "kind": "ReferenceUsage",
+     "type": "Picture",
+     "direction": "out",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::TakePicture::scene": {
+   "qualifiedName": "Fixture::TakePicture::scene",
+   "simpleName": "scene",
+   "kind": "ref",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Scene"
+   ],
+   "specializes": [
+    "Scene"
+   ],
+   "features": []
+  },
+  "Fixture::TakePicture::picture": {
+   "qualifiedName": "Fixture::TakePicture::picture",
+   "simpleName": "picture",
+   "kind": "ref",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Picture"
+   ],
+   "specializes": [
+    "Picture"
+   ],
+   "features": []
+  },
+  "Fixture::takePicture": {
+   "qualifiedName": "Fixture::takePicture",
+   "simpleName": "takePicture",
+   "kind": "action",
+   "isLibraryType": false,
+   "specializationChain": [
+    "TakePicture"
+   ],
+   "specializes": [
+    "TakePicture"
+   ],
+   "features": [
+    {
+     "name": "scene",
+     "kind": "ItemUsage",
+     "direction": "in",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "picture",
+     "kind": "ItemUsage",
+     "direction": "out",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "focus",
+     "kind": "ActionUsage",
+     "type": "Focus",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "",
+     "kind": "FlowUsage",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "shoot",
+     "kind": "ActionUsage",
+     "type": "Shoot",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::takePicture::focus": {
+   "qualifiedName": "Fixture::takePicture::focus",
+   "simpleName": "focus",
+   "kind": "action",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Focus"
+   ],
+   "specializes": [
+    "Focus"
+   ],
+   "features": [
+    {
+     "name": "scene",
+     "kind": "ItemUsage",
+     "direction": "in",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "image",
+     "kind": "ItemUsage",
+     "direction": "out",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::takePicture::shoot": {
+   "qualifiedName": "Fixture::takePicture::shoot",
+   "simpleName": "shoot",
+   "kind": "action",
+   "isLibraryType": false,
+   "specializationChain": [
+    "Shoot"
+   ],
+   "specializes": [
+    "Shoot"
+   ],
+   "features": [
+    {
+     "name": "",
+     "kind": "ItemUsage",
+     "direction": "in",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    },
+    {
+     "name": "picture",
+     "kind": "ItemUsage",
+     "direction": "out",
+     "isDerived": false,
+     "isConstant": false,
+     "isReadonly": false
+    }
+   ]
+  },
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

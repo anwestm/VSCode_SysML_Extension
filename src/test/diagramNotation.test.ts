@@ -867,6 +867,18 @@ suite('Diagram notation conformance: send and accept actions (8.2.3.17)', () => 
         r.edge('aflow-succession', 'trigger', 'focus');
         r.edge('aflow-succession', 'shoot', 'sendPicture');
     });
+
+    test("parameters bound by values naming the action's parameters by qualified name (`takePicture::scene`)", async () => {
+        const r = await renderFixture('t15-parameter-values-qualified');
+        const bindings = r.scene.edges.filter(edge => edge.production === 'binding-connection');
+        assert.deepStrictEqual(bindings.map(edge => `${edge.source.split('::').pop()} = ${edge.target.split('::').pop()}`).sort(), [
+            'takePicture.picture = takePicture.shoot.picture',
+            'takePicture.scene = takePicture.focus.scene',
+        ]);
+        // The pins show their own names: the binding shows the value.
+        assert.deepStrictEqual(['focus.scene', 'shoot.picture'].map(name => r.port(name).label), ['scene', 'picture']);
+        r.edge('flow', 'focus.image', 'shoot.image');
+    });
 });
 
 suite('Diagram notation conformance: flows on connections (8.2.3.16)', () => {
