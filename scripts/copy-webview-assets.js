@@ -64,7 +64,10 @@ function run() {
         {
             packageName: 'elkjs', relativePath: 'lib/elk.bundled.js',
             filename: 'elk.bundled.js', trimTrailingWhitespace: true
-        }
+        },
+        // libavoid (LGPL-2.1-or-later): a separate file the extension loads, which can be replaced.
+        { packageName: 'libavoid-js', relativePath: 'dist/libavoid.wasm', filename: 'libavoid.wasm' },
+        { packageName: 'libavoid-js', relativePath: 'LICENSE', filename: 'libavoid-LICENSE-LGPL-2.1.txt', trimTrailingWhitespace: true }
     ];
 
     assets.forEach(asset => {

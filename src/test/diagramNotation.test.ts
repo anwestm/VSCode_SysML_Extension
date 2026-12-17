@@ -5,7 +5,7 @@
  * the row's graphical notation as the scene must draw it.
  */
 import * as assert from 'assert';
-import type { Box } from '../diagram/layout/layout';
+import type { Box, Point } from '../diagram/layout/layout';
 import type { SceneNodeInfo, ScenePortInfo } from '../diagram/render/scene';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -15,6 +15,7 @@ import { buildDiagramGraph } from '../diagram/pipeline';
 import { DEFAULT_NODE_OPTIONS } from '../diagram/views/common';
 import { declaredViews } from '../diagram/views/viewSpec';
 import { compartment, FIXTURE_DIR, keywords, renderFixture, texts } from './helpers/notationFixtures';
+import { must } from './helpers/layoutChecks';
 
 suite('Diagram notation conformance: Table 4 (Definition and Usage)', () => {
     test('Name Compartment - Definition (without and with short name), p. 34', async () => {
@@ -942,11 +943,14 @@ suite('Diagram notation conformance: ports, connections, interfaces, allocations
         const at = (placement: string) => labels.filter(label => label.placement === placement).flatMap(label => label.lines.map(lineText));
         assert.deepStrictEqual(at('source'), ['1'], 'without brackets, at the source end');
         assert.deepStrictEqual(at('target'), ['0..*']);
-        // Drawn beside their own ends, also when the connection is routed over a tree.
-        const x = (cls: string) => Number(new RegExp(`sysml-edge-label--${cls}"[^>]*><text[^>]*x="([\\d.]+)"`).exec(r.svg)?.[1]);
-        const [start, end] = [edge.points[0].x, edge.points[edge.points.length - 1].x];
-        assert.ok(Math.abs(x('source') - start) < Math.abs(x('source') - end), 'source multiplicity at part1');
-        assert.ok(Math.abs(x('target') - end) < Math.abs(x('target') - start), 'target multiplicity at part2');
+        // Drawn beside their own ends (the near side of each label a few pixels from its end), also when
+        // the connection is routed over a tree.
+        const laid = must(r.layout.edges.find(e => e.edge.production === 'connection-graphical'), 'laid-out connection');
+        const box = (placement: string): Box => must(laid.labels.find(l => l.label.placement === placement), placement).box;
+        const near = (b: Box, p: Point): number => Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.width), Math.max(b.y - p.y, 0, p.y - b.y - b.height));
+        const [start, end] = [laid.points[0], laid.points[laid.points.length - 1]];
+        assert.ok(near(box('source'), start) <= 8, `source multiplicity at part1: ${JSON.stringify(box('source'))} from ${JSON.stringify(start)}`);
+        assert.ok(near(box('target'), end) <= 8, `target multiplicity at part2: ${JSON.stringify(box('target'))} from ${JSON.stringify(end)}`);
     });
 
     test('Connection Definition as a line between its end definitions, with and without direction, Table 11 p. 65', async () => {

@@ -19,17 +19,23 @@ import type { GraphEdge, GraphNode, PortSide } from '../core/graph';
 import { attaches, edgeLabelAnchor, type AttachEnd, isOrthogonal, minimumSize, portBox } from './editing';
 import { portLabelBox, type Box, type LaidOutDiagram, type LaidOutEdge, type LaidOutFrame, type LaidOutLabel, type LaidOutNode, type LaidOutPort, type Point } from './layout';
 import { nearestSide } from './geometry';
-import { isPortSide, nodeEndSides } from './endRules';
+import { flowEndSides, isPortSide, meetsAtMiddle, nodeEndSides } from './endRules';
 import { findLineJumps } from './lineJumps';
 import type { MeasuredLine } from './measure';
 import type { LayoutMetrics } from './metrics';
 import { routeCrossings, routeOrthogonal, type RouteEnd } from './orthogonalRouter';
+import { routeWithAvoid, type AvoidEdge, type AvoidEnd, type AvoidModule } from './avoidRouter';
 import { endLabel, placeLabel } from './overlayRouter';
 import { hasPlacements, labelKey, type ViewPositions } from './positions';
 
 export interface PinOptions {
     readonly metrics: LayoutMetrics;
     readonly lineJumps?: boolean;
+    /**
+     * libavoid, loaded: every edge is routed with it (avoidRouter.ts), placed by
+     * hand or not, except routes placed by hand that still meet their ends.
+     */
+    readonly avoid?: AvoidModule;
 }
 
 /** Mutable working copy of a laid-out node. */
@@ -49,10 +55,13 @@ interface MPort {
     ports: MPort[];
 }
 
-export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions | undefined, options: PinOptions): LaidOutDiagram {
+export function applyPositions(layout: LaidOutDiagram, placements: ViewPositions | undefined, options: PinOptions): LaidOutDiagram {
     // A sequence view's lifelines and rows follow the model's order; it is not placed by hand.
     // Hidden elements were left out before the layout; a direction was the layout's.
-    if (!positions || !hasPlacements(positions) || layout.graph.layout === 'sequence') return layout;
+    // With libavoid, the automatic layout's edges are routed again too.
+    if (layout.graph.layout === 'sequence') return layout;
+    if (!options.avoid && (!placements || !hasPlacements(placements))) return layout;
+    const positions: ViewPositions = placements ?? { nodes: {} };
     const pins = positions.nodes;
     const labelPins = positions.labels ?? {};
     const { metrics } = options;
@@ -287,6 +296,7 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         }
         return result;
     };
+    const ALL_SIDES: readonly PortSide[] = ['top', 'right', 'bottom', 'left'];
     /** The sides an edge may meet a node by, after it was moved or resized (endRules.ts). */
     const endSides = (id: string): readonly PortSide[] | undefined => {
         const node = graphNodes.get(id);
@@ -302,10 +312,78 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         return { box, port: { side: portSide.get(id) ?? 'left', inward: otherNode !== owner && ancestors(other).has(owner) } };
     };
 
+    /** An edge's labels placed along a new route, clear of nodes and of the labels placed so far. */
+    const labelsFor = (edge: LaidOutEdge, points: readonly Point[]): LaidOutLabel[] => edge.labels.map((label): LaidOutLabel => {
+        const blockers = [...allNodeBoxes, ...placedLabels];
+        const box = label.label.placement === 'center'
+            ? placeLabel(points, label.box.width, label.box.height, blockers).box
+            : endLabel(points, label.label.placement === 'source', label.box.width, label.box.height, blockers);
+        placedLabels.push(box);
+        return { ...label, box };
+    });
+    /**
+     * Every edge routed with libavoid at once, but routes placed by hand that still meet
+     * their ends and loops from a node to itself (kept as laid out).
+     */
+    const routeAllWithAvoid = (avoid: AvoidModule): Map<string, Point[]> => {
+        const obstacles = new Map<string, Box>();
+        for (const id of nodeIds) obstacles.set(id, boxOf(id));
+        for (const id of ownerOfPort.keys()) obstacles.set(id, boxOf(id));
+        const endOfAvoid = (id: string, other: string): AvoidEnd => {
+            const owner = ownerOfPort.get(id);
+            if (!owner) {
+                const node = graphNodes.get(id);
+                const box = boxOf(id);
+                // In a swimlane the flow runs down the lane (laneLayout.ts), whichever way the view runs.
+                const parent = parentOf.get(id);
+                const inLane = !!parent && parentLanes.has(parent) && !!graphNodes.get(parentOf.get(parent) ?? '')?.lanes;
+                const flow = inLane ? 'DOWN' : layout.flow ?? 'DOWN';
+                return node
+                    ? { kind: 'node', id, sides: { out: flowEndSides(node, box, 'out', flow), in: flowEndSides(node, box, 'in', flow), free: nodeEndSides(node, box) ?? ALL_SIDES }, middle: meetsAtMiddle(node) }
+                    : { kind: 'node', id, sides: { out: ALL_SIDES, in: ALL_SIDES, free: ALL_SIDES } };
+            }
+            const otherNode = ownerOfPort.get(other) ?? other;
+            return { kind: 'port', id, side: portSide.get(id) ?? 'left', inward: otherNode !== owner && ancestors(other).has(owner) };
+        };
+        // The nodes an edge goes through: those holding either end (a port's owner too, towards a
+        // part nested in it).
+        const throughOf = (s: string, t: string): string[] => {
+            const result: string[] = [];
+            for (const end of [s, t]) {
+                const node = ownerOfPort.get(end) ?? end;
+                for (let up = parentOf.get(node); up; up = parentOf.get(up)) result.push(up);
+            }
+            const sourceNode = ownerOfPort.get(s) ?? s;
+            const targetNode = ownerOfPort.get(t) ?? t;
+            if (sourceNode !== targetNode) {
+                if (ancestors(t).has(sourceNode)) result.push(sourceNode);
+                if (ancestors(s).has(targetNode)) result.push(targetNode);
+            }
+            return result;
+        };
+        const edges: AvoidEdge[] = [];
+        for (const edge of layout.edges) {
+            const s = edge.edge.source;
+            const t = edge.edge.target;
+            if (!after.has(s) || !after.has(t) || s === t) continue;
+            const placed = positions.edges?.[edge.edge.id];
+            if (placed && !edge.edge.targetGroup) {
+                const points = placed.map(p => ({ x: frame.box.x + p.x, y: frame.box.y + p.y }));
+                const end = (id: string): AttachEnd => ({ box: boxOf(id), port: ownerOfPort.has(id), sides: endSides(id) });
+                if (isOrthogonal(points) && attaches(points, end(s), end(t))) continue;
+            }
+            edges.push({ id: edge.edge.id, source: endOfAvoid(s, t), target: endOfAvoid(t, s), group: edge.edge.targetGroup, reversed: edge.edge.layoutReversed, free: !!edge.edge.overlay, through: throughOf(s, t) });
+        }
+        // The space kept around nodes below half the narrowest gap ELK leaves between them, or a pin
+        // facing a neighbour is shut in.
+        return routeWithAvoid(avoid, obstacles, edges, { nodeSpacing: Math.min(metrics.edgeNodeSpacing, 8), edgeSpacing: metrics.edgeSpacing, endRun: 16 });
+    };
+
     const routes: LaidOutEdge[] = [];
     const groupEnds = new Map<string, { point: Point; side: PortSide }>();
     const placedLabels: Box[] = [];
     const allNodeBoxes = nodeIds.map(boxOf);
+    const avoidRoutes = options.avoid ? routeAllWithAvoid(options.avoid) : undefined;
     for (const edge of layout.edges) {
         const s = edge.edge.source;
         const t = edge.edge.target;
@@ -331,6 +409,14 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
                 continue;
             }
         }
+        const avoided = avoidRoutes?.get(edge.edge.id);
+        if (avoided && avoided.length >= 2) {
+            // The same route as the layout's (within half a pixel): its labels stay where they were placed.
+            const same = avoided.length === edge.points.length && avoided.every((p, i) => Math.abs(p.x - edge.points[i].x) <= 0.5 && Math.abs(p.y - edge.points[i].y) <= 0.5);
+            if (same) placedLabels.push(...edge.labels.map(l => l.box));
+            routes.push({ edge: edge.edge, points: avoided, labels: same ? edge.labels : labelsFor(edge, avoided), jumps: [] });
+            continue;
+        }
         const ds = delta(s);
         const dt = delta(t);
         const obstacles = obstaclesFor(edge.edge);
@@ -349,15 +435,7 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         const fixed = edge.edge.targetGroup ? groupEnds.get(edge.edge.targetGroup) : undefined;
         const route = routeOrthogonal(endOf(s, t), endOf(t, s, fixed), obstacles, routes.map(r => r.points), { margin: metrics.edgeNodeSpacing });
         if (edge.edge.targetGroup && !fixed) groupEnds.set(edge.edge.targetGroup, { point: route.points[route.points.length - 1], side: route.targetSide });
-        const labels = edge.labels.map((label): LaidOutLabel => {
-            const blockers = [...allNodeBoxes, ...placedLabels];
-            const box = label.label.placement === 'center'
-                ? placeLabel(route.points, label.box.width, label.box.height, blockers).box
-                : endLabel(route.points, label.label.placement === 'source', label.box.width, label.box.height, blockers);
-            placedLabels.push(box);
-            return { ...label, box };
-        });
-        routes.push({ edge: edge.edge, points: route.points, labels, jumps: [] });
+        routes.push({ edge: edge.edge, points: route.points, labels: labelsFor(edge, route.points), jumps: [] });
     }
 
     // Edge labels moved by hand keep their offset from the middle of their edge, or from the end they name.
@@ -426,6 +504,7 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         edges: withJumps,
         width: width + 2 * margin,
         height: height + 2 * margin,
+        flow: layout.flow,
     };
 }
 

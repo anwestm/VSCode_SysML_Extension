@@ -12,6 +12,7 @@ import type { ViewPositions } from '../../diagram/layout/positions';
 import { FixedWidthMeasurer, lineText, type TextLine } from '../../diagram/notation/text';
 import type { SceneEdgeInfo, SceneNodeInfo, ScenePortInfo } from '../../diagram/render/scene';
 import { buildDiagramGraph, renderDiagram, type RenderResult } from '../../diagram/pipeline';
+import { loadAvoid } from './avoid';
 import type { GraphOptions } from '../../diagram/pipeline';
 import { DEFAULT_NODE_OPTIONS } from '../../diagram/views/common';
 import type { DiagramGraph } from '../../diagram/core/graph';
@@ -68,7 +69,7 @@ const elk = new ELK();
 export async function renderFixture(name: string, options: Partial<GraphOptions> = {}, positions?: ViewPositions): Promise<Rendered> {
     const fixture = loadFixture(name);
     const graph = buildDiagramGraph(fixture.index, fixture.view, { ...DEFAULT_NODE_OPTIONS, ...fixture.options, ...options });
-    const result = await renderDiagram(graph, { elk, measurer: new FixedWidthMeasurer(12), metrics: DEFAULT_METRICS, positions });
+    const result = await renderDiagram(graph, { elk, measurer: new FixedWidthMeasurer(12), metrics: DEFAULT_METRICS, positions, avoid: await loadAvoid() });
     const byName = (id: string, name: string): boolean => id === name || id.endsWith(`::${name}`) || id.endsWith(`.${name}`);
     return {
         ...result,

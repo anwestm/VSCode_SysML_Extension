@@ -67,7 +67,7 @@ const { parseLayoutFile, serializeLayoutFile, withViewPositions, withoutNode, wi
 /** Undo and redo of layout edits per view, as the panel keeps them. */
 const layoutHistories = new Map();
 
-const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.map': 'application/json' };
+const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.map': 'application/json', '.wasm': 'application/wasm', '.ttf': 'font/ttf' };
 
 async function main() {
     const options = parseArgs(process.argv.slice(2));
@@ -191,6 +191,7 @@ async function main() {
                 send(response, 200, 'text/html', webviewHtml({
                     nonce, cspSource: "'self'", elkScript: '/media/vendor/elk.bundled.js',
                     rendererScript: '/media/diagram-v2/renderer.js', bootstrapScript: bootstrap, connectSrc: "'self'", codiconStylesheet: '/media/vendor/codicon.css',
+                    avoidWasm: url.searchParams.get('router') === 'elk' ? undefined : '/media/vendor/libavoid.wasm',
                 }).replace('<title>SysML Diagram</title>', `<title>${escapeHtml(id)}</title>`));
                 return;
             }
