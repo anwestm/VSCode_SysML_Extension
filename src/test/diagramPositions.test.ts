@@ -267,9 +267,9 @@ suite('Diagram swimlanes: fork and join bars', () => {
         const layout = layoutLanes([{
             id: 'lane', headerWidth: 80, headerHeight: 20,
             nodes: [
-                { id: 'fork1', width: 46, height: 7, bar: true },
+                { id: 'fork1', width: 46, height: 7, sides: ['top', 'bottom'] },
                 { id: 'a', width: 80, height: 40 },
-                { id: 'join1', width: 46, height: 7, bar: true },
+                { id: 'join1', width: 46, height: 7, sides: ['top', 'bottom'] },
             ],
         }], [
             { id: 'e1', source: 'fork1', target: 'a', labels: [] },
@@ -287,3 +287,4 @@ suite('Diagram swimlanes: fork and join bars', () => {
         for (let i = 1; i < back.length; i++) assert.ok(back[i - 1].x === back[i].x || back[i - 1].y === back[i].y, 'orthogonal');
     });
 });
+

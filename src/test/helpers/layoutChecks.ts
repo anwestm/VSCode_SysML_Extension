@@ -6,6 +6,7 @@
 import * as assert from 'assert';
 import type { Box, LaidOutDiagram, LaidOutNode, Point } from '../../diagram/layout/layout';
 import { routeCrossings } from '../../diagram/layout/orthogonalRouter';
+import { PORT_SIDES } from '../../diagram/layout/endRules';
 import { CATALOGUE } from '../../diagram/notation/catalogue';
 import type { Rendered } from './notationFixtures';
 
@@ -68,6 +69,12 @@ export function assertWellFormed(r: Rendered, label: string): void {
         }
     }
     assertBarsMetOnLongSides(r, label);
+    assertPortsOnAllowedSides(r, label);
+}
+
+/** Every port on the left or right of its node, never the top or bottom (endRules.ts). */
+export function assertPortsOnAllowedSides(r: Rendered, label: string): void {
+    for (const port of r.scene.ports) assert.ok((PORT_SIDES as readonly string[]).includes(port.side), `${label}: ${port.id} sits on the ${port.side} of its node`);
 }
 
 /** A fork or join bar is entered and left by its long sides, whichever way it lies (8.2.3.17, Table 15). */

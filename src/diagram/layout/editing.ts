@@ -8,6 +8,7 @@
 
 import type { EdgeLabel, PortSide } from '../core/graph';
 import type { Box, LaidOutNode, Point } from './layout';
+import { PORT_SIDES } from './endRules';
 import { nearestSide } from './geometry';
 import { symbolSize } from './measure';
 
@@ -103,10 +104,10 @@ export function portPlacementOf(owner: Box, port: Box, side: PortSide): { side: 
 
 /**
  * The place on a node's border nearest to a point, for a port dragged there:
- * the nearest side (only `sides`, if given) and the distance along it,
+ * the nearest side a port may sit on (endRules.ts) and the distance along it,
  * snapped to the grid and kept clear of the corners.
  */
-export function portPlacementAt(owner: Box, point: Point, portSize: number, grid = 0, sides?: readonly PortSide[]): { side: PortSide; offset: number } {
+export function portPlacementAt(owner: Box, point: Point, portSize: number, grid = 0, sides: readonly PortSide[] = PORT_SIDES): { side: PortSide; offset: number } {
     const side = nearestSide(owner, point, sides);
     const raw = side === 'left' || side === 'right' ? point.y - owner.y : point.x - owner.x;
     const snapped = grid > 0 ? Math.round((raw + (side === 'left' || side === 'right' ? owner.y : owner.x)) / grid) * grid - (side === 'left' || side === 'right' ? owner.y : owner.x) : Math.round(raw);
