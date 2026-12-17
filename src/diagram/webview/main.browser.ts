@@ -15,6 +15,7 @@ import type { LayoutDirection } from '../core/layoutOptions';
 import type { ViewKind } from '../views/viewSpec';
 import { CanvasMeasurer } from './canvasMeasurer.browser';
 import { DiagramEditor } from './editor.browser';
+import { loadAvoid } from './avoid.browser';
 
 declare const acquireVsCodeApi: () => {
     postMessage(message: WebviewMessage): void;
@@ -27,6 +28,7 @@ interface ViewState { x: number; y: number; k: number }
 
 const vscode = acquireVsCodeApi();
 const elk = new ELK();
+const avoid = loadAvoid(document.querySelector<HTMLMetaElement>('meta[name="sysml-libavoid"]')?.content);
 const viewport = document.getElementById('viewport') as HTMLDivElement;
 const stage = document.getElementById('stage') as HTMLDivElement;
 const status = document.getElementById('status') as HTMLSpanElement;
@@ -82,7 +84,7 @@ async function render(next: Current, preserveView: boolean): Promise<void> {
     const metrics = metricsFromProperties(property => computed.getPropertyValue(property));
     try {
         const result = await renderDiagram(graph, {
-            elk, measurer: new CanvasMeasurer(probe), metrics, lineJumps, positions, svg: { classes: [themeClass] },
+            elk, measurer: new CanvasMeasurer(probe), metrics, lineJumps, positions, svg: { classes: [themeClass] }, avoid: await avoid,
         });
         if (token !== renderToken) return;
         const firstRender = !svgElement();

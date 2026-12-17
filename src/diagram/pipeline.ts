@@ -9,6 +9,7 @@ import { layoutDiagram, type ElkLike, type LaidOutDiagram } from './layout/layou
 import type { LayoutMetrics } from './layout/metrics';
 import { DEFAULT_METRICS } from './layout/metrics';
 import { applyPositions } from './layout/pinned';
+import type { AvoidModule } from './layout/avoidRouter';
 import { layoutSequence } from './layout/sequenceLayout';
 import type { ViewPositions } from './layout/positions';
 import type { ModelIndex } from './model/modelIndex';
@@ -122,6 +123,8 @@ export interface RenderOptions {
     readonly svg?: SvgOptions;
     /** Positions placed by hand (layout/positions.ts), applied over the automatic layout. */
     readonly positions?: ViewPositions;
+    /** libavoid, loaded: it routes every edge (layout/avoidRouter.ts); without it ELK's routes are kept. */
+    readonly avoid?: AvoidModule;
 }
 
 export interface RenderResult {
@@ -141,7 +144,7 @@ export async function renderDiagram(full: DiagramGraph, options: RenderOptions):
             elk: options.elk, measurer: options.measurer, metrics, lineJumps: options.lineJumps, direction,
             wrap: full.layoutHints?.wrap, pack: full.layoutHints?.pack, aspectRatio: full.layoutHints?.aspectRatio,
         });
-    const layout = applyPositions(automatic, options.positions, { metrics, lineJumps: options.lineJumps });
+    const layout = applyPositions(automatic, options.positions, { metrics, lineJumps: options.lineJumps, avoid: options.avoid });
     const scene = buildScene(layout, metrics);
     return { layout, scene, svg: renderSvg(scene, options.svg) };
 }

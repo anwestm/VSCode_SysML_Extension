@@ -48,6 +48,7 @@ export class SvgRenderer implements vscode.Disposable {
         webview.html = webviewHtml({
             nonce: createNonce(), cspSource: webview.cspSource,
             elkScript: media('vendor', 'elk.bundled.js'), rendererScript: media('diagram-v2', 'renderer.js'),
+            avoidWasm: vscode.workspace.getConfiguration('sysml.diagrams').get('edgeRouter') === 'libavoid' ? media('vendor', 'libavoid.wasm') : undefined,
         });
     }
 

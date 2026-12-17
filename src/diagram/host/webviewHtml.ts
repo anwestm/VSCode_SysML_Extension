@@ -15,20 +15,28 @@ export interface WebviewHtmlOptions {
     readonly connectSrc?: string;
     /** The codicon stylesheet, for the toolbar's icon buttons (the same icons as the other panels). */
     readonly codiconStylesheet?: string;
+    /**
+     * libavoid's WebAssembly (media/vendor/libavoid.wasm), which routes the edges; without it ELK's routes
+     * are drawn. libavoid-js's bindings compile functions at run time, so the page also allows 'unsafe-eval'.
+     */
+    readonly avoidWasm?: string;
 }
 
 const icon = (name: string): string => `<span class="codicon codicon-${name}" aria-hidden="true"></span>`;
 
 export function webviewHtml(options: WebviewHtmlOptions): string {
     const { nonce } = options;
-    const connect = options.connectSrc ? ` connect-src ${options.connectSrc};` : '';
+    // libavoid's WebAssembly is fetched from the extension and compiled ('wasm-unsafe-eval').
+    const connectSources = [options.connectSrc, options.avoidWasm ? options.cspSource : undefined].filter(Boolean).join(' ');
+    const connect = connectSources ? ` connect-src ${connectSources};` : '';
+    const wasm = options.avoidWasm ? ` 'wasm-unsafe-eval' 'unsafe-eval'` : '';
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}' ${options.cspSource}; script-src 'nonce-${nonce}'; img-src data: blob:; font-src ${options.cspSource};${connect}">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}' ${options.cspSource}; script-src 'nonce-${nonce}'${wasm}; img-src data: blob:; font-src ${options.cspSource};${connect}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SysML Diagram</title>
+${options.avoidWasm ? `<meta name="sysml-libavoid" content="${options.avoidWasm}">\n` : ''}<title>SysML Diagram</title>
 ${options.codiconStylesheet ? `<link rel="stylesheet" href="${options.codiconStylesheet}">\n` : ''}<style nonce="${nonce}">
 html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
 body { display: flex; flex-direction: column; background: var(--vscode-editor-background, #ffffff); color: var(--vscode-foreground, #333333); font-family: var(--vscode-font-family, "Segoe UI", sans-serif); font-size: 12px; }

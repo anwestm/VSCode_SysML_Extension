@@ -77,6 +77,8 @@ export interface LaidOutDiagram {
     readonly edges: readonly LaidOutEdge[];
     readonly width: number;
     readonly height: number;
+    /** The way the flow runs (ELK's direction): edges leave a node ahead and arrive behind. */
+    readonly flow?: 'DOWN' | 'RIGHT';
 }
 
 export interface LayoutOptions {
@@ -765,7 +767,7 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
 
     // Frame around the content, wide enough for the tab and the info compartments.
     const { frame, margin } = frameAround(frameMeasure, maxX - minX, maxY - minY, metrics);
-    return placed(graph, frame, nodes, withJumps, margin);
+    return { ...placed(graph, frame, nodes, withJumps, margin), flow: direction };
 }
 
 interface FrameMeasure {

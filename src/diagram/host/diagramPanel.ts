@@ -615,6 +615,7 @@ export class DiagramPanel implements vscode.Disposable {
             elkScript: media('vendor', 'elk.bundled.js'),
             rendererScript: media('diagram-v2', 'renderer.js'),
             codiconStylesheet: media('vendor', 'codicon.css'),
+            avoidWasm: vscode.workspace.getConfiguration('sysml.diagrams').get('edgeRouter') === 'libavoid' ? media('vendor', 'libavoid.wasm') : undefined,
         });
     }
 }

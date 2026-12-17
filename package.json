@@ -1078,6 +1078,19 @@
           "default": "short",
           "markdownDescription": "Whether diagrams show qualified names with their namespaces. `short` keeps diagrams of deeply nested packages compact; the expose clauses of a view frame stay qualified."
         },
+        "sysml.diagrams.edgeRouter": {
+          "type": "string",
+          "enum": [
+            "elk",
+            "libavoid"
+          ],
+          "enumDescriptions": [
+            "ELK routes the edges of the automatic layout; edges of nodes moved by hand are routed again by the extension.",
+            "Experimental: libavoid (Adaptagrams) routes every edge, laid out automatically or moved by hand. Its WebAssembly needs 'unsafe-eval' in the diagram's Content Security Policy."
+          ],
+          "default": "elk",
+          "markdownDescription": "Which router draws the edges of diagrams. `libavoid` is experimental and loosens the diagram panel's Content Security Policy (`unsafe-eval`) for its WebAssembly."
+        },
         "sysml.diagrams.layoutDirection": {
           "type": "string",
           "enum": [
@@ -1327,6 +1340,7 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
+    "libavoid-js": "^0.5.0",
     "markdown-it": "^15.0.3",
     "papaparse": "^5.7.1",
     "sysml-v2-lsp": "file:vendor/sysml-v2-lsp-0.50.0-anwestm.10.tgz",
