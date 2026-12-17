@@ -5,7 +5,7 @@
  *   renderDiagram (webview or tests)            — needs ELK, a text measurer, metrics
  */
 
-import { layoutDiagram, type ElkLike, type LaidOutDiagram } from './layout/layout';
+import { layoutDiagram, type Box, type ElkLike, type LaidOutDiagram, type LaidOutNode } from './layout/layout';
 import type { LayoutMetrics } from './layout/metrics';
 import { DEFAULT_METRICS } from './layout/metrics';
 import { applyPositions } from './layout/pinned';
@@ -135,15 +135,43 @@ export async function renderDiagram(full: DiagramGraph, options: RenderOptions):
     const graph = withoutHidden(full, options.positions?.hidden);
     const direction = layoutDirectionOf(full, options.positions);
     // A sequence view has a layout of its own (lifelines and rows), not ELK's.
+    const elkOptions = {
+        elk: options.elk, measurer: options.measurer, metrics, lineJumps: options.lineJumps, direction,
+        wrap: full.layoutHints?.wrap, pack: full.layoutHints?.pack, aspectRatio: full.layoutHints?.aspectRatio,
+    };
     const automatic = graph.layout === 'sequence'
         ? layoutSequence(graph, options.measurer, metrics)
-        : await layoutDiagram(graph, {
-            elk: options.elk, measurer: options.measurer, metrics, lineJumps: options.lineJumps, direction,
-            wrap: full.layoutHints?.wrap, pack: full.layoutHints?.pack, aspectRatio: full.layoutHints?.aspectRatio,
-        });
-    const layout = applyPositions(automatic, options.positions, { metrics, lineJumps: options.lineJumps });
+        : await layoutDiagram(graph, elkOptions);
+    // Nodes placed by hand: ELK lays the view out again, interactively, from their places
+    // (one layout algorithm for both). Wrapping and packing are ELK's own placement, not taken.
+    const pins = graph.layout === 'sequence' ? {} : options.positions?.nodes ?? {};
+    const laid = Object.keys(pins).length
+        ? await layoutDiagram(graph, { ...elkOptions, wrap: false, pack: false, hints: placesByHand(automatic, pins) })
+        : automatic;
+    // What is left to apply by hand: moved labels (ports and edge routes are ELK's in this prototype).
+    const rest = options.positions && { nodes: {}, labels: options.positions.labels };
+    const layout = applyPositions(laid, rest, { metrics, lineJumps: options.lineJumps });
     const scene = buildScene(layout, metrics);
     return { layout, scene, svg: renderSvg(scene, options.svg) };
+}
+
+/**
+ * The places of all nodes for an interactive layout: a node placed by hand at
+ * its place (relative to its parent, or to the view frame), any other node
+ * where the automatic layout put it, moved with its parent.
+ */
+function placesByHand(automatic: LaidOutDiagram, pins: ViewPositions['nodes']): Map<string, { x: number; y: number; width?: number; height?: number }> {
+    const places = new Map<string, { x: number; y: number; width?: number; height?: number }>();
+    const visit = (node: LaidOutNode, oldParent: Box, newParent: { x: number; y: number }): void => {
+        const pin = pins[node.node.id];
+        const at = pin
+            ? { x: newParent.x + pin.x, y: newParent.y + pin.y }
+            : { x: newParent.x + node.box.x - oldParent.x, y: newParent.y + node.box.y - oldParent.y };
+        places.set(node.node.id, { ...at, width: pin?.width, height: pin?.height });
+        node.children.forEach(child => visit(child, node.box, at));
+    };
+    automatic.nodes.forEach(node => visit(node, automatic.frame.box, automatic.frame.box));
+    return places;
 }
 
 /**

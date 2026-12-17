@@ -97,6 +97,42 @@ export interface LayoutOptions {
      * children laid out downwards (an action's parameters bound to its actions' pins).
      */
     readonly simplePlacement?: boolean;
+    /**
+     * Where nodes were placed by hand (top-left corners, any common origin; sizes of resized
+     * nodes). ELK lays the graph out interactively: these places decide the layers and the
+     * order within them, and ELK still places every node and routes every edge itself.
+     */
+    readonly hints?: ReadonlyMap<string, { readonly x: number; readonly y: number; readonly width?: number; readonly height?: number }>;
+}
+
+/** ELK's interactive strategies: layers and order taken from the nodes' given places. */
+const INTERACTIVE: Record<string, string> = {
+    'elk.layered.cycleBreaking.strategy': 'INTERACTIVE',
+    'elk.layered.layering.strategy': 'INTERACTIVE',
+    'elk.layered.crossingMinimization.strategy': 'INTERACTIVE',
+    'elk.layered.considerModelOrder.strategy': 'NONE',
+    'elk.layered.interactiveReferencePoint': 'CENTER',
+};
+
+/** Gives the ELK graph the places of `hints` and lays every level of it out interactively. */
+function withHints(root: ElkNode, hints: NonNullable<LayoutOptions['hints']>): void {
+    const visit = (node: ElkNode, top: boolean): void => {
+        const hint = hints.get(node.id);
+        if (hint && !top) {
+            node.x = hint.x;
+            node.y = hint.y;
+            if (hint.width !== undefined || hint.height !== undefined) {
+                node.layoutOptions = {
+                    ...node.layoutOptions,
+                    'elk.nodeSize.constraints': 'MINIMUM_SIZE',
+                    'elk.nodeSize.minimum': `(${hint.width ?? 0},${hint.height ?? 0})`,
+                };
+            }
+        }
+        if (top || node.children?.length) node.layoutOptions = { ...node.layoutOptions, ...INTERACTIVE };
+        node.children?.forEach(child => visit(child, false));
+    };
+    visit(root, true);
 }
 
 const SIDES: Readonly<Record<PortSide, string>> = { left: 'WEST', right: 'EAST', top: 'NORTH', bottom: 'SOUTH' };
@@ -373,7 +409,8 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
                 'elk.nodeSize.constraints': node.ports.length ? 'MINIMUM_SIZE PORTS' : 'MINIMUM_SIZE',
                 // ELK applies the minimum of a node with children with width and height
                 // swapped when the layout runs downwards (a leaf is unaffected): a box
-                // narrower than its name, and as tall as the name is wide.
+                // narrower than its name, and as tall as the name is wide. Its interactive
+                // layering (nodes placed by hand) applies it as given.
                 'elk.nodeSize.minimum': compound && direction === 'DOWN' ? `(${minHeight},${minWidth})` : `(${minWidth},${minHeight})`,
                 // Nodes of one layer line up at the side facing the previous layer.
                 'elk.alignment': direction === 'DOWN' ? 'TOP' : 'LEFT',
@@ -551,6 +588,7 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
     }
 
     if (options.wrap || options.pack) arrange(root, options);
+    if (options.hints) withHints(root, options.hints);
     const result = await options.elk.layout(root);
     const elkById = new Map<string, ElkNode>();
     const elkEdges = new Map<string, ElkExtendedEdge>();
