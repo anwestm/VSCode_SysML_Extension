@@ -8,6 +8,7 @@
 
 import type { EdgeLabel, PortSide } from '../core/graph';
 import type { Box, LaidOutNode, Point } from './layout';
+import { PORT_SIDES } from './endRules';
 import { nearestSide } from './geometry';
 import { symbolSize } from './measure';
 
@@ -103,10 +104,10 @@ export function portPlacementOf(owner: Box, port: Box, side: PortSide): { side: 
 
 /**
  * The place on a node's border nearest to a point, for a port dragged there:
- * the nearest side (only `sides`, if given) and the distance along it,
+ * the nearest side a port may sit on (endRules.ts) and the distance along it,
  * snapped to the grid and kept clear of the corners.
  */
-export function portPlacementAt(owner: Box, point: Point, portSize: number, grid = 0, sides?: readonly PortSide[]): { side: PortSide; offset: number } {
+export function portPlacementAt(owner: Box, point: Point, portSize: number, grid = 0, sides: readonly PortSide[] = PORT_SIDES): { side: PortSide; offset: number } {
     const side = nearestSide(owner, point, sides);
     const raw = side === 'left' || side === 'right' ? point.y - owner.y : point.x - owner.x;
     const snapped = grid > 0 ? Math.round((raw + (side === 'left' || side === 'right' ? owner.y : owner.x)) / grid) * grid - (side === 'left' || side === 'right' ? owner.y : owner.x) : Math.round(raw);
@@ -217,16 +218,23 @@ export function followEnds(points: readonly Point[], source: Point, target: Poin
     return isOrthogonal(out) ? simplifyRoute(out) : undefined;
 }
 
+/** An end of a route: a port's square, or a node's border (only `sides` of it, if given). */
+export interface AttachEnd { readonly box: Box; readonly port: boolean; readonly sides?: readonly PortSide[] }
+
 /** True when a route still starts on its source and ends on its target (a port's square, or a node's border). */
-export function attaches(points: readonly Point[], source: { box: Box; port: boolean }, target: { box: Box; port: boolean }): boolean {
+export function attaches(points: readonly Point[], source: AttachEnd, target: AttachEnd): boolean {
     if (points.length < 2) return false;
-    const on = (p: Point, end: { box: Box; port: boolean }): boolean => {
+    const on = (p: Point, end: AttachEnd): boolean => {
         const b = end.box;
         const t = 1.5;
         const inX = p.x >= b.x - t && p.x <= b.x + b.width + t;
         const inY = p.y >= b.y - t && p.y <= b.y + b.height + t;
         if (end.port) return inX && inY;
-        return inX && inY && (Math.abs(p.x - b.x) <= t || Math.abs(p.x - b.x - b.width) <= t || Math.abs(p.y - b.y) <= t || Math.abs(p.y - b.y - b.height) <= t);
+        const at: Record<PortSide, boolean> = {
+            left: Math.abs(p.x - b.x) <= t, right: Math.abs(p.x - b.x - b.width) <= t,
+            top: Math.abs(p.y - b.y) <= t, bottom: Math.abs(p.y - b.y - b.height) <= t,
+        };
+        return inX && inY && (end.sides ?? (['left', 'right', 'top', 'bottom'] as const)).some(side => at[side]);
     };
     return on(points[0], source) && on(points[points.length - 1], target);
 }

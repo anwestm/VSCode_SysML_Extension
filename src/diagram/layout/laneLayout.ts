@@ -4,12 +4,15 @@
  * downwards, one row per step, so a node sits in its performer's column at
  * the row of its place in the flow. Edges are routed orthogonally: down out
  * of the source, across in the gap above the target's row, down into the
- * target. Edges back up the flow go round the right of the lanes.
+ * target. Edges back up the flow go round the right of the lanes; at a fork
+ * that edges may not meet by its right side (a fork or join bar, endRules.ts)
+ * they leave by its bottom and arrive at its top.
  *
  * Deterministic and independent of ELK: the layered algorithm cannot keep
  * compound lanes in columns while their contents flow across them.
  */
 
+import type { PortSide } from '../core/graph';
 import type { Box, Point } from './geometry';
 
 export interface LaneInput {
@@ -17,8 +20,8 @@ export interface LaneInput {
     /** Lane name compartment («performer» part0.part1). */
     readonly headerWidth: number;
     readonly headerHeight: number;
-    /** Nodes of the lane, in model order. */
-    readonly nodes: readonly { readonly id: string; readonly width: number; readonly height: number }[];
+    /** Nodes of the lane, in model order, with the only `sides` edges may meet them by (endRules.ts). */
+    readonly nodes: readonly { readonly id: string; readonly width: number; readonly height: number; readonly sides?: readonly PortSide[] }[];
 }
 
 export interface LaneEdgeInput {
@@ -59,6 +62,8 @@ export function layoutLanes(lanes: readonly LaneInput[], edges: readonly LaneEdg
     const size = new Map(lanes.flatMap(lane => lane.nodes.map(node => [node.id, node] as const)));
     const flow = edges.filter(edge => size.has(edge.source) && size.has(edge.target) && edge.source !== edge.target);
 
+    /** Nodes an edge may not leave or enter by their right side. */
+    const notRight = new Set(lanes.flatMap(lane => lane.nodes.filter(node => node.sides && !node.sides.includes('right')).map(node => node.id)));
     const rank = ranks(order, flow);
     const rows = Math.max(0, ...rank.values()) + 1;
 
@@ -139,9 +144,18 @@ export function layoutLanes(lanes: readonly LaneInput[], edges: readonly LaneEdg
             // Back up the flow (or across one row): round the right of the lanes.
             detour++;
             const out = lanesRight + options.edgeSpacing * detour;
-            const start = { x: s.x + s.width, y: s.y + s.height / 2 };
-            const end = { x: t.x + t.width, y: t.y + t.height / 2 };
-            points = [start, { x: out, y: start.y }, { x: out, y: end.y }, end];
+            // Such a node is left downwards into the gap below its row, and entered from the gap above its row.
+            const below = sr + 1 < rows ? rowTop[sr + 1] - options.rowGap / 2 : rowTop[sr] + rowHeight[sr] + options.lanePadding / 2;
+            const above = tr > 0 ? rowTop[tr] - options.rowGap / 2 : rowTop[tr] - options.lanePadding / 2;
+            const sx = s.x + s.width / 2;
+            const tx = t.x + t.width / 2;
+            const from = notRight.has(edge.source)
+                ? [{ x: sx, y: s.y + s.height }, { x: sx, y: below }, { x: out, y: below }]
+                : [{ x: s.x + s.width, y: s.y + s.height / 2 }, { x: out, y: s.y + s.height / 2 }];
+            const to = notRight.has(edge.target)
+                ? [{ x: out, y: above }, { x: tx, y: above }, { x: tx, y: t.y }]
+                : [{ x: out, y: t.y + t.height / 2 }, { x: t.x + t.width, y: t.y + t.height / 2 }];
+            points = [...from, ...to];
         }
         routes.set(edge.id, { points, labels: edge.labels.map((label, i) => labelBox(points, label, i)) });
     }

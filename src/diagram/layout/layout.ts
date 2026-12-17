@@ -18,6 +18,7 @@ import { endLabel, routeOverlayEdge } from './overlayRouter';
 
 /** Room an end marker takes on an edge before its first bend. */
 const MARKER_CLEARANCE = 16;
+import { nodeEndSides } from './endRules';
 import { blockHeight, blockWidth, measureLines, measureNode, symbolSize, type MeasuredLine, type NodeMeasure } from './measure';
 import type { Box, Point } from './geometry';
 import type { LayoutMetrics } from './metrics';
@@ -283,6 +284,9 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
     };
     // Decision and merge diamonds: their edges leave (or arrive) from separate vertices.
     const diamondEnds = diamondPorts(graph, direction);
+    // Nodes edges may meet by some sides only (endRules.ts): each edge gets a port of its own there.
+    const sidedEnds = sidedPorts(graph, direction, node => measureNode(node, measurer, metrics, direction),
+        edge => !edge.overlay && !laneEdge(edge) && !(edge.targetGroup && groupPorts.has(edge.targetGroup)));
     const root: ElkNode = {
         id: '__root__',
         layoutOptions: {
@@ -322,6 +326,7 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
                     'elk.nodeLabels.placement': node.production === 'actor' ? 'OUTSIDE V_BOTTOM H_CENTER' : symbolLabelPlacement(diamondEnds.nodes.get(node.id) ?? flowSides),
                     ...(dot ? { 'elk.portConstraints': 'FIXED_SIDE', 'elk.portAlignment.default': 'CENTER' } : {}),
                     ...(diamondEnds.nodes.has(node.id) ? { 'elk.portConstraints': 'FIXED_POS' } : {}),
+                    ...(sidedEnds.nodes.has(node.id) ? { 'elk.portConstraints': 'FIXED_SIDE' } : {}),
                 },
                 // An n-ary connection's segments branch from one point on each side of its dot.
                 ports: dot ? (['in', 'out'] as const).map((end): ElkPort => ({
@@ -330,7 +335,7 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
                         'elk.port.side': end === 'in' ? (direction === 'DOWN' ? 'NORTH' : 'WEST') : (direction === 'DOWN' ? 'SOUTH' : 'EAST'),
                         'elk.port.borderOffset': '0',
                     },
-                })) : (diamondEnds.nodes.get(node.id) ?? []).map((side): ElkPort => {
+                })) : sidedEnds.nodes.has(node.id) ? sidedEnds.nodes.get(node.id) : (diamondEnds.nodes.get(node.id) ?? []).map((side): ElkPort => {
                     // A port on a vertex of the diamond: the middle of a side of its box.
                     const at = { NORTH: [measure.width / 2, 0], SOUTH: [measure.width / 2, measure.height], WEST: [0, measure.height / 2], EAST: [measure.width, measure.height / 2] }[side];
                     return {
@@ -422,7 +427,7 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
                     // The flow in the lanes runs downwards (laneLayout.ts).
                     const childMeasure = measureNode(child, measurer, metrics, 'DOWN');
                     measures.set(child.id, childMeasure);
-                    return { id: child.id, width: childMeasure.width, height: childMeasure.height };
+                    return { id: child.id, width: childMeasure.width, height: childMeasure.height, sides: nodeEndSides(child, childMeasure) };
                 }),
             };
         });
@@ -527,10 +532,10 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
         const measured = edge.labels.map(label => measureLines(measurer, label.lines));
         edgeLabels.set(edge.id, measured);
         const targetEnd = edge.targetGroup && groupPorts.has(edge.targetGroup) ? groupPortId(edge.targetGroup)
-            : diamondEnds.edges.get(edge.id)?.target ?? edge.target;
+            : diamondEnds.edges.get(edge.id)?.target ?? sidedEnds.edges.get(edge.id)?.target ?? edge.target;
         // A segment of an n-ary connection leaves its dot from the side facing its end.
         const sourceEnd = edge.production === 'n-ary-segment' ? `${edge.source}#${edge.layoutReversed ? 'in' : 'out'}`
-            : diamondEnds.edges.get(edge.id)?.source ?? edge.source;
+            : diamondEnds.edges.get(edge.id)?.source ?? sidedEnds.edges.get(edge.id)?.source ?? edge.source;
         const [source, target] = edge.layoutReversed ? [targetEnd, sourceEnd] : [sourceEnd, targetEnd];
         return {
             id: edge.id,
@@ -927,6 +932,43 @@ function diamondPorts(graph: DiagramGraph, direction: 'DOWN' | 'RIGHT'): {
         }
     };
     graph.nodes.forEach(visit);
+    return { nodes, edges };
+}
+
+/**
+ * Ports for the nodes that edges may meet by some sides only (endRules.ts, a
+ * fork or join bar): one per edge end, on an allowed side. Of two allowed
+ * sides, an edge leaving the node in ELK's flow (after `layoutReversed`) gets
+ * the one ahead in the flow, an edge arriving the one behind.
+ */
+function sidedPorts(graph: DiagramGraph, direction: 'DOWN' | 'RIGHT', size: (node: GraphNode) => { width: number; height: number }, laidOut: (edge: GraphEdge) => boolean): {
+    nodes: Map<string, ElkPort[]>;
+    edges: Map<string, { source?: string; target?: string }>;
+} {
+    const nodes = new Map<string, ElkPort[]>();
+    const edges = new Map<string, { source?: string; target?: string }>();
+    const sides = new Map<string, readonly PortSide[]>();
+    const visit = (node: GraphNode): void => {
+        node.children.forEach(visit);
+        const allowed = nodeEndSides(node, size(node));
+        if (allowed) sides.set(node.id, allowed);
+    };
+    graph.nodes.forEach(visit);
+    const [back, ahead]: PortSide[] = direction === 'DOWN' ? ['top', 'bottom'] : ['left', 'right'];
+    for (const edge of graph.edges) {
+        if (!laidOut(edge) || edge.source === edge.target) continue;
+        for (const end of ['source', 'target'] as const) {
+            const id = edge[end];
+            const allowed = sides.get(id);
+            if (!allowed) continue;
+            const leaves = (end === 'source') !== !!edge.layoutReversed;
+            const wanted = leaves ? ahead : back;
+            const side = allowed.includes(wanted) ? wanted : allowed[leaves ? allowed.length - 1 : 0];
+            const port = `${id}#${end}:${edge.id}`;
+            nodes.set(id, [...nodes.get(id) ?? [], { id: port, width: 0, height: 0, layoutOptions: { 'elk.port.side': SIDES[side], 'elk.port.borderOffset': '0' } }]);
+            edges.set(edge.id, { ...edges.get(edge.id), [end]: port });
+        }
+    }
     return { nodes, edges };
 }
 

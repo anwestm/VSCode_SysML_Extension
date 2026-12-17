@@ -74,8 +74,13 @@ suite('Diagram editing: geometry', () => {
     test('a port dragged near a side lands on it, clear of the corners', () => {
         const owner = { x: 0, y: 0, width: 100, height: 60 };
         assert.deepStrictEqual(portPlacementAt(owner, { x: 104, y: 33 }, 14), { side: 'right', offset: 33 });
-        assert.deepStrictEqual(portPlacementAt(owner, { x: 4, y: 62 }, 14), { side: 'bottom', offset: 7 });
-        assert.deepStrictEqual(portPlacementAt(owner, { x: 50, y: -5 }, 14, 10, ['left', 'right']).side, 'left');
+        assert.deepStrictEqual(portPlacementAt(owner, { x: 4, y: 62 }, 14, 0, ['left', 'right', 'top', 'bottom']), { side: 'bottom', offset: 7 });
+    });
+
+    test('a port dragged to the top or bottom of its node stays on the left or right (endRules.ts)', () => {
+        const owner = { x: 0, y: 0, width: 100, height: 60 };
+        assert.deepStrictEqual(portPlacementAt(owner, { x: 4, y: 62 }, 14), { side: 'left', offset: 53 });
+        assert.deepStrictEqual(portPlacementAt(owner, { x: 80, y: -5 }, 14, 10), { side: 'right', offset: 7 });
     });
 
     test('dragging an inner segment moves it; an end segment turns out of its end', () => {
@@ -139,15 +144,26 @@ suite('Diagram editing: applied over the automatic layout', () => {
     test('a port placed on another side straddles it there, with its name beside it and its edges on it', async () => {
         const automatic = await renderFixture('t09-part-with-ports');
         const port = automatic.port('p4');
-        const positions = applyEdit(automatic.layout, undefined, { kind: 'port', portId: port.id, side: 'bottom', offset: 30 });
+        const other = port.side === 'left' ? 'right' : 'left';
+        const positions = applyEdit(automatic.layout, undefined, { kind: 'port', portId: port.id, side: other, offset: 30 });
         const placed = await renderFixture('t09-part-with-ports', {}, positions);
         const part = placed.node('part1').box;
         const p4 = placed.port('p4');
-        assert.strictEqual(p4.side, 'bottom');
-        near(p4.box.y + p4.box.height / 2, part.y + part.height, 'across the bottom side');
-        near(p4.box.x + p4.box.width / 2, part.x + 30, 'that far along');
-        assert.ok(must(p4.labelBox, 'label').y >= part.y + part.height - 1, 'its name below the node');
+        assert.strictEqual(p4.side, other);
+        near(p4.box.x + p4.box.width / 2, other === 'left' ? part.x : part.x + part.width, `across the ${other} side`);
+        near(p4.box.y + p4.box.height / 2, part.y + 30, 'that far along');
+        const label = must(p4.labelBox, 'label');
+        assert.ok(other === 'left' ? label.x + label.width <= part.x + 1 || label.x >= part.x - 1 : label.x >= part.x + part.width - 1 || label.x + label.width <= part.x + part.width + 1, 'its name beside it');
         assertWellFormed(placed, 'port moved');
+    });
+
+    test('a port placed on the top or bottom of its node (an older layout file) stays where the layout put it (endRules.ts)', async () => {
+        const automatic = await renderFixture('t09-part-with-ports');
+        const port = automatic.port('p4');
+        const positions = applyEdit(automatic.layout, undefined, { kind: 'port', portId: port.id, side: 'bottom', offset: 30 });
+        const placed = await renderFixture('t09-part-with-ports', {}, positions);
+        assert.strictEqual(placed.port('p4').side, port.side);
+        assertWellFormed(placed, 'port placed on the bottom');
     });
 
     test('a moved edge label keeps its offset from the middle of its edge when a node moves', async () => {

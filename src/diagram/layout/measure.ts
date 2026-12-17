@@ -80,6 +80,12 @@ export function symbolSize(node: GraphNode): { width: number; height: number } |
     return notation.kind === 'node' ? SYMBOL_SIZES[notation.shape] : undefined;
 }
 
+/** A fork or join bar (8.2.3.17, Table 15): entered and left by its long sides only. */
+export function isBar(node: GraphNode): boolean {
+    const notation = CATALOGUE[node.production];
+    return notation.kind === 'node' && notation.shape === 'bar';
+}
+
 /** Width the send or accept flag takes from a node's top left corner (scene.ts `actionFlag`). */
 export const ACTION_ICON_ROOM = 24;
 
@@ -94,8 +100,7 @@ export const DECOMPOSITION_MARK_ROOM = 22;
  */
 export function measureNode(node: GraphNode, measurer: TextMeasurer, metrics: LayoutMetrics, flow: 'DOWN' | 'RIGHT' = 'RIGHT'): NodeMeasure {
     const upright = symbolSize(node);
-    const notation = CATALOGUE[node.production];
-    const flat = flow === 'DOWN' && notation.kind === 'node' && notation.shape === 'bar';
+    const flat = flow === 'DOWN' && isBar(node);
     const symbol = upright && flat ? { width: upright.height, height: upright.width } : upright;
     if (symbol) {
         // The label is laid out outside the symbol; the header holds its lines.

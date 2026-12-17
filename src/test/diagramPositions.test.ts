@@ -8,6 +8,7 @@ import * as assert from 'assert';
 import type { Box, Point } from '../diagram/layout/layout';
 import { findLineJumps } from '../diagram/layout/lineJumps';
 import { routeCrossings, routeOrthogonal } from '../diagram/layout/orthogonalRouter';
+import { layoutLanes } from '../diagram/layout/laneLayout';
 import {
     parseLayoutFile, serializeLayoutFile, snapshotPositions, withoutNode, withViewPositions, type ViewPositions,
 } from '../diagram/layout/positions';
@@ -145,6 +146,46 @@ suite('Diagram positions: placement', () => {
     });
 });
 
+suite('Diagram positions: fork and join bars dragged beside their neighbours', () => {
+    // A bar dragged level with the node it flows to (or from): the shortest route would leave its
+    // short end sideways, but edges meet a bar on its long sides only (8.2.3.17, Table 15).
+    for (const name of ['t15-control-nodes', 't15-fork-branches', 't15-fork-loop']) for (const direction of ['down', 'right'] as const) {
+        test(`${name} (${direction}): edges still meet the bars on their long sides`, async () => {
+            const automatic = await renderFixture(name, { direction });
+            const bars = automatic.scene.nodes.filter(n => n.production === 'fork-node' || n.production === 'join-node');
+            assert.ok(bars.length > 0, 'the fixture has bars');
+            for (const bar of bars) {
+                for (const edge of automatic.scene.edges.filter(e => e.source === bar.id || e.target === bar.id)) {
+                    const other = must(automatic.scene.nodes.find(n => n.id === (edge.source === bar.id ? edge.target : edge.source)), 'neighbour');
+                    const at = relative(automatic, other);
+                    // Level with the neighbour and beside it, across the flow from it.
+                    const beside = direction === 'down'
+                        ? { x: at.x + other.box.width + 60, y: at.y + other.box.height / 2 - bar.box.height / 2 }
+                        : { x: at.x + other.box.width / 2 - bar.box.width / 2, y: at.y + other.box.height + 60 };
+                    const moved = await renderFixture(name, { direction }, snapshotPositions(automatic.layout, { [bar.id]: beside }));
+                    assertWellFormed(moved, `${name} (${direction}) with ${bar.id} beside ${other.id}`);
+                }
+            }
+        });
+    }
+
+    test('a route placed by hand onto the short end of a bar is routed again', async () => {
+        const automatic = await renderFixture('t15-control-nodes', { direction: 'down' });
+        const bar = must(automatic.scene.nodes.find(n => n.production === 'fork-node'), 'fork');
+        const edge = must(automatic.scene.edges.find(e => e.source === bar.id), 'edge from the fork');
+        const target = must(automatic.scene.nodes.find(n => n.id === edge.target), 'its target');
+        const frame = automatic.layout.frame.box;
+        // Out of the right end of the flat bar, across and down into the top of the target.
+        const start = { x: bar.box.x + bar.box.width, y: bar.box.y + bar.box.height / 2 };
+        const x = Math.max(start.x + 30, target.box.x + target.box.width / 2);
+        const end = { x, y: target.box.y };
+        const placed = [start, { x, y: start.y }, end].map(p => ({ x: p.x - frame.x, y: p.y - frame.y }));
+        const positions = snapshotPositions(automatic.layout, {});
+        const moved = await renderFixture('t15-control-nodes', { direction: 'down' }, { ...positions, edges: { ...positions.edges, [edge.id]: placed } });
+        assertWellFormed(moved, 'a hand-placed route at the end of a bar');
+    });
+});
+
 suite('Diagram orthogonal router', () => {
     const box = (x: number, y: number, width = 60, height = 40): Box => ({ x, y, width, height });
 
@@ -174,6 +215,16 @@ suite('Diagram orthogonal router', () => {
         const inward = routeOrthogonal({ box: port, port: { side: 'right', inward: true } }, { box: box(20, 80, 40, 30) }, [], [], { margin: 18 });
         assert.strictEqual(inward.points[0].x, 93);
         assert.ok(inward.points[1].x < 93);
+    });
+
+    test('leaves a node only by the sides it is given (a flat fork bar)', () => {
+        const bar = box(0, 100, 46, 7);
+        const route = routeOrthogonal({ box: bar, sides: ['top', 'bottom'] }, { box: box(200, 90, 60, 30), sides: ['left', 'right'] }, [], [], { margin: 18 });
+        const [first, second] = route.points;
+        assert.ok(first.y === bar.y || first.y === bar.y + bar.height, JSON.stringify(route.points));
+        assert.strictEqual(first.x, second.x, 'it leaves the bar vertically');
+        const last = route.points[route.points.length - 1];
+        assert.ok(last.x === 200 || last.x === 260);
     });
 
     test('keeps apart from a route laid before it', () => {
@@ -209,3 +260,31 @@ suite('Diagram layout file', () => {
         assert.deepStrictEqual(withViewPositions(file, "v", undefined), { version: 2, views: {} });
     });
 });
+
+suite('Diagram swimlanes: fork and join bars', () => {
+    test('an edge back up the flow leaves a bar by its bottom and enters a bar by its top', () => {
+        // fork1 -> a -> join1 -> fork1 (a loop): the last edge runs back up, round the right of the lanes.
+        const layout = layoutLanes([{
+            id: 'lane', headerWidth: 80, headerHeight: 20,
+            nodes: [
+                { id: 'fork1', width: 46, height: 7, sides: ['top', 'bottom'] },
+                { id: 'a', width: 80, height: 40 },
+                { id: 'join1', width: 46, height: 7, sides: ['top', 'bottom'] },
+            ],
+        }], [
+            { id: 'e1', source: 'fork1', target: 'a', labels: [] },
+            { id: 'e2', source: 'a', target: 'join1', labels: [] },
+            { id: 'e3', source: 'join1', target: 'fork1', labels: [] },
+        ], { top: 20, padding: 10, lanePadding: 10, rowGap: 36, nodeGap: 20, edgeSpacing: 12, minWidth: 0 });
+        const back = must(layout.edges.get('e3'), 'e3').points;
+        const join = must(layout.nodes.get('join1'), 'join1');
+        const fork = must(layout.nodes.get('fork1'), 'fork1');
+        assert.strictEqual(back[0].y, join.y + join.height, `leaves the bottom of join1: ${JSON.stringify(back)}`);
+        assert.strictEqual(back[0].x, back[1].x, 'downwards');
+        const last = back[back.length - 1];
+        assert.strictEqual(last.y, fork.y, `enters the top of fork1: ${JSON.stringify(back)}`);
+        assert.strictEqual(back[back.length - 2].x, last.x, 'downwards');
+        for (let i = 1; i < back.length; i++) assert.ok(back[i - 1].x === back[i].x || back[i - 1].y === back[i].y, 'orthogonal');
+    });
+});
+

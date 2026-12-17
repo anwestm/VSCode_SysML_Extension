@@ -15,10 +15,11 @@
  * - A moved label keeps its offset from its anchor (editing.ts).
  */
 
-import type { GraphEdge, PortSide } from '../core/graph';
-import { attaches, edgeLabelAnchor, isOrthogonal, minimumSize, portBox } from './editing';
+import type { GraphEdge, GraphNode, PortSide } from '../core/graph';
+import { attaches, edgeLabelAnchor, type AttachEnd, isOrthogonal, minimumSize, portBox } from './editing';
 import { portLabelBox, type Box, type LaidOutDiagram, type LaidOutEdge, type LaidOutFrame, type LaidOutLabel, type LaidOutNode, type LaidOutPort, type Point } from './layout';
 import { nearestSide } from './geometry';
+import { isPortSide, nodeEndSides } from './endRules';
 import { findLineJumps } from './lineJumps';
 import type { MeasuredLine } from './measure';
 import type { LayoutMetrics } from './metrics';
@@ -75,7 +76,8 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
     function placePorts(node: MNode): void {
         for (const port of node.ports) {
             const pin = positions?.ports?.[port.source.port.id];
-            if (!pin) continue;
+            // A placement on a side a port may not sit on (an older layout file) is let go.
+            if (!pin || !isPortSide(pin.side)) continue;
             if (port.ports.length) {
                 if (pin.side !== port.side) continue;
                 const verticalSide = port.side === 'left' || port.side === 'right';
@@ -240,8 +242,11 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         node.children.forEach(collectBefore);
     };
     layout.nodes.forEach(collectBefore);
+    /** Graph nodes by id, for the sides their edges may meet them by (endRules.ts). */
+    const graphNodes = new Map<string, GraphNode>();
     const collectAfter = (node: MNode, parent?: MNode): void => {
         after.set(node.source.node.id, node.box);
+        graphNodes.set(node.source.node.id, node.source.node);
         if (parent) parentOf.set(node.source.node.id, parent.source.node.id);
         const ports = (list: readonly MPort[]): void => list.forEach(port => {
             after.set(port.source.port.id, port.box);
@@ -282,11 +287,16 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         }
         return result;
     };
+    /** The sides an edge may meet a node by, after it was moved or resized (endRules.ts). */
+    const endSides = (id: string): readonly PortSide[] | undefined => {
+        const node = graphNodes.get(id);
+        return node && nodeEndSides(node, boxOf(id));
+    };
     const endOf = (id: string, other: string, fixed?: RouteEnd['fixed']): RouteEnd => {
         const box = boxOf(id);
         const owner = ownerOfPort.get(id);
         if (fixed) return { box, fixed };
-        if (!owner) return { box };
+        if (!owner) return { box, sides: endSides(id) };
         // Towards a part nested in the port's owner, the edge leaves the port inwards.
         const otherNode = ownerOfPort.get(other) ?? other;
         return { box, port: { side: portSide.get(id) ?? 'left', inward: otherNode !== owner && ancestors(other).has(owner) } };
@@ -307,7 +317,7 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         const placed = positions.edges?.[edge.edge.id];
         if (placed && !edge.edge.targetGroup) {
             const points = placed.map(p => ({ x: frame.box.x + p.x, y: frame.box.y + p.y }));
-            const end = (id: string): { box: Box; port: boolean } => ({ box: boxOf(id), port: ownerOfPort.has(id) });
+            const end = (id: string): AttachEnd => ({ box: boxOf(id), port: ownerOfPort.has(id), sides: endSides(id) });
             if (isOrthogonal(points) && attaches(points, end(s), end(t))) {
                 const labels = edge.labels.map((label): LaidOutLabel => {
                     const blockers = [...allNodeBoxes, ...placedLabels];
