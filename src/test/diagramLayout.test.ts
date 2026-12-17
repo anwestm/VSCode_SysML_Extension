@@ -14,6 +14,7 @@ import { ModelIndex } from '../diagram/model/modelIndex';
 import { semanticClasses } from '../diagram/views/common';
 import { LAYOUT_DIRECTIONS } from '../diagram/core/layoutOptions';
 import { fixtureNames, loadFixture, renderFixture } from './helpers/notationFixtures';
+import { assertBarsMetOnLongSides } from './helpers/layoutChecks';
 import { declared } from './helpers/dtos';
 
 const RANGE = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };
@@ -81,6 +82,7 @@ suite('Diagram layout: properties over all notation fixtures', () => {
                     assert.ok(Math.hypot(b.x - a.x, b.y - a.y) >= 16, `${edge.id}: the segment into its arrowhead is ${Math.round(Math.hypot(b.x - a.x, b.y - a.y))} px`);
                 }
             }
+            assertBarsMetOnLongSides(r, name + label);
         });
     }
 

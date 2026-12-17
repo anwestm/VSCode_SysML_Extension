@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- Edges meet a fork or join bar on its long sides only, whichever way the bar lies. When a node had been moved by
+  hand, the edges routed again could leave or enter a bar by its narrow end (sideways out of a flat bar in a
+  diagram laid out downwards); a route placed by hand onto a bar's narrow end is routed again; and in swimlanes an
+  edge back up the flow leaves a bar by its bottom and enters one by its top instead of its right end.
 - In the Action Flow View, a parameter in a loop body whose value names a pin outside the loop
   (`in charge = monitor.charge;`, `monitor` before the loop) is joined to that pin by a binding `=`; it was left
   unconnected, its value written on the pin.

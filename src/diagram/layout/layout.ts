@@ -18,7 +18,7 @@ import { endLabel, routeOverlayEdge } from './overlayRouter';
 
 /** Room an end marker takes on an edge before its first bend. */
 const MARKER_CLEARANCE = 16;
-import { blockHeight, blockWidth, measureLines, measureNode, symbolSize, type MeasuredLine, type NodeMeasure } from './measure';
+import { blockHeight, blockWidth, isBar, measureLines, measureNode, symbolSize, type MeasuredLine, type NodeMeasure } from './measure';
 import type { Box, Point } from './geometry';
 import type { LayoutMetrics } from './metrics';
 
@@ -422,7 +422,7 @@ async function layoutWith(graph: DiagramGraph, options: LayoutOptions, direction
                     // The flow in the lanes runs downwards (laneLayout.ts).
                     const childMeasure = measureNode(child, measurer, metrics, 'DOWN');
                     measures.set(child.id, childMeasure);
-                    return { id: child.id, width: childMeasure.width, height: childMeasure.height };
+                    return { id: child.id, width: childMeasure.width, height: childMeasure.height, bar: isBar(child) };
                 }),
             };
         });

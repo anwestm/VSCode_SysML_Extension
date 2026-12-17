@@ -1,0 +1,1545 @@
+{
+ "version": 1,
+ "elements": [
+  {
+   "type": "package",
+   "language": "kerml",
+   "name": "Fixture",
+   "declaredName": "Fixture",
+   "declaredShortName": null,
+   "displayName": "Fixture",
+   "qualifiedName": "Fixture",
+   "symbolId": "d48991d6-8581-5199-aca1-780dc7a6c113",
+   "range": {
+    "start": {
+     "line": 1,
+     "character": 0
+    },
+    "end": {
+     "line": 30,
+     "character": 1
+    }
+   },
+   "children": [
+    {
+     "type": "action",
+     "language": "sysml",
+     "name": "context",
+     "declaredName": "context",
+     "declaredShortName": null,
+     "displayName": "context",
+     "qualifiedName": "Fixture::context",
+     "symbolId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     },
+     "children": [
+      {
+       "type": "fork",
+       "language": "sysml",
+       "name": "fork1",
+       "declaredName": "fork1",
+       "declaredShortName": null,
+       "displayName": "fork1",
+       "qualifiedName": "Fixture::context::fork1",
+       "symbolId": "6caa5074-7da0-57ad-95bb-8ec24815d526",
+       "range": {
+        "start": {
+         "line": 4,
+         "character": 13
+        },
+        "end": {
+         "line": 4,
+         "character": 24
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "a1",
+       "declaredName": "a1",
+       "declaredShortName": null,
+       "displayName": "a1",
+       "qualifiedName": "Fixture::context::a1",
+       "symbolId": "cff00811-fe0e-5647-aa60-7ee7e99e1fcd",
+       "range": {
+        "start": {
+         "line": 8,
+         "character": 8
+        },
+        "end": {
+         "line": 8,
+         "character": 18
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "a3",
+       "declaredName": "a3",
+       "declaredShortName": null,
+       "displayName": "a3",
+       "qualifiedName": "Fixture::context::a3",
+       "symbolId": "d39e3f5f-ae5b-52d2-8b2d-761b5e49f5ca",
+       "range": {
+        "start": {
+         "line": 10,
+         "character": 8
+        },
+        "end": {
+         "line": 10,
+         "character": 18
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "a2",
+       "declaredName": "a2",
+       "declaredShortName": null,
+       "displayName": "a2",
+       "qualifiedName": "Fixture::context::a2",
+       "symbolId": "26be735b-0841-5567-b7a2-adf37138f8c2",
+       "range": {
+        "start": {
+         "line": 12,
+         "character": 8
+        },
+        "end": {
+         "line": 12,
+         "character": 18
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "join",
+       "language": "sysml",
+       "name": "join1",
+       "declaredName": "join1",
+       "declaredShortName": null,
+       "displayName": "join1",
+       "qualifiedName": "Fixture::context::join1",
+       "symbolId": "c0a4c799-c80c-5514-9129-84b7d604192f",
+       "range": {
+        "start": {
+         "line": 14,
+         "character": 8
+        },
+        "end": {
+         "line": 14,
+         "character": 19
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "fork",
+       "language": "sysml",
+       "name": "fork2",
+       "declaredName": "fork2",
+       "declaredShortName": null,
+       "displayName": "fork2",
+       "qualifiedName": "Fixture::context::fork2",
+       "symbolId": "5f63fefa-6050-5811-a61c-4c0021b92ae3",
+       "range": {
+        "start": {
+         "line": 15,
+         "character": 13
+        },
+        "end": {
+         "line": 15,
+         "character": 24
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "b1",
+       "declaredName": "b1",
+       "declaredShortName": null,
+       "displayName": "b1",
+       "qualifiedName": "Fixture::context::b1",
+       "symbolId": "ae1cd13b-b931-5961-9c2f-e60267709513",
+       "range": {
+        "start": {
+         "line": 20,
+         "character": 8
+        },
+        "end": {
+         "line": 20,
+         "character": 18
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "b2",
+       "declaredName": "b2",
+       "declaredShortName": null,
+       "displayName": "b2",
+       "qualifiedName": "Fixture::context::b2",
+       "symbolId": "215287cc-f63f-554f-b309-6c63160ba32d",
+       "range": {
+        "start": {
+         "line": 21,
+         "character": 8
+        },
+        "end": {
+         "line": 21,
+         "character": 18
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "b3",
+       "declaredName": "b3",
+       "declaredShortName": null,
+       "displayName": "b3",
+       "qualifiedName": "Fixture::context::b3",
+       "symbolId": "2d926cc8-b1ff-50b5-8ea0-293a4b96a82b",
+       "range": {
+        "start": {
+         "line": 22,
+         "character": 8
+        },
+        "end": {
+         "line": 22,
+         "character": 18
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "action",
+       "language": "sysml",
+       "name": "b4",
+       "declaredName": "b4",
+       "declaredShortName": null,
+       "displayName": "b4",
+       "qualifiedName": "Fixture::context::b4",
+       "symbolId": "59421d79-e6c6-56cf-8ecd-4671a7a65d3f",
+       "range": {
+        "start": {
+         "line": 23,
+         "character": 8
+        },
+        "end": {
+         "line": 23,
+         "character": 18
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      },
+      {
+       "type": "join",
+       "language": "sysml",
+       "name": "join2",
+       "declaredName": "join2",
+       "declaredShortName": null,
+       "displayName": "join2",
+       "qualifiedName": "Fixture::context::join2",
+       "symbolId": "22e17ed3-a56d-5e97-ae3f-616aa8ee9e77",
+       "range": {
+        "start": {
+         "line": 24,
+         "character": 8
+        },
+        "end": {
+         "line": 24,
+         "character": 19
+        }
+       },
+       "children": [],
+       "attributes": {},
+       "relationships": []
+      }
+     ],
+     "attributes": {},
+     "relationships": [
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "start",
+       "target": "fork1",
+       "targetChain": [
+        "6caa5074-7da0-57ad-95bb-8ec24815d526"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "fork1",
+       "target": "a1",
+       "sourceChain": [
+        "6caa5074-7da0-57ad-95bb-8ec24815d526"
+       ],
+       "targetChain": [
+        "cff00811-fe0e-5647-aa60-7ee7e99e1fcd"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "fork1",
+       "target": "a2",
+       "sourceChain": [
+        "6caa5074-7da0-57ad-95bb-8ec24815d526"
+       ],
+       "targetChain": [
+        "26be735b-0841-5567-b7a2-adf37138f8c2"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "fork1",
+       "target": "join1",
+       "sourceChain": [
+        "6caa5074-7da0-57ad-95bb-8ec24815d526"
+       ],
+       "targetChain": [
+        "c0a4c799-c80c-5514-9129-84b7d604192f"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "a1",
+       "target": "a3",
+       "sourceChain": [
+        "cff00811-fe0e-5647-aa60-7ee7e99e1fcd"
+       ],
+       "targetChain": [
+        "d39e3f5f-ae5b-52d2-8b2d-761b5e49f5ca"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "a3",
+       "target": "join1",
+       "sourceChain": [
+        "d39e3f5f-ae5b-52d2-8b2d-761b5e49f5ca"
+       ],
+       "targetChain": [
+        "c0a4c799-c80c-5514-9129-84b7d604192f"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "a2",
+       "target": "join1",
+       "sourceChain": [
+        "26be735b-0841-5567-b7a2-adf37138f8c2"
+       ],
+       "targetChain": [
+        "c0a4c799-c80c-5514-9129-84b7d604192f"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "join1",
+       "target": "fork2",
+       "sourceChain": [
+        "c0a4c799-c80c-5514-9129-84b7d604192f"
+       ],
+       "targetChain": [
+        "5f63fefa-6050-5811-a61c-4c0021b92ae3"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "fork2",
+       "target": "b1",
+       "sourceChain": [
+        "5f63fefa-6050-5811-a61c-4c0021b92ae3"
+       ],
+       "targetChain": [
+        "ae1cd13b-b931-5961-9c2f-e60267709513"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "fork2",
+       "target": "b2",
+       "sourceChain": [
+        "5f63fefa-6050-5811-a61c-4c0021b92ae3"
+       ],
+       "targetChain": [
+        "215287cc-f63f-554f-b309-6c63160ba32d"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "fork2",
+       "target": "b3",
+       "sourceChain": [
+        "5f63fefa-6050-5811-a61c-4c0021b92ae3"
+       ],
+       "targetChain": [
+        "2d926cc8-b1ff-50b5-8ea0-293a4b96a82b"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "fork2",
+       "target": "b4",
+       "sourceChain": [
+        "5f63fefa-6050-5811-a61c-4c0021b92ae3"
+       ],
+       "targetChain": [
+        "59421d79-e6c6-56cf-8ecd-4671a7a65d3f"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "b1",
+       "target": "join2",
+       "sourceChain": [
+        "ae1cd13b-b931-5961-9c2f-e60267709513"
+       ],
+       "targetChain": [
+        "22e17ed3-a56d-5e97-ae3f-616aa8ee9e77"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "b2",
+       "target": "join2",
+       "sourceChain": [
+        "215287cc-f63f-554f-b309-6c63160ba32d"
+       ],
+       "targetChain": [
+        "22e17ed3-a56d-5e97-ae3f-616aa8ee9e77"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "b3",
+       "target": "join2",
+       "sourceChain": [
+        "2d926cc8-b1ff-50b5-8ea0-293a4b96a82b"
+       ],
+       "targetChain": [
+        "22e17ed3-a56d-5e97-ae3f-616aa8ee9e77"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "b4",
+       "target": "join2",
+       "sourceChain": [
+        "59421d79-e6c6-56cf-8ecd-4671a7a65d3f"
+       ],
+       "targetChain": [
+        "22e17ed3-a56d-5e97-ae3f-616aa8ee9e77"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      },
+      {
+       "type": "succession",
+       "language": "sysml",
+       "source": "join2",
+       "target": "done",
+       "sourceChain": [
+        "22e17ed3-a56d-5e97-ae3f-616aa8ee9e77"
+       ],
+       "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+      }
+     ]
+    },
+    {
+     "type": "view",
+     "language": "sysml",
+     "name": "fig",
+     "declaredName": "fig",
+     "declaredShortName": null,
+     "displayName": "fig",
+     "qualifiedName": "Fixture::fig",
+     "symbolId": "b5919292-e480-59ee-9763-215f515ec14c",
+     "range": {
+      "start": {
+       "line": 27,
+       "character": 4
+      },
+      "end": {
+       "line": 29,
+       "character": 5
+      }
+     },
+     "children": [],
+     "attributes": {
+      "partType": "StandardViewDefinitions::ActionFlowView",
+      "exposeTargets": "context"
+     },
+     "relationships": [
+      {
+       "type": "typing",
+       "language": "kerml",
+       "source": "fig",
+       "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+       "target": "StandardViewDefinitions::ActionFlowView"
+      }
+     ],
+     "exposeTargetIds": [
+      "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+     ]
+    }
+   ],
+   "attributes": {},
+   "relationships": []
+  }
+ ],
+ "relationships": [
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "start",
+   "target": "fork1",
+   "targetChain": [
+    "6caa5074-7da0-57ad-95bb-8ec24815d526"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "fork1",
+   "target": "a1",
+   "sourceChain": [
+    "6caa5074-7da0-57ad-95bb-8ec24815d526"
+   ],
+   "targetChain": [
+    "cff00811-fe0e-5647-aa60-7ee7e99e1fcd"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "fork1",
+   "target": "a2",
+   "sourceChain": [
+    "6caa5074-7da0-57ad-95bb-8ec24815d526"
+   ],
+   "targetChain": [
+    "26be735b-0841-5567-b7a2-adf37138f8c2"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "fork1",
+   "target": "join1",
+   "sourceChain": [
+    "6caa5074-7da0-57ad-95bb-8ec24815d526"
+   ],
+   "targetChain": [
+    "c0a4c799-c80c-5514-9129-84b7d604192f"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "a1",
+   "target": "a3",
+   "sourceChain": [
+    "cff00811-fe0e-5647-aa60-7ee7e99e1fcd"
+   ],
+   "targetChain": [
+    "d39e3f5f-ae5b-52d2-8b2d-761b5e49f5ca"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "a3",
+   "target": "join1",
+   "sourceChain": [
+    "d39e3f5f-ae5b-52d2-8b2d-761b5e49f5ca"
+   ],
+   "targetChain": [
+    "c0a4c799-c80c-5514-9129-84b7d604192f"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "a2",
+   "target": "join1",
+   "sourceChain": [
+    "26be735b-0841-5567-b7a2-adf37138f8c2"
+   ],
+   "targetChain": [
+    "c0a4c799-c80c-5514-9129-84b7d604192f"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "join1",
+   "target": "fork2",
+   "sourceChain": [
+    "c0a4c799-c80c-5514-9129-84b7d604192f"
+   ],
+   "targetChain": [
+    "5f63fefa-6050-5811-a61c-4c0021b92ae3"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "fork2",
+   "target": "b1",
+   "sourceChain": [
+    "5f63fefa-6050-5811-a61c-4c0021b92ae3"
+   ],
+   "targetChain": [
+    "ae1cd13b-b931-5961-9c2f-e60267709513"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "fork2",
+   "target": "b2",
+   "sourceChain": [
+    "5f63fefa-6050-5811-a61c-4c0021b92ae3"
+   ],
+   "targetChain": [
+    "215287cc-f63f-554f-b309-6c63160ba32d"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "fork2",
+   "target": "b3",
+   "sourceChain": [
+    "5f63fefa-6050-5811-a61c-4c0021b92ae3"
+   ],
+   "targetChain": [
+    "2d926cc8-b1ff-50b5-8ea0-293a4b96a82b"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "fork2",
+   "target": "b4",
+   "sourceChain": [
+    "5f63fefa-6050-5811-a61c-4c0021b92ae3"
+   ],
+   "targetChain": [
+    "59421d79-e6c6-56cf-8ecd-4671a7a65d3f"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "b1",
+   "target": "join2",
+   "sourceChain": [
+    "ae1cd13b-b931-5961-9c2f-e60267709513"
+   ],
+   "targetChain": [
+    "22e17ed3-a56d-5e97-ae3f-616aa8ee9e77"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "b2",
+   "target": "join2",
+   "sourceChain": [
+    "215287cc-f63f-554f-b309-6c63160ba32d"
+   ],
+   "targetChain": [
+    "22e17ed3-a56d-5e97-ae3f-616aa8ee9e77"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "b3",
+   "target": "join2",
+   "sourceChain": [
+    "2d926cc8-b1ff-50b5-8ea0-293a4b96a82b"
+   ],
+   "targetChain": [
+    "22e17ed3-a56d-5e97-ae3f-616aa8ee9e77"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "b4",
+   "target": "join2",
+   "sourceChain": [
+    "59421d79-e6c6-56cf-8ecd-4671a7a65d3f"
+   ],
+   "targetChain": [
+    "22e17ed3-a56d-5e97-ae3f-616aa8ee9e77"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "succession",
+   "language": "sysml",
+   "source": "join2",
+   "target": "done",
+   "sourceChain": [
+    "22e17ed3-a56d-5e97-ae3f-616aa8ee9e77"
+   ],
+   "ownerId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720"
+  },
+  {
+   "type": "typing",
+   "language": "kerml",
+   "source": "fig",
+   "sourceId": "b5919292-e480-59ee-9763-215f515ec14c",
+   "target": "StandardViewDefinitions::ActionFlowView"
+  }
+ ],
+ "sequenceDiagrams": [
+  {
+   "name": "context",
+   "participants": [
+    {
+     "name": "a1",
+     "type": "action",
+     "range": {
+      "start": {
+       "line": 8,
+       "character": 8
+      },
+      "end": {
+       "line": 8,
+       "character": 18
+      }
+     }
+    },
+    {
+     "name": "a3",
+     "type": "action",
+     "range": {
+      "start": {
+       "line": 10,
+       "character": 8
+      },
+      "end": {
+       "line": 10,
+       "character": 18
+      }
+     }
+    },
+    {
+     "name": "a2",
+     "type": "action",
+     "range": {
+      "start": {
+       "line": 12,
+       "character": 8
+      },
+      "end": {
+       "line": 12,
+       "character": 18
+      }
+     }
+    },
+    {
+     "name": "b1",
+     "type": "action",
+     "range": {
+      "start": {
+       "line": 20,
+       "character": 8
+      },
+      "end": {
+       "line": 20,
+       "character": 18
+      }
+     }
+    },
+    {
+     "name": "b2",
+     "type": "action",
+     "range": {
+      "start": {
+       "line": 21,
+       "character": 8
+      },
+      "end": {
+       "line": 21,
+       "character": 18
+      }
+     }
+    },
+    {
+     "name": "b3",
+     "type": "action",
+     "range": {
+      "start": {
+       "line": 22,
+       "character": 8
+      },
+      "end": {
+       "line": 22,
+       "character": 18
+      }
+     }
+    },
+    {
+     "name": "b4",
+     "type": "action",
+     "range": {
+      "start": {
+       "line": 23,
+       "character": 8
+      },
+      "end": {
+       "line": 23,
+       "character": 18
+      }
+     }
+    }
+   ],
+   "messages": [
+    {
+     "name": "a1",
+     "from": "fork",
+     "to": "a1",
+     "payload": "",
+     "occurrence": 1,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "a2",
+     "from": "a1",
+     "to": "a2",
+     "payload": "",
+     "occurrence": 2,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "join1",
+     "from": "a2",
+     "to": "join1",
+     "payload": "",
+     "occurrence": 3,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "a3",
+     "from": "join1",
+     "to": "a3",
+     "payload": "",
+     "occurrence": 4,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "join1",
+     "from": "a3",
+     "to": "join1",
+     "payload": "",
+     "occurrence": 5,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "fork",
+     "from": "join1",
+     "to": "fork",
+     "payload": "",
+     "occurrence": 6,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "b1",
+     "from": "fork",
+     "to": "b1",
+     "payload": "",
+     "occurrence": 7,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "b2",
+     "from": "b1",
+     "to": "b2",
+     "payload": "",
+     "occurrence": 8,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "b3",
+     "from": "b2",
+     "to": "b3",
+     "payload": "",
+     "occurrence": 9,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "b4",
+     "from": "b3",
+     "to": "b4",
+     "payload": "",
+     "occurrence": 10,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "join2",
+     "from": "b4",
+     "to": "join2",
+     "payload": "",
+     "occurrence": 11,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    }
+   ],
+   "range": {
+    "start": {
+     "line": 2,
+     "character": 4
+    },
+    "end": {
+     "line": 26,
+     "character": 5
+    }
+   }
+  }
+ ],
+ "activityDiagrams": [
+  {
+   "name": "context",
+   "actions": [
+    {
+     "name": "start",
+     "type": "initial",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "name": "fork1",
+     "type": "fork",
+     "kind": "fork",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 4,
+       "character": 13
+      },
+      "end": {
+       "line": 4,
+       "character": 24
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "a1",
+     "type": "action",
+     "kind": "action",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 8,
+       "character": 8
+      },
+      "end": {
+       "line": 8,
+       "character": 18
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "a3",
+     "type": "action",
+     "kind": "action",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 10,
+       "character": 8
+      },
+      "end": {
+       "line": 10,
+       "character": 18
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "a2",
+     "type": "action",
+     "kind": "action",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 12,
+       "character": 8
+      },
+      "end": {
+       "line": 12,
+       "character": 18
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "join1",
+     "type": "join",
+     "kind": "join",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 14,
+       "character": 8
+      },
+      "end": {
+       "line": 14,
+       "character": 19
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "fork2",
+     "type": "fork",
+     "kind": "fork",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 15,
+       "character": 13
+      },
+      "end": {
+       "line": 15,
+       "character": 24
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "b1",
+     "type": "join",
+     "kind": "join",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 20,
+       "character": 8
+      },
+      "end": {
+       "line": 20,
+       "character": 18
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "b2",
+     "type": "join",
+     "kind": "join",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 21,
+       "character": 8
+      },
+      "end": {
+       "line": 21,
+       "character": 18
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "b3",
+     "type": "join",
+     "kind": "join",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 22,
+       "character": 8
+      },
+      "end": {
+       "line": 22,
+       "character": 18
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "b4",
+     "type": "join",
+     "kind": "join",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 23,
+       "character": 8
+      },
+      "end": {
+       "line": 23,
+       "character": 18
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "join2",
+     "type": "join",
+     "kind": "join",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 24,
+       "character": 8
+      },
+      "end": {
+       "line": 24,
+       "character": 19
+      }
+     },
+     "parent": "context",
+     "parentId": "3ec65c62-a21d-5d8f-b956-b7ef928d7720",
+     "children": []
+    },
+    {
+     "name": "done",
+     "type": "final",
+     "isDefinition": false,
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    }
+   ],
+   "decisions": [],
+   "flows": [
+    {
+     "from": "start",
+     "to": "fork",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "fork",
+     "to": "a1",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "a1",
+     "to": "a2",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "a2",
+     "to": "join1",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "join1",
+     "to": "a3",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "a3",
+     "to": "join1",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "join1",
+     "to": "fork",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "fork",
+     "to": "b1",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "b1",
+     "to": "b2",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "b2",
+     "to": "b3",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "b3",
+     "to": "b4",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "b4",
+     "to": "join2",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    },
+    {
+     "from": "join2",
+     "to": "done",
+     "range": {
+      "start": {
+       "line": 2,
+       "character": 4
+      },
+      "end": {
+       "line": 26,
+       "character": 5
+      }
+     }
+    }
+   ],
+   "states": [],
+   "range": {
+    "start": {
+     "line": 2,
+     "character": 4
+    },
+    "end": {
+     "line": 26,
+     "character": 5
+    }
+   }
+  }
+ ],
+ "resolvedTypes": {
+  "Fixture::fig": {
+   "qualifiedName": "Fixture::fig",
+   "simpleName": "fig",
+   "kind": "view",
+   "isLibraryType": false,
+   "specializationChain": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "specializes": [
+    "StandardViewDefinitions::ActionFlowView"
+   ],
+   "features": []
+  }
+ },
+ "diagnostics": []
+}

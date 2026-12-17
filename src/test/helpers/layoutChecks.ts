@@ -6,6 +6,7 @@
 import * as assert from 'assert';
 import type { Box, LaidOutDiagram, LaidOutNode, Point } from '../../diagram/layout/layout';
 import { routeCrossings } from '../../diagram/layout/orthogonalRouter';
+import { CATALOGUE } from '../../diagram/notation/catalogue';
 import type { Rendered } from './notationFixtures';
 
 /** The value, failing the test when it is missing. */
@@ -64,6 +65,27 @@ export function assertWellFormed(r: Rendered, label: string): void {
             const a = edge.points[k - 1];
             const b = edge.points[k];
             assert.ok(Math.abs(a.x - b.x) < 0.5 || Math.abs(a.y - b.y) < 0.5, `${label}: ${edge.id} is orthogonal`);
+        }
+    }
+    assertBarsMetOnLongSides(r, label);
+}
+
+/** A fork or join bar is entered and left by its long sides, whichever way it lies (8.2.3.17, Table 15). */
+export function assertBarsMetOnLongSides(r: Rendered, label: string): void {
+    const bars = r.scene.nodes.filter(n => {
+        const notation = CATALOGUE[n.production];
+        return notation?.kind === 'node' && notation.shape === 'bar';
+    });
+    for (const edge of r.scene.edges) {
+        for (const [end, point] of [[edge.source, edge.points[0]], [edge.target, edge.points[edge.points.length - 1]]] as const) {
+            const bar = bars.find(n => n.id === end);
+            if (!bar || !point) continue;
+            const b = bar.box;
+            const t = 1.5;
+            const onLong = b.width >= b.height
+                ? Math.abs(point.y - b.y) <= t || Math.abs(point.y - b.y - b.height) <= t
+                : Math.abs(point.x - b.x) <= t || Math.abs(point.x - b.x - b.width) <= t;
+            assert.ok(onLong, `${label}: ${edge.id} meets ${end} on a long side of the bar, not at (${point.x}, ${point.y}) on ${JSON.stringify(b)}`);
         }
     }
 }

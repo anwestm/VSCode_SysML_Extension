@@ -16,11 +16,11 @@
  */
 
 import type { GraphEdge, PortSide } from '../core/graph';
-import { attaches, edgeLabelAnchor, isOrthogonal, minimumSize, portBox } from './editing';
+import { attaches, edgeLabelAnchor, type AttachEnd, isOrthogonal, minimumSize, portBox } from './editing';
 import { portLabelBox, type Box, type LaidOutDiagram, type LaidOutEdge, type LaidOutFrame, type LaidOutLabel, type LaidOutNode, type LaidOutPort, type Point } from './layout';
-import { nearestSide } from './geometry';
+import { longSides, nearestSide } from './geometry';
 import { findLineJumps } from './lineJumps';
-import type { MeasuredLine } from './measure';
+import { isBar, type MeasuredLine } from './measure';
 import type { LayoutMetrics } from './metrics';
 import { routeCrossings, routeOrthogonal, type RouteEnd } from './orthogonalRouter';
 import { endLabel, placeLabel } from './overlayRouter';
@@ -240,8 +240,11 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         node.children.forEach(collectBefore);
     };
     layout.nodes.forEach(collectBefore);
+    /** Fork and join bars: their edges meet them on their long sides only. */
+    const bars = new Set<string>();
     const collectAfter = (node: MNode, parent?: MNode): void => {
         after.set(node.source.node.id, node.box);
+        if (isBar(node.source.node)) bars.add(node.source.node.id);
         if (parent) parentOf.set(node.source.node.id, parent.source.node.id);
         const ports = (list: readonly MPort[]): void => list.forEach(port => {
             after.set(port.source.port.id, port.box);
@@ -286,6 +289,7 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         const box = boxOf(id);
         const owner = ownerOfPort.get(id);
         if (fixed) return { box, fixed };
+        if (bars.has(id)) return { box, sides: longSides(box) };
         if (!owner) return { box };
         // Towards a part nested in the port's owner, the edge leaves the port inwards.
         const otherNode = ownerOfPort.get(other) ?? other;
@@ -307,7 +311,7 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         const placed = positions.edges?.[edge.edge.id];
         if (placed && !edge.edge.targetGroup) {
             const points = placed.map(p => ({ x: frame.box.x + p.x, y: frame.box.y + p.y }));
-            const end = (id: string): { box: Box; port: boolean } => ({ box: boxOf(id), port: ownerOfPort.has(id) });
+            const end = (id: string): AttachEnd => ({ box: boxOf(id), port: ownerOfPort.has(id), sides: bars.has(id) ? longSides(boxOf(id)) : undefined });
             if (isOrthogonal(points) && attaches(points, end(s), end(t))) {
                 const labels = edge.labels.map((label): LaidOutLabel => {
                     const blockers = [...allNodeBoxes, ...placedLabels];

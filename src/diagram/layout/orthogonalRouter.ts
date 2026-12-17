@@ -27,6 +27,8 @@ export interface RouteEnd {
      * Without it, the edge may leave the box from the middle of any side.
      */
     readonly port?: { readonly side: PortSide; readonly inward: boolean };
+    /** The only sides of a node the edge may leave by (the long sides of a fork or join bar). */
+    readonly sides?: readonly PortSide[];
     /** A fixed point and the direction the edge leaves it (shared ends of a group). */
     readonly fixed?: { readonly point: Point; readonly side: PortSide };
 }
@@ -91,7 +93,7 @@ function startsOf(end: RouteEnd, margin: number, other: Box): Start[] {
         const y = (y1 + y2) / 2;
         if (Math.abs(y - cy) > 0.5) starts.push(stub({ x: b.x + b.width, y }, 0), stub({ x: b.x, y }, 2));
     }
-    return starts;
+    return end.sides ? starts.filter(start => end.sides?.includes(start.side)) : starts;
 }
 
 /**
