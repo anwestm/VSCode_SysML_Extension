@@ -21,7 +21,7 @@ import { buildActionFlowView, type ActionFlowOptions } from './views/actionFlowV
 import { buildGeneralView } from './views/generalView';
 import { buildInterconnectionView, type InterconnectionOptions } from './views/interconnectionView';
 import type { DiagramGraph, GraphNode, GraphPort } from './core/graph';
-import { layoutDirectionOf, spacedMetrics, type LayoutDirection, type LayoutHints, type LayoutSpacing } from './core/layoutOptions';
+import { layoutDirectionOf, portLabelsOf, spacedMetrics, type LayoutDirection, type LayoutHints, type LayoutSpacing, type PortLabels } from './core/layoutOptions';
 import { buildSequenceView } from './views/sequenceView';
 import { buildStateTransitionView, type StateTransitionOptions } from './views/stateTransitionView';
 import { automaticView, availableViewKinds, type ViewSpec } from './views/viewSpec';
@@ -44,6 +44,8 @@ export interface GraphOptions extends NodeOptions, InterconnectionOptions, State
     readonly pack?: boolean;
     /** Width over height that wrapping and packing aim for. */
     readonly aspectRatio?: number;
+    /** Where port names are drawn (`sysml.diagrams.portLabels`); a view's own choice wins. */
+    readonly portLabels?: PortLabels;
 }
 
 export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: GraphOptions = DEFAULT_NODE_OPTIONS): DiagramGraph {
@@ -54,6 +56,7 @@ export function buildDiagramGraph(index: ModelIndex, view: ViewSpec, options: Gr
         ...(options.spacing && options.spacing !== 'normal' ? { spacing: options.spacing } : {}),
         ...(options.wrap ? { wrap: true } : {}),
         ...(options.pack ? { pack: true } : {}),
+        ...(options.portLabels === 'inside' ? { portLabels: 'inside' as const } : {}),
         ...((options.wrap || options.pack) && options.aspectRatio !== undefined ? { aspectRatio: options.aspectRatio } : {}),
     };
     return Object.keys(hints).length ? { ...graph, layoutHints: hints } : graph;
@@ -134,12 +137,13 @@ export async function renderDiagram(full: DiagramGraph, options: RenderOptions):
     const metrics = spacedMetrics(options.metrics ?? DEFAULT_METRICS, full.layoutHints?.spacing);
     const graph = withoutHidden(full, options.positions?.hidden);
     const direction = layoutDirectionOf(full, options.positions);
+    const portLabels = portLabelsOf(full, options.positions);
     // A sequence view has a layout of its own (lifelines and rows), not ELK's.
     const automatic = graph.layout === 'sequence'
         ? layoutSequence(graph, options.measurer, metrics)
         : await layoutDiagram(graph, {
             elk: options.elk, measurer: options.measurer, metrics, lineJumps: options.lineJumps, direction,
-            wrap: full.layoutHints?.wrap, pack: full.layoutHints?.pack, aspectRatio: full.layoutHints?.aspectRatio,
+            wrap: full.layoutHints?.wrap, pack: full.layoutHints?.pack, aspectRatio: full.layoutHints?.aspectRatio, portLabels,
         });
     const layout = applyPositions(automatic, options.positions, { metrics, lineJumps: options.lineJumps });
     const scene = buildScene(layout, metrics);

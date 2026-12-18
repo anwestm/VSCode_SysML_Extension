@@ -292,10 +292,10 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
     }
 
     const finishNode = (draft: NodeDraft): GraphNode => {
-        const sides = assignSides(draft.ports);
+        const { sides, free } = assignSides(draft.ports);
         return {
             ...draft.node,
-            ports: draft.ports.map(port => finishPort(port, sides.get(port.id) ?? 'left')),
+            ports: draft.ports.map(port => finishPort(port, sides.get(port.id) ?? 'left', free)),
             children: draft.children.map(finishNode),
         };
     };
@@ -305,10 +305,12 @@ export function buildInterconnectionView(index: ModelIndex, view: ViewSpec, opti
 /**
  * Sides of a node's ports: `in` left, `out` right; otherwise the side most of
  * its connections face; unconnected ports on the side with fewer ports
- * (left first).
+ * (left first). Those that no connection or direction places are `free`: the
+ * layout may put them on the other side (`GraphPort.sideFree`).
  */
-function assignSides(ports: readonly PortDraft[]): Map<string, PortSide> {
+function assignSides(ports: readonly PortDraft[]): { sides: Map<string, PortSide>; free: Set<string> } {
     const sides = new Map<string, PortSide>();
+    const free = new Set<string>();
     const count = { left: 0, right: 0 };
     // A port with nested ports takes the room of all of them.
     const set = (port: PortDraft, side: 'left' | 'right'): void => {
@@ -325,11 +327,16 @@ function assignSides(ports: readonly PortDraft[]): Map<string, PortSide> {
         else if (port.direction === 'out') set(port, 'right');
         else undecided.push(port);
     }
-    for (const port of undecided) set(port, count.left <= count.right ? 'left' : 'right');
-    return sides;
+    for (const port of undecided) {
+        set(port, count.left <= count.right ? 'left' : 'right');
+        // Nothing it connects to faces a side: the layout may move it to the other one.
+        const v = votes(port);
+        if (v.left === 0 && v.right === 0) free.add(port.id);
+    }
+    return { sides, free };
 }
 
-function finishPort(port: PortDraft, side: PortSide): GraphPort {
+function finishPort(port: PortDraft, side: PortSide, free: ReadonlySet<string> = new Set()): GraphPort {
     const vertical = side === 'left' || side === 'right';
     return {
         id: port.id,
@@ -340,6 +347,7 @@ function finishPort(port: PortDraft, side: PortSide): GraphPort {
         side,
         dashed: port.dashed,
         labelInside: port.labelInside,
+        ...(free.has(port.id) ? { sideFree: true } : {}),
         ports: port.ports.map(nested => finishPort(nested, side)),
         classes: port.element ? semanticClasses(port.element) : ['sysml-proxy-end'],
     };

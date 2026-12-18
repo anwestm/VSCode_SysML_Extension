@@ -23,7 +23,7 @@ import { buildDiagramGraph } from '../diagram/pipeline';
 import type { QualifiedNames } from '../diagram/views/shortNames';
 import { hasOwnDecomposition } from '../diagram/views/decomposition';
 import type { DiagramGraph } from '../diagram/core/graph';
-import type { LayoutDirection, LayoutSpacing } from '../diagram/core/layoutOptions';
+import type { LayoutDirection, LayoutSpacing, PortLabels } from '../diagram/core/layoutOptions';
 import { declaredViews, defaultViewKind, standardView, type ViewKind, type ViewSpec } from '../diagram/views/viewSpec';
 import type { SysMLModelResult, SysMLModelScope } from 'sysml-v2-lsp';
 
@@ -78,6 +78,7 @@ export interface MarkdownGraphOptions {
     readonly wrap?: boolean;
     readonly pack?: boolean;
     readonly aspectRatio?: number;
+    readonly portLabels?: PortLabels;
 }
 
 /** What the diagrams use of a file's `sysml/model`: elements, relationships, and errors to mark. */
@@ -122,7 +123,7 @@ export function markdownGraph(
     const spec = markdownView(index, view, fileName, uri);
     return { graph: buildDiagramGraph(index, spec, {
         showInherited: true, maxRows: options.maxRows ?? 0, qualifiedNames: options.qualifiedNames, direction: options.direction, spacing: options.spacing,
-        wrap: options.wrap, pack: options.pack, aspectRatio: options.aspectRatio,
+        wrap: options.wrap, pack: options.pack, aspectRatio: options.aspectRatio, portLabels: options.portLabels,
     }), title: spec.name };
 }
 

@@ -426,7 +426,8 @@ function portGroup(laid: LaidOutPort, nodeId: string, metrics: LayoutMetrics, po
         if (d) pItems.push({ type: 'path', d, classes: ['sysml-port-glyph'] });
     }
     if (laid.label) {
-        const align = laid.side === 'left' ? (port.labelInside ? 'left' : 'right') : laid.side === 'right' ? (port.labelInside ? 'right' : 'left') : 'center';
+        const inside = laid.labelPlacement ? laid.labelPlacement !== 'outside' : port.labelInside;
+        const align = laid.side === 'left' ? (inside ? 'left' : 'right') : laid.side === 'right' ? (inside ? 'right' : 'left') : 'center';
         pItems.push(group(['sysml-port-label'], { 'data-label': `port:${port.id}` }, linesAt(laid.label.lines, laid.label.box, align, 0)));
     }
     ports.push({

@@ -11,7 +11,7 @@ import { metricsFromProperties } from '../layout/metrics';
 import { renderDiagram } from '../pipeline';
 import type { ArrangeAction, HostMessage, WebviewMessage } from '../protocol';
 import type { DiagramGraph, GraphNode, NodeNavigation } from '../core/graph';
-import type { LayoutDirection } from '../core/layoutOptions';
+import type { LayoutDirection, PortLabels } from '../core/layoutOptions';
 import type { ViewKind } from '../views/viewSpec';
 import { CanvasMeasurer } from './canvasMeasurer.browser';
 import { DiagramEditor } from './editor.browser';
@@ -212,11 +212,13 @@ window.addEventListener('message', event => {
             break;
         case 'render':
             showDirection(message.positions?.direction, message.settings.defaultDirection ?? 'auto', message.movable);
+            showPortLabels(message.positions?.portLabels, message.settings.defaultPortLabels ?? 'outside', message.movable);
             void render({
                 graph: message.graph, lineJumps: message.settings.lineJumps, snapGrid: message.settings.snapGrid,
                 positions: message.positions, movable: message.movable,
-            }, message.preserveView && !directionChanged);
+            }, message.preserveView && !directionChanged && !portLabelsChanged);
             directionChanged = false;
+            portLabelsChanged = false;
             break;
         case 'reveal':
             // The editor's element, else the nearest owner the diagram shows; after the next render if not drawn yet.
@@ -281,6 +283,22 @@ function showDirection(chosen: LayoutDirection | undefined, fallback: LayoutDire
 directionSelect.addEventListener('change', () => {
     directionChanged = true;
     post({ type: 'setDirection', direction: directionSelect.value as LayoutDirection | 'default' });
+});
+
+// Port names: outside the boxes or inside them, the view's own choice kept in its layout file; "default" follows the setting.
+const PORT_LABEL_NAMES: Readonly<Record<PortLabels, string>> = { outside: 'outside', inside: 'inside' };
+const portLabelsSelect = document.getElementById('port-labels') as HTMLSelectElement;
+/** The next render follows a change of port names: their boxes change size, so fit the diagram to the window. */
+let portLabelsChanged = false;
+function showPortLabels(chosen: PortLabels | undefined, fallback: PortLabels, movable: boolean): void {
+    const defaultOption = portLabelsSelect.querySelector<HTMLOptionElement>('option[value="default"]');
+    if (defaultOption) defaultOption.textContent = `Port names: default (${PORT_LABEL_NAMES[fallback]})`;
+    portLabelsSelect.value = chosen ?? 'default';
+    portLabelsSelect.disabled = !movable;
+}
+portLabelsSelect.addEventListener('change', () => {
+    portLabelsChanged = true;
+    post({ type: 'setPortLabels', portLabels: portLabelsSelect.value as PortLabels | 'default' });
 });
 
 // Back/Forward: toolbar and the mouse's back and forward buttons (Alt+←/→ are VS Code keybindings).

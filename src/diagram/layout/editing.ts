@@ -42,9 +42,12 @@ export function edgeLabelAnchor(points: readonly Point[], placement: EdgeLabel['
 
 // ------------------------------------------------------------ nodes
 
-/** The smallest a node may be resized to: its content (name and compartments). */
+/** The smallest a node may be resized to: its content (name and compartments) and the names of its ports drawn inside it. */
 export function minimumSize(node: LaidOutNode): { width: number; height: number } {
-    return { width: Math.ceil(node.measure.width), height: Math.ceil(node.measure.height + (node.measure.footerHeight ?? 0)) };
+    return {
+        width: Math.ceil(Math.max(node.measure.width, node.labelRoom?.width ?? 0)),
+        height: Math.ceil(Math.max(node.measure.height + (node.measure.footerHeight ?? 0), node.labelRoom?.height ?? 0)),
+    };
 }
 
 /** Nodes that can be resized: boxes, not symbols (start, fork, decision), swimlanes, regions or what holds lanes. */

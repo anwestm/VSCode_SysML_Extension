@@ -90,8 +90,8 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
             }
             port.box = portBox(node.box, pin.side, pin.offset, port.box.width, port.box.height);
             if (port.labelBox) {
-                const inside = !!port.source.port.labelInside;
-                port.labelBox = portLabelBox(pin.side, inside, port.box, node.box, port.labelBox.width, port.labelBox.height);
+                port.labelBox = portLabelBox(pin.side, port.source.labelPlacement ?? (port.source.port.labelInside ? 'below' : 'outside'),
+                    port.box, node.box, port.labelBox.width, port.labelBox.height);
             }
             port.side = pin.side;
         }
