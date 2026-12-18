@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.71.0]
+
 ### Added
 
 - **Port names inside the box** (`sysml.diagrams.portLabels: "inside"`, the **Port names** choice in a diagram's
@@ -25,6 +27,7 @@
 
 ### Changed
 
+- New extension icon: an original design of two SysML blocks joined by relationship lines, replacing the previous one.
 - The rules for where edges and ports meet a node live in one place, `src/diagram/layout/endRules.ts`, read by
   the automatic layout (ELK), by the layout of what was placed by hand, by swimlanes and by the editor. ELK now
   gets a fork or join bar's sides as explicit ports; the automatic layouts are unchanged.
