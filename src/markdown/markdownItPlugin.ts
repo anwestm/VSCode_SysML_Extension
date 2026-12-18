@@ -5,7 +5,7 @@ import { DiagramCache } from './diagramCache';
 import { escapeHtml, parseFence, type DiagramFence } from './fenceParser';
 import { resolveModelUri } from './modelUri';
 import { markdownGraph, type FenceModel, type MarkdownGraphOptions } from './markdownView';
-import { layoutDirectionOr, layoutSpacingOr } from '../diagram/core/layoutOptions';
+import { layoutDirectionOr, layoutSpacingOr, portLabelsOr } from '../diagram/core/layoutOptions';
 import { readDiagramSettings } from '../diagram/settings';
 
 type MarkdownRenderer = InstanceType<typeof MarkdownIt>;
@@ -17,7 +17,7 @@ export const MAX_DIAGRAM_ELEMENTS = internalSafetyLimits.previewElements;
  * The diagram settings that shape a Markdown diagram (`sysml.diagrams.*`), with a
  * fence's own `direction` and `spacing` over them.
  */
-export function markdownGraphOptions(fence: Pick<DiagramFence, 'direction' | 'spacing' | 'wrap' | 'pack'> = {}): MarkdownGraphOptions {
+export function markdownGraphOptions(fence: Pick<DiagramFence, 'direction' | 'spacing' | 'wrap' | 'pack' | 'portLabels'> = {}): MarkdownGraphOptions {
     const settings = readDiagramSettings();
     return {
         qualifiedNames: settings.qualifiedNames,
@@ -27,6 +27,7 @@ export function markdownGraphOptions(fence: Pick<DiagramFence, 'direction' | 'sp
         wrap: fence.wrap !== undefined ? fence.wrap === 'true' : settings.wrapLongFlows,
         pack: fence.pack !== undefined ? fence.pack === 'true' : settings.packUnconnected,
         aspectRatio: settings.aspectRatio,
+        portLabels: fence.portLabels !== undefined ? portLabelsOr(fence.portLabels) : settings.portLabels,
     };
 }
 

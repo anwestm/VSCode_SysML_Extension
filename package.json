@@ -1108,6 +1108,19 @@
           "default": "normal",
           "markdownDescription": "Room between boxes, between layers and around lines; boxes and text keep their size. A Markdown fence takes `spacing: compact|normal|spacious`."
         },
+        "sysml.diagrams.portLabels": {
+          "type": "string",
+          "enum": [
+            "outside",
+            "inside"
+          ],
+          "enumDescriptions": [
+            "Port names beside their ports, outside the box, as in the specification.",
+            "Port names inside the box each port sits on, as if they were named in it (an action's parameters inside the action). Ports are placed in rows under the name compartment in the order that crosses fewest lines, and boxes grow just wide and tall enough to hold the names."
+          ],
+          "default": "outside",
+          "markdownDescription": "Where port names (and the pins of actions) are drawn. A view can be given its own choice from the diagram toolbar (kept in its layout file, `*.layout.json`); a `sysmlv2-view` Markdown fence takes `portLabels: outside|inside`."
+        },
         "sysml.diagrams.maxCompartmentRows": {
           "type": "number",
           "default": 0,

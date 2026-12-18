@@ -98,6 +98,12 @@ export interface GraphPort {
     readonly dashed: boolean;
     /** Label placed inside the owning node (ports of nested parts in an interconnection view). */
     readonly labelInside: boolean;
+    /**
+     * The port has no reason to sit on one side rather than the other (nothing it connects
+     * to faces a side, and it has no direction that decides one): the layout may move it to
+     * the other side when that makes its node smaller, for instance with port names inside it.
+     */
+    readonly sideFree?: boolean;
     readonly ports: readonly GraphPort[];
     readonly classes: readonly string[];
 }

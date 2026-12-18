@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Port names inside the box** (`sysml.diagrams.portLabels: "inside"`, the **Port names** choice in a diagram's
+  toolbar, kept per view in its layout file, or `portLabels: inside` in a `sysmlv2-view` Markdown fence). The
+  names of ports, and of the pins of actions, are drawn inside the box each belongs to, beside the port, as if they
+  were named in the box (an action's parameters inside the action). The ports of a box are placed in rows under
+  its name compartment, in the order that crosses fewest lines (ELK's own, kept by a second layout); a box is as
+  wide as its widest row of names needs (the name on the left and the one on the right of a row share it) and as
+  tall as its rows, so no name falls outside it or over another; and a port that nothing connects or directs goes
+  to the side that keeps its box smaller. A box cannot be resized smaller than its names. Changing the choice lets
+  go of positions placed by hand in that view (Undo brings them back).
+
 ### Fixed
 
 - Edges meet a fork or join bar on its long sides only, whichever way the bar lies. When a node had been moved by

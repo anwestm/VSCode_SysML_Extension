@@ -1,5 +1,5 @@
 import { isMap, isScalar, parseDocument } from 'yaml';
-import { LAYOUT_DIRECTIONS, LAYOUT_SPACINGS } from '../diagram/core/layoutOptions';
+import { LAYOUT_DIRECTIONS, LAYOUT_SPACINGS, PORT_LABEL_MODES } from '../diagram/core/layoutOptions';
 
 export interface DiagramFence {
     readonly model: string;
@@ -12,6 +12,8 @@ export interface DiagramFence {
     readonly wrap?: string;
     /** `true` or `false`, over `sysml.diagrams.packUnconnected`. */
     readonly pack?: string;
+    /** `outside` or `inside`, over `sysml.diagrams.portLabels`. */
+    readonly portLabels?: string;
 }
 
 const FENCE_VALUES: Readonly<Record<string, readonly string[] | undefined>> = {
@@ -19,6 +21,7 @@ const FENCE_VALUES: Readonly<Record<string, readonly string[] | undefined>> = {
     spacing: LAYOUT_SPACINGS,
     wrap: ['true', 'false'],
     pack: ['true', 'false'],
+    portLabels: PORT_LABEL_MODES,
 };
 
 /** Parse a bounded YAML mapping, rejecting aliases and every non-contract key. */
@@ -29,7 +32,7 @@ export function parseFence(source: string): DiagramFence {
     if (!isMap(document.contents)) throw new Error('Expected model and view fields.');
     const fields: Record<string, string> = {};
     for (const item of document.contents.items) {
-        if (!isScalar(item.key) || !['model', 'view', 'direction', 'spacing', 'wrap', 'pack'].includes(String(item.key.value))) {
+        if (!isScalar(item.key) || !['model', 'view', 'direction', 'spacing', 'wrap', 'pack', 'portLabels'].includes(String(item.key.value))) {
             throw new Error('Unknown SysML fence field.');
         }
         if (!isScalar(item.value) || typeof item.value.value !== 'string'
@@ -49,6 +52,7 @@ export function parseFence(source: string): DiagramFence {
         ...(fields.spacing ? { spacing: fields.spacing } : {}),
         ...(fields.wrap ? { wrap: fields.wrap } : {}),
         ...(fields.pack ? { pack: fields.pack } : {}),
+        ...(fields.portLabels ? { portLabels: fields.portLabels } : {}),
     };
 }
 

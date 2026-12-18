@@ -16,10 +16,12 @@
  * - `hidden`: nodes and edges hidden from this view.
  * - `direction`: the direction chosen for this view in its toolbar (`down`,
  *   `right`), over the `sysml.diagrams.layoutDirection` setting.
+ * - `portLabels`: where port names are drawn in this view, chosen in its
+ *   toolbar (`outside`, `inside`), over the `sysml.diagrams.portLabels` setting.
  */
 
 import type { PortSide } from '../core/graph';
-import { isLayoutDirection, type LayoutDirection } from '../core/layoutOptions';
+import { isLayoutDirection, isPortLabels, type LayoutDirection, type PortLabels } from '../core/layoutOptions';
 import type { LaidOutDiagram, LaidOutNode, Point } from './layout';
 
 export interface NodePosition {
@@ -53,6 +55,8 @@ export interface ViewPositions {
     readonly hidden?: readonly string[];
     /** Direction chosen for the view; absent: the setting's. */
     readonly direction?: LayoutDirection;
+    /** Where port names are drawn, chosen for the view; absent: the setting's. */
+    readonly portLabels?: PortLabels;
 }
 
 /** The content of a layout file. */
@@ -78,12 +82,12 @@ export const labelKey = {
 export function isEmptyPositions(positions: ViewPositions | undefined): boolean {
     return !positions || (!Object.keys(positions.nodes).length && !Object.keys(positions.ports ?? {}).length
         && !Object.keys(positions.labels ?? {}).length && !Object.keys(positions.edges ?? {}).length && !(positions.hidden ?? []).length
-        && !positions.direction);
+        && !positions.direction && !positions.portLabels);
 }
 
-/** True when nodes, ports, labels or edges were placed by hand (hidden elements and the direction aside). */
+/** True when nodes, ports, labels or edges were placed by hand (hidden elements, the direction and the port label mode aside). */
 export function hasPlacements(positions: ViewPositions | undefined): boolean {
-    return !isEmptyPositions({ ...(positions ?? { nodes: {} }), hidden: undefined, direction: undefined });
+    return !isEmptyPositions({ ...(positions ?? { nodes: {} }), hidden: undefined, direction: undefined, portLabels: undefined });
 }
 
 /**
@@ -91,12 +95,31 @@ export function hasPlacements(positions: ViewPositions | undefined): boolean {
  * placed by hand was placed for the old direction and is let go; hidden elements stay hidden.
  */
 export function withDirection(positions: ViewPositions | undefined, direction: ViewPositions['direction'] | undefined): ViewPositions {
-    return compact({ nodes: {}, hidden: positions?.hidden, ...(direction ? { direction } : {}) });
+    return compact({
+        nodes: {}, hidden: positions?.hidden, ...(direction ? { direction } : {}),
+        ...(positions?.portLabels ? { portLabels: positions.portLabels } : {}),
+    });
 }
 
-/** A view's positions without anything placed by hand or hidden: only the direction chosen for it stays. */
+/**
+ * The view with port names drawn outside or inside their boxes (undefined: the
+ * setting's). Boxes change size with the names inside them, so what was placed
+ * by hand is let go; hidden elements stay hidden and the direction stays.
+ */
+export function withPortLabels(positions: ViewPositions | undefined, portLabels: PortLabels | undefined): ViewPositions {
+    return compact({
+        nodes: {}, hidden: positions?.hidden,
+        ...(positions?.direction ? { direction: positions.direction } : {}),
+        ...(portLabels ? { portLabels } : {}),
+    });
+}
+
+/** A view's positions without anything placed by hand or hidden: only the direction and the port label mode chosen for it stay. */
 export function withoutPlacements(positions: ViewPositions | undefined): ViewPositions | undefined {
-    const kept = compact({ nodes: {}, ...(positions?.direction ? { direction: positions.direction } : {}) });
+    const kept = compact({
+        nodes: {}, ...(positions?.direction ? { direction: positions.direction } : {}),
+        ...(positions?.portLabels ? { portLabels: positions.portLabels } : {}),
+    });
     return isEmptyPositions(kept) ? undefined : kept;
 }
 
@@ -147,7 +170,8 @@ function parseView(raw: Record<string, unknown> | undefined): ViewPositions {
     }
     const hidden = Array.isArray(raw?.hidden) ? [...new Set(raw.hidden.filter((id): id is string => typeof id === 'string'))].sort() : [];
     const direction = isLayoutDirection(raw?.direction) ? raw.direction : undefined;
-    return compact({ nodes, ports, labels, edges, hidden, ...(direction ? { direction } : {}) });
+    const portLabels = isPortLabels(raw?.portLabels) ? raw.portLabels : undefined;
+    return compact({ nodes, ports, labels, edges, hidden, ...(direction ? { direction } : {}), ...(portLabels ? { portLabels } : {}) });
 }
 
 /** Drops empty sections, so a view placed only by dragging nodes reads as before. */
@@ -159,6 +183,7 @@ function compact(view: ViewPositions): ViewPositions {
         ...(Object.keys(view.edges ?? {}).length ? { edges: view.edges } : {}),
         ...((view.hidden ?? []).length ? { hidden: view.hidden } : {}),
         ...(view.direction ? { direction: view.direction } : {}),
+        ...(view.portLabels ? { portLabels: view.portLabels } : {}),
     };
 }
 
@@ -181,7 +206,8 @@ export function serializeLayoutFile(file: LayoutFile): string {
                     ? `{ "x": ${p.x}, "y": ${p.y}, "width": ${p.width}, "height": ${p.height} }`
                     : `{ "x": ${p.x}, "y": ${p.y} }`]), last),
         ];
-        const { ports, labels, edges, hidden, direction } = view;
+        const { ports, labels, edges, hidden, direction, portLabels } = view;
+        if (portLabels) sections.unshift(last => lines.push(`      "portLabels": ${JSON.stringify(portLabels)}${last ? '' : ','}`));
         if (direction) sections.unshift(last => lines.push(`      "direction": ${JSON.stringify(direction)}${last ? '' : ','}`));
         if (ports) sections.push(last => section('ports', Object.entries(ports).map(([id, p]) => [id, `{ "side": ${JSON.stringify(p.side)}, "offset": ${p.offset} }`]), last));
         if (labels) sections.push(last => section('labels', Object.entries(labels).map(([key, l]) => [key, `{ "dx": ${l.dx}, "dy": ${l.dy} }`]), last));
@@ -219,6 +245,7 @@ export function withoutNode(positions: ViewPositions, nodeId: string): ViewPosit
         edges: positions.edges,
         hidden: positions.hidden,
         ...(positions.direction ? { direction: positions.direction } : {}),
+        ...(positions.portLabels ? { portLabels: positions.portLabels } : {}),
     });
 }
 

@@ -22,7 +22,8 @@ import * as vscode from 'vscode';
 import type { ModelElement, ModelIndex } from '../model/modelIndex';
 import { buildDiagramGraph } from '../pipeline';
 import type { ArrangeAction, HostMessage, WebviewMessage } from '../protocol';
-import { withDirection, withHidden, withoutNode, withoutPlacements, type ViewPositions } from '../layout/positions';
+import type { PortLabels } from '../core/layoutOptions';
+import { withDirection, withHidden, withoutNode, withoutPlacements, withPortLabels, type ViewPositions } from '../layout/positions';
 import type { LayoutDirection } from '../core/layoutOptions';
 import { NavigationHistory } from '../views/viewAuthoring';
 import { breadcrumb, definitionOf, drillTargets, usagesOf } from '../views/decomposition';
@@ -314,7 +315,7 @@ export class DiagramPanel implements vscode.Disposable {
             const positions = await this.host.layouts.positions(file, this.viewId);
             this.post({
                 type: 'render', graph, preserveView, positions, movable: !!file,
-                settings: { lineJumps: settings.lineJumps, snapGrid: settings.snapGrid, defaultDirection: settings.layoutDirection },
+                settings: { lineJumps: settings.lineJumps, snapGrid: settings.snapGrid, defaultDirection: settings.layoutDirection, defaultPortLabels: settings.portLabels },
             });
             this.post({ type: 'history', canGoBack: this.history.canGoBack, canGoForward: this.history.canGoForward });
             this.post({ type: 'breadcrumb', crumbs: breadcrumb(this.index, view).map(c => ({ label: c.label, ...(c.viewId ? { viewId: c.viewId } : {}) })) });
@@ -354,6 +355,19 @@ export class DiagramPanel implements vscode.Disposable {
             return;
         }
         await this.changeLayout(current => withDirection(current, direction));
+    }
+
+    /**
+     * Draw the port names of this view outside or inside their boxes, kept in its layout file
+     * (undefined: the setting's). Boxes change size with the names inside, so positions placed
+     * by hand are let go; Undo brings them back.
+     */
+    async setPortLabels(portLabels: PortLabels | undefined): Promise<void> {
+        if (!this.layoutFile) {
+            this.post({ type: 'status', message: 'This view has no layout file: set sysml.diagrams.portLabels instead.' });
+            return;
+        }
+        await this.changeLayout(current => withPortLabels(current, portLabels));
     }
 
     /** Hide nodes or edges from this view (kept in its layout file). */
@@ -549,12 +563,18 @@ export class DiagramPanel implements vscode.Disposable {
             case 'rendered':
                 break;
             case 'savePositions':
-                // The webview saves what was placed by hand; the direction chosen for the view stays.
-                await this.changeLayout(current => current?.direction && !message.positions.direction
-                    ? { ...message.positions, direction: current.direction } : message.positions, false);
+                // The webview saves what was placed by hand; the direction and port label mode chosen for the view stay.
+                await this.changeLayout(current => ({
+                    ...message.positions,
+                    ...(current?.direction && !message.positions.direction ? { direction: current.direction } : {}),
+                    ...(current?.portLabels && !message.positions.portLabels ? { portLabels: current.portLabels } : {}),
+                }), false);
                 break;
             case 'setDirection':
                 await this.setDirection(message.direction === 'default' ? undefined : message.direction);
+                break;
+            case 'setPortLabels':
+                await this.setPortLabels(message.portLabels === 'default' ? undefined : message.portLabels);
                 break;
             case 'resetLayout':
                 await this.resetLayout(message.nodeId);

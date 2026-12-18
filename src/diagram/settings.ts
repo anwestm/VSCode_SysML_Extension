@@ -5,8 +5,8 @@
 
 import * as vscode from 'vscode';
 import {
-    clampAspectRatio, DEFAULT_LAYOUT_DIRECTION, DEFAULT_LAYOUT_SPACING, layoutDirectionOr, layoutSpacingOr,
-    PAGE_ASPECT_RATIO, type LayoutDirection, type LayoutSpacing,
+    clampAspectRatio, DEFAULT_LAYOUT_DIRECTION, DEFAULT_LAYOUT_SPACING, DEFAULT_PORT_LABELS, layoutDirectionOr, layoutSpacingOr,
+    PAGE_ASPECT_RATIO, portLabelsOr, type LayoutDirection, type LayoutSpacing, type PortLabels,
 } from './core/layoutOptions';
 import type { GraphOptions } from './pipeline';
 
@@ -32,12 +32,14 @@ export interface DiagramSettings {
     readonly packUnconnected: boolean;
     /** Width over height that wrapping and packing aim for. */
     readonly aspectRatio: number;
+    /** Where port names are drawn; a view's own choice (toolbar) wins. */
+    readonly portLabels: PortLabels;
 }
 
 /** The settings keys under `sysml.diagrams` that change how diagrams are built or laid out. */
 export const GRAPH_SETTING_KEYS: readonly string[] = [
     'lineJumps', 'showInheritedFeatures', 'snapGrid', 'actionBodies', 'qualifiedNames', 'layoutDirection', 'spacing',
-    'maxCompartmentRows', 'wrapLongFlows', 'packUnconnected', 'aspectRatio',
+    'maxCompartmentRows', 'wrapLongFlows', 'packUnconnected', 'aspectRatio', 'portLabels',
 ];
 
 /** Read `sysml.diagrams.*`, with every value checked and the defaults where it is missing or wrong. */
@@ -57,6 +59,7 @@ export function readDiagramSettings(): DiagramSettings {
         wrapLongFlows: config.get<boolean>('wrapLongFlows', false) === true,
         packUnconnected: config.get<boolean>('packUnconnected', true) !== false,
         aspectRatio: clampAspectRatio(config.get<number>('aspectRatio', PAGE_ASPECT_RATIO)),
+        portLabels: portLabelsOr(config.get<string>('portLabels', DEFAULT_PORT_LABELS)),
     };
 }
 
@@ -66,5 +69,6 @@ export function graphOptionsOf(settings: DiagramSettings): GraphOptions {
         showInherited: settings.showInherited, maxRows: settings.maxCompartmentRows, actionBodies: settings.actionBodies,
         qualifiedNames: settings.qualifiedNames, direction: settings.layoutDirection, spacing: settings.spacing,
         wrap: settings.wrapLongFlows, pack: settings.packUnconnected, aspectRatio: settings.aspectRatio,
+        portLabels: settings.portLabels,
     };
 }

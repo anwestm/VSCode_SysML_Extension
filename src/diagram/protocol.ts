@@ -2,7 +2,7 @@
 
 import type { ViewPositions } from './layout/positions';
 import type { DiagramGraph } from './core/graph';
-import type { LayoutDirection } from './core/layoutOptions';
+import type { LayoutDirection, PortLabels } from './core/layoutOptions';
 import type { ViewKind } from './views/viewSpec';
 
 export interface DiagramSettings {
@@ -11,6 +11,8 @@ export interface DiagramSettings {
     readonly snapGrid: number;
     /** `sysml.diagrams.layoutDirection`: what the toolbar's "Default" stands for. */
     readonly defaultDirection?: LayoutDirection;
+    /** `sysml.diagrams.portLabels`: what the toolbar's "Default" port names stand for. */
+    readonly defaultPortLabels?: PortLabels;
 }
 
 /** Arranging the nodes selected in a diagram (layout/editing.ts). */
@@ -78,4 +80,6 @@ export type WebviewMessage =
     /** Show the nodes and edges hidden from the view again. */
     | { readonly type: 'showHidden' }
     /** Lay the view out in this direction from now on (kept in its layout file); `default`: the setting's. */
-    | { readonly type: 'setDirection'; readonly direction: LayoutDirection | 'default' };
+    | { readonly type: 'setDirection'; readonly direction: LayoutDirection | 'default' }
+    /** Draw port names outside or inside their boxes from now on (kept in the layout file); `default`: the setting's. */
+    | { readonly type: 'setPortLabels'; readonly portLabels: PortLabels | 'default' };
