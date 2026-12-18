@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#26335a"/>
+      <stop offset="1" stop-color="#0d1426"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="404" y1="594" x2="874" y2="854" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4cc9f0"/>
+      <stop offset="1" stop-color="#4361ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="200" fill="url(#bg)"/>
+  <!-- Relationship lines -->
+  <g stroke="#e8eefc" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M290 530 V724 H404"/>
+    <path d="M740 594 V350 H620"/>
+  </g>
+  <!-- Block A: outlined, with name compartment -->
+  <rect x="150" y="170" width="470" height="360" fill="#0d1426" stroke="#e8eefc" stroke-width="36" stroke-linejoin="round"/>
+  <line x1="150" y1="300" x2="620" y2="300" stroke="#e8eefc" stroke-width="36"/>
+  <g stroke="#4cc9f0" stroke-width="30" stroke-linecap="round">
+    <line x1="215" y1="378" x2="440" y2="378"/>
+    <line x1="215" y1="450" x2="360" y2="450"/>
+  </g>
+  <!-- Block B: filled -->
+  <rect x="404" y="594" width="470" height="260" rx="70" fill="url(#accent)"/>
+  <g stroke="#0d1426" stroke-width="30" stroke-linecap="round" opacity="0.8">
+    <line x1="480" y1="684" x2="740" y2="684"/>
+    <line x1="480" y1="764" x2="640" y2="764"/>
+  </g>
+</svg>
