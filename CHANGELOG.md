@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A fork or join bar is entered by one long side and left by the other, also after nodes were moved by hand.
+  Edges routed again could enter and leave a bar by the same long side, and the edges leaving a fork (or
+  arriving at a join) all met the middle of the side, so it no longer looked like a fork. The edges on a side now
+  meet it at separate points, in the order of the nodes at their other ends, and when one of them is routed
+  again the others on that side are too, so their ends keep apart.
+
 ## [0.71.0]
 
 ### Added

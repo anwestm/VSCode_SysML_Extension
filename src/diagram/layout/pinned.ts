@@ -287,16 +287,22 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
         }
         return result;
     };
-    /** The sides an edge may meet a node by, after it was moved or resized (endRules.ts). */
-    const endSides = (id: string): readonly PortSide[] | undefined => {
+    /**
+     * The sides an edge may meet a node by, after it was moved or resized
+     * (endRules.ts). A fork or join bar is entered by one long side and left by
+     * the other (`role`: the edge arrives or leaves), so a fork reads as a fork.
+     */
+    const endSides = (id: string, role?: 'source' | 'target'): readonly PortSide[] | undefined => {
         const node = graphNodes.get(id);
-        return node && nodeEndSides(node, boxOf(id));
+        const allowed = node && nodeEndSides(node, boxOf(id));
+        if (!allowed || !role) return allowed;
+        return [role === 'source' ? allowed[allowed.length - 1] : allowed[0]];
     };
-    const endOf = (id: string, other: string, fixed?: RouteEnd['fixed']): RouteEnd => {
+    const endOf = (id: string, other: string, role: 'source' | 'target', fixed?: RouteEnd['fixed']): RouteEnd => {
         const box = boxOf(id);
         const owner = ownerOfPort.get(id);
         if (fixed) return { box, fixed };
-        if (!owner) return { box, sides: endSides(id) };
+        if (!owner) return { box, sides: endSides(id, role) };
         // Towards a part nested in the port's owner, the edge leaves the port inwards.
         const otherNode = ownerOfPort.get(other) ?? other;
         return { box, port: { side: portSide.get(id) ?? 'left', inward: otherNode !== owner && ancestors(other).has(owner) } };
@@ -306,6 +312,85 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
     const groupEnds = new Map<string, { point: Point; side: PortSide }>();
     const placedLabels: Box[] = [];
     const allNodeBoxes = nodeIds.map(boxOf);
+
+    // What becomes of each edge: its segments placed by hand, its route kept (moved along), or a new route.
+    const placedRoutes = new Map<string, Point[]>();
+    const keptRoutes = new Map<string, LaidOutEdge>();
+    for (const edge of layout.edges) {
+        const s = edge.edge.source;
+        const t = edge.edge.target;
+        if (!after.has(s) || !after.has(t)) continue;
+        // Segments placed by hand, while the route still meets its ends.
+        const placed = positions.edges?.[edge.edge.id];
+        if (placed && !edge.edge.targetGroup) {
+            const points = placed.map(p => ({ x: frame.box.x + p.x, y: frame.box.y + p.y }));
+            const end = (id: string, role: 'source' | 'target'): AttachEnd => ({ box: boxOf(id), port: ownerOfPort.has(id), sides: endSides(id, role) });
+            if (isOrthogonal(points) && attaches(points, end(s, 'source'), end(t, 'target'))) {
+                placedRoutes.set(edge.edge.id, points);
+                continue;
+            }
+        }
+        // Unmoved, or moved together: keep the route, moved along, if it still passes clear of nodes.
+        const ds = delta(s);
+        const dt = delta(t);
+        if (ds && dt && ds.x === dt.x && ds.y === dt.y) {
+            const moved = moveEdge(edge, ds);
+            if (routeCrossings(moved.points, obstaclesFor(edge.edge)) === 0) keptRoutes.set(edge.edge.id, moved);
+        }
+    }
+
+    // The edges that meet a fork or join bar by one side: those arriving, and those leaving.
+    interface BarGroup { readonly bar: string; readonly role: 'source' | 'target'; readonly edges: LaidOutEdge[] }
+    const barGroups = new Map<string, BarGroup>();
+    for (const edge of layout.edges) {
+        if (!after.has(edge.edge.source) || !after.has(edge.edge.target) || edge.edge.source === edge.edge.target) continue;
+        for (const role of ['source', 'target'] as const) {
+            const id = edge.edge[role];
+            if (!endSides(id) || (role === 'target' && edge.edge.targetGroup)) continue;
+            const key = `${id}\u0000${role}`;
+            const group = barGroups.get(key) ?? { bar: id, role, edges: [] };
+            group.edges.push(edge);
+            barGroups.set(key, group);
+        }
+    }
+    // Where one edge of a bar's side is routed again, all of that side are, so that their ends keep apart.
+    const rerouted = (edge: LaidOutEdge): boolean => !placedRoutes.has(edge.edge.id) && !keptRoutes.has(edge.edge.id);
+    for (let changed = true; changed;) {
+        changed = false;
+        for (const group of barGroups.values()) {
+            if (!group.edges.some(rerouted)) continue;
+            for (const edge of group.edges) if (keptRoutes.delete(edge.edge.id)) changed = true;
+        }
+    }
+    // Their ends spread along the side in the order of the nodes at the other ends: a fork fans out, a join gathers.
+    const barEnds = new Map<string, { point: Point; side: PortSide }>();
+    for (const group of barGroups.values()) {
+        const edges = group.edges.filter(rerouted);
+        if (!edges.length) continue;
+        const bar = boxOf(group.bar);
+        const side = endSides(group.bar, group.role)?.[0];
+        if (!side) continue;
+        const along = side === 'top' || side === 'bottom';
+        const centre = (id: string): Point => {
+            const b = boxOf(id);
+            return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+        };
+        const otherOf = (edge: LaidOutEdge): Point => centre(group.role === 'source' ? edge.edge.target : edge.edge.source);
+        const order = [...edges].sort((a, b) => {
+            const pa = otherOf(a);
+            const pb = otherOf(b);
+            return along ? pa.x - pb.x || pa.y - pb.y : pa.y - pb.y || pa.x - pb.x;
+        });
+        const length = along ? bar.width : bar.height;
+        order.forEach((edge, i) => {
+            const offset = length * (i + 1) / (order.length + 1);
+            const point = along
+                ? { x: bar.x + offset, y: side === 'top' ? bar.y : bar.y + bar.height }
+                : { x: side === 'left' ? bar.x : bar.x + bar.width, y: bar.y + offset };
+            barEnds.set(`${edge.edge.id}\u0000${group.role}`, { point, side });
+        });
+    }
+
     for (const edge of layout.edges) {
         const s = edge.edge.source;
         const t = edge.edge.target;
@@ -313,41 +398,32 @@ export function applyPositions(layout: LaidOutDiagram, positions: ViewPositions 
             routes.push(edge);
             continue;
         }
-        // Segments placed by hand, while the route still meets its ends.
-        const placed = positions.edges?.[edge.edge.id];
-        if (placed && !edge.edge.targetGroup) {
-            const points = placed.map(p => ({ x: frame.box.x + p.x, y: frame.box.y + p.y }));
-            const end = (id: string): AttachEnd => ({ box: boxOf(id), port: ownerOfPort.has(id), sides: endSides(id) });
-            if (isOrthogonal(points) && attaches(points, end(s), end(t))) {
-                const labels = edge.labels.map((label): LaidOutLabel => {
-                    const blockers = [...allNodeBoxes, ...placedLabels];
-                    const box = label.label.placement === 'center'
-                        ? placeLabel(points, label.box.width, label.box.height, blockers).box
-                        : endLabel(points, label.label.placement === 'source', label.box.width, label.box.height, blockers);
-                    placedLabels.push(box);
-                    return { ...label, box };
-                });
-                routes.push({ edge: edge.edge, points, labels, jumps: [], pinned: true });
-                continue;
-            }
+        const points = placedRoutes.get(edge.edge.id);
+        if (points) {
+            const labels = edge.labels.map((label): LaidOutLabel => {
+                const blockers = [...allNodeBoxes, ...placedLabels];
+                const box = label.label.placement === 'center'
+                    ? placeLabel(points, label.box.width, label.box.height, blockers).box
+                    : endLabel(points, label.label.placement === 'source', label.box.width, label.box.height, blockers);
+                placedLabels.push(box);
+                return { ...label, box };
+            });
+            routes.push({ edge: edge.edge, points, labels, jumps: [], pinned: true });
+            continue;
         }
-        const ds = delta(s);
-        const dt = delta(t);
+        const moved = keptRoutes.get(edge.edge.id);
+        if (moved) {
+            routes.push(moved);
+            placedLabels.push(...moved.labels.map(l => l.box));
+            if (edge.edge.targetGroup && moved.points.length >= 2) {
+                groupEnds.set(edge.edge.targetGroup, { point: moved.points[moved.points.length - 1], side: nearestSide(boxOf(t), moved.points[moved.points.length - 1]) });
+            }
+            continue;
+        }
         const obstacles = obstaclesFor(edge.edge);
-        // Unmoved, or moved together: keep the route, moved along, if it still passes clear of nodes.
-        if (ds && dt && ds.x === dt.x && ds.y === dt.y) {
-            const moved = moveEdge(edge, ds);
-            if (routeCrossings(moved.points, obstacles) === 0) {
-                routes.push(moved);
-                placedLabels.push(...moved.labels.map(l => l.box));
-                if (edge.edge.targetGroup && moved.points.length >= 2) {
-                    groupEnds.set(edge.edge.targetGroup, { point: moved.points[moved.points.length - 1], side: nearestSide(boxOf(t), moved.points[moved.points.length - 1]) });
-                }
-                continue;
-            }
-        }
         const fixed = edge.edge.targetGroup ? groupEnds.get(edge.edge.targetGroup) : undefined;
-        const route = routeOrthogonal(endOf(s, t), endOf(t, s, fixed), obstacles, routes.map(r => r.points), { margin: metrics.edgeNodeSpacing });
+        const route = routeOrthogonal(
+            endOf(s, t, 'source', barEnds.get(`${edge.edge.id}\u0000source`)), endOf(t, s, 'target', fixed ?? barEnds.get(`${edge.edge.id}\u0000target`)), obstacles, routes.map(r => r.points), { margin: metrics.edgeNodeSpacing });
         if (edge.edge.targetGroup && !fixed) groupEnds.set(edge.edge.targetGroup, { point: route.points[route.points.length - 1], side: route.targetSide });
         const labels = edge.labels.map((label): LaidOutLabel => {
             const blockers = [...allNodeBoxes, ...placedLabels];

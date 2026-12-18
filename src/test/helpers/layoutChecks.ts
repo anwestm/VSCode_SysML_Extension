@@ -95,6 +95,22 @@ export function assertBarsMetOnLongSides(r: Rendered, label: string): void {
             assert.ok(onLong, `${label}: ${edge.id} meets ${end} on a long side of the bar, not at (${point.x}, ${point.y}) on ${JSON.stringify(b)}`);
         }
     }
+    // A fork or join reads as one: the edges arriving meet one long side, those leaving the other, each at a point of its own.
+    for (const bar of bars) {
+        const b = bar.box;
+        const flat = b.width >= b.height;
+        const sideOf = (p: Point): string => flat ? (Math.abs(p.y - b.y) <= 1.5 ? 'top' : 'bottom') : (Math.abs(p.x - b.x) <= 1.5 ? 'left' : 'right');
+        const along = (p: Point): number => Math.round((flat ? p.x : p.y) * 2) / 2;
+        const arriving = r.scene.edges.filter(e => e.target === bar.id && e.source !== bar.id).map(e => e.points[e.points.length - 1]);
+        const leaving = r.scene.edges.filter(e => e.source === bar.id && e.target !== bar.id).map(e => e.points[0]);
+        const arrivingSides = new Set(arriving.map(sideOf));
+        const leavingSides = new Set(leaving.map(sideOf));
+        assert.ok(arrivingSides.size <= 1 && leavingSides.size <= 1 && ![...arrivingSides].some(side => leavingSides.has(side)),
+            `${label}: ${bar.id} is entered by ${[...arrivingSides].join(' and ') || 'no side'} and left by ${[...leavingSides].join(' and ') || 'no side'}, one long side each`);
+        for (const [what, points] of [['entered', arriving], ['left', leaving]] as const) {
+            assert.strictEqual(new Set(points.map(along)).size, points.length, `${label}: ${bar.id} is ${what} at ${points.length} separate points`);
+        }
+    }
 }
 
 /** Leaf nodes an edge passes through that are not its ends or around its ends. */
